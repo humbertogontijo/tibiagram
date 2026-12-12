@@ -80,9 +80,9 @@ export function NostrSettings() {
 
   return (
     <>
-      <div className="card prefs nostr-settings">
-        <div className="prefs-row">
-          <span className="prefs-label">
+      <div className="card settings nostr-settings">
+        <div className="setting">
+          <span className="setting-label">
             {t('net.receive')}
             <span className="muted small">{t('net.receiveSub')}</span>
           </span>
@@ -94,8 +94,8 @@ export function NostrSettings() {
           </label>
         </div>
 
-        <div className="prefs-row">
-          <span className="prefs-label">
+        <div className="setting">
+          <span className="setting-label">
             {t('nostr.share')}
             <span className="muted small">{t('nostr.shareSub')}</span>
           </span>
@@ -134,7 +134,7 @@ export function NostrSettings() {
           </h3>
           <p className="muted small mt-4">{t('net.nostrSub')}</p>
         </div>
-        <div className="card prefs nostr-settings">
+        <div className="card settings nostr-settings">
           <KeyRow mods={mods} load={load} pubkey={pubkey} setPubkey={setPubkey} />
           <RelaysRow />
         </div>
@@ -197,8 +197,8 @@ function KeyRow({
   const copy = (text: string, done: string) => void navigator.clipboard.writeText(text).then(() => toast(done), () => window.prompt('', text))
 
   return (
-    <div className="prefs-row">
-      <span className="prefs-label">
+    <div className="setting">
+      <span className="setting-label">
         {t('nostr.key')}
         <span className="muted small">{t('nostr.keySub')}</span>
       </span>
@@ -344,8 +344,8 @@ function MainRow({ mods, pubkey }: { mods: [Client, Verify] | null; pubkey: stri
   }
   const npub = mods && pubkey ? mods[0].npub(pubkey) : null
   return (
-    <div className="prefs-row">
-      <span className="prefs-label">
+    <div className="setting">
+      <span className="setting-label">
         {t('nostr.main')}
         <span className="muted small">{t('nostr.mainSub')}</span>
       </span>
@@ -414,8 +414,8 @@ function PeopleRow({ mods, load }: { mods: [Client, Verify] | null; load: () => 
     setAdding('')
   }
   return (
-    <div className="prefs-row">
-      <span className="prefs-label">
+    <div className="setting">
+      <span className="setting-label">
         {t('nostr.people')}
         <span className="muted small">{t('nostr.peopleSub')}</span>
       </span>
@@ -479,7 +479,7 @@ function PeopleList({ title, icon, keys, onRemove, removeLabel }: { title: strin
   return (
     <div className="stack gap-4">
       <span className="small muted">{title}</span>
-      <ul className="prefs-list">
+      <ul className="setting-list">
         {keys.map((k) => (
           <li key={k}>
             {icon}
@@ -527,13 +527,13 @@ function RelaysRow() {
     }
   }
   return (
-    <div className="prefs-row">
-      <span className="prefs-label">
+    <div className="setting">
+      <span className="setting-label">
         {t('nostr.relays')}
         <span className="muted small">{t('nostr.relaysSub')}</span>
       </span>
       <div className="stack gap-8 min-0">
-        <ul className="prefs-list nostr-relays">
+        <ul className="setting-list nostr-relays">
           {relays.map((r) => (
             <li key={r}>
               <div className="nostr-relay">

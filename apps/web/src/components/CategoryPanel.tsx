@@ -4,6 +4,7 @@
  * (editable), shared characters (read-only) and Explore (no character). Bestiary rows also carry
  * the monster's Echo Warden and Animus Mastery, as the Cyclopedia shows them on its entry.
  */
+import { EmptyState } from './ds'
 import { MapLink } from './map/MapDialog'
 import { useMemo, useState, type ReactNode } from 'react'
 import {
@@ -36,6 +37,7 @@ import {
   type PlanItem,
 } from '../lib/planner'
 import { blockedAchievements, outfitExclusions } from '../lib/questChoices'
+import { rowChange } from '../lib/rowChange'
 import { BOSS_CLASSES, type BossClass } from '@tibia100/shared/completion'
 import { MONSTER_ELEMENTS, monsterStatsNow, useMonsterStats, type MonsterElement } from '../data/monsters'
 import { EntryDetailsDialog } from './EntryDetails'
@@ -253,10 +255,13 @@ export function CategoryPanel({
   explore = false,
   scoreGain,
   store,
+  saved,
 }: {
   catalog: Catalog
   metric: Metric
   character?: Character
+  /** While editing: the character as saved, so changed rows say what they were. */
+  saved?: Character
   editable?: boolean
   /** While editing: one change to the character's hold on an entry (see `applyEdit`). */
   onEdit?: (key: string, e: EntryEdit) => void
@@ -280,25 +285,43 @@ export function CategoryPanel({
   const lang = useLang()
   const sex: Sex = character?.sex ?? 'male'
 
-  const ctx = useMemo(() => {
-    const c = rowContext(metric, character)
-    if (character && metric === 'outfit') c.otherSide = outfitExclusions(catalog, character).blocked
-    return c
-  }, [catalog, metric, character])
-  const allRows: Row[] = useMemo(
-    () => (catalog[metric] as AnyEntry[]).map((entry) => buildRow(catalog, metric, entry, ctx)),
-    [catalog, metric, ctx],
+  // While editing, the list is filtered, sorted and counted on the character as saved, so rows
+  // don't move or vanish as they're ticked; each row shows the draft, marked where it changed.
+  const editingDraft = saved != null && saved !== character
+  const basis = editingDraft ? saved : character
+  const rowsOf = (c: Character | undefined) => {
+    const ctx = rowContext(metric, c)
+    if (c && metric === 'outfit') ctx.otherSide = outfitExclusions(catalog, c).blocked
+    return (catalog[metric] as AnyEntry[]).map((entry) => buildRow(catalog, metric, entry, ctx))
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const allRows: Row[] = useMemo(() => rowsOf(basis), [catalog, metric, basis])
+  // The draft's rows, by key, while it differs from what's saved.
+  const draftRows = useMemo(
+    () => (editingDraft ? new Map(rowsOf(character).map((r) => [r.entry.key, r])) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [catalog, metric, character, editingDraft],
   )
+  const changed = useMemo(() => {
+    const keys = new Set<string>()
+    if (draftRows) for (const r of allRows) if (rowChange(metric, r, draftRows.get(r.entry.key)!)) keys.add(r.entry.key)
+    return keys
+  }, [allRows, draftRows, metric])
 
+  // What's left: sorted on as saved; shown (points to gain) as the draft has it.
   const plan = useMemo(
-    () => (character && planning ? planOf(catalog, metric, character, resets) : new Map<string, PlanItem>()),
-    [catalog, metric, character, planning, resets],
+    () => (basis && planning ? planOf(catalog, metric, basis, resets) : new Map<string, PlanItem>()),
+    [catalog, metric, basis, planning, resets],
+  )
+  const shownPlan = useMemo(
+    () => (editingDraft && character && planning ? planOf(catalog, metric, character, resets) : plan),
+    [catalog, metric, character, editingDraft, planning, resets, plan],
   )
   // Achievements on quest sides the character didn't take (only reachable with a costly reset):
   // left out of the plan unless resets count.
   const blocked = useMemo(
-    () => (character && metric === 'achievement' ? blockedAchievements(catalog, character.achievement) : new Map()),
-    [catalog, metric, character],
+    () => (basis && metric === 'achievement' ? blockedAchievements(catalog, basis.achievement) : new Map()),
+    [catalog, metric, basis],
   )
   const rows = useMemo(
     () => (planning && !resets && blocked.size ? allRows.filter((r) => r.owned || !blocked.has(r.entry.key)) : allRows),
@@ -400,9 +423,12 @@ export function CategoryPanel({
           { value: 'all', label: t('filter.all') },
           { value: 'owned', label: (n: number) => countLabelled(explore ? t('cat.has') : t('cat.mine'), n) },
           { value: 'missing', label: (n: number) => countLabelled(t('cat.missing'), n) },
+          // While editing: just the rows changed and not saved yet.
+          ...(editingDraft ? [{ value: 'changed', label: (n: number) => countLabelled(t('filter.changed'), n) }] : []),
         ],
         // Outfits without all their addons still count as missing; the other side of a quest choice doesn't.
-        match: (r: Row, v: string) => (v === 'owned' ? isMine(metric, r) : v === 'missing' ? !r.complete && !r.otherSide : true),
+        match: (r: Row, v: string) =>
+          v === 'owned' ? isMine(metric, r) : v === 'missing' ? !r.complete && !r.otherSide : v === 'changed' ? changed.has(r.entry.key) : true,
       },
       status: {
         kind: 'choice',
@@ -464,7 +490,7 @@ export function CategoryPanel({
           match: (r: Row, v: string) => stepKey(r) === v,
         },
       }),
-    ...(ctx.extras && {
+    ...(basis && metric === 'bestiary' && {
       extras: {
         kind: 'choice',
         label: t('cat.extras'),
@@ -522,7 +548,7 @@ export function CategoryPanel({
     <EntryRow
       key={r.entry.key}
       metric={metric}
-      row={r}
+      row={draftRows?.get(r.entry.key) ?? r}
       rank={explore && (sort === 'rarest' || sort === 'common') ? i + 1 : undefined}
       added={sort === 'recent' && character && r.owned ? addedFmt(addedAt(character, metric, r.entry.key)) : undefined}
       showOwned={Boolean(character)}
@@ -530,15 +556,16 @@ export function CategoryPanel({
       sex={sex}
       catalog={catalog}
       onEdit={onEdit && ((e) => onEdit(r.entry.key, e))}
+      before={draftRows ? r : undefined}
       onOpen={onOpen}
-      plan={plan.get(r.entry.key)}
+      plan={shownPlan.get(r.entry.key)}
       scoreGain={planning ? scoreGain : undefined}
       level={planning ? character?.level : undefined}
       showCount
     />
   )
   // Bestiary / bosstiary: also what the visible ones still give, in points.
-  const gainLeft = isMonsterMetric(metric) ? visible.reduce((n, r) => n + (plan.get(r.entry.key)?.gain ?? 0), 0) : 0
+  const gainLeft = isMonsterMetric(metric) ? visible.reduce((n, r) => n + (shownPlan.get(r.entry.key)?.gain ?? 0), 0) : 0
   const countLabel = (n: number) =>
     [
       `${fmt(n)} ${n === 1 ? METRIC_SINGULAR[metric] : METRIC_LABEL[metric].toLowerCase()}`,
@@ -588,9 +615,7 @@ export function CategoryPanel({
         store.render(true)
       ) : visible.length === 0 ? (
         <div className="list">
-          <div className="empty">
-            <h3>{t('cat.nothingHere')}</h3>
-            <p>
+          <EmptyState plain title={t('cat.nothingHere')}>
               {list.value('show') === 'owned' && !list.query
                 ? editable
                   ? t('cat.noneMarked', {
@@ -600,8 +625,7 @@ export function CategoryPanel({
                       what: METRIC_LABEL[metric].toLowerCase(),
                     })
                 : t('cat.noMatches')}
-            </p>
-          </div>
+          </EmptyState>
         </div>
       ) : (
         <div className="list" role="list">

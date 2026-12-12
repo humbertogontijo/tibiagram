@@ -115,7 +115,7 @@ export function StepBar({
 }
 
 /** The explicit "I have this" control on rows and cards. Clicks don't reach the row. */
-export function CheckButton({ on, label, onToggle }: { on: boolean; label: string; onToggle: () => void }) {
+export function CheckButton({ on, label, onToggle, title }: { on: boolean; label: string; onToggle: () => void; /** Hover text (default: have it / mark it yours). */ title?: string }) {
   const t = useT()
   return (
     <button
@@ -123,7 +123,7 @@ export function CheckButton({ on, label, onToggle }: { on: boolean; label: strin
       role="checkbox"
       aria-checked={on}
       aria-label={label}
-      title={on ? t('ui.haveThis') : t('ui.markYours')}
+      title={title ?? (on ? t('ui.haveThis') : t('ui.markYours'))}
       className={on ? 'check check-btn on' : 'check check-btn'}
       onClick={(e) => {
         e.stopPropagation()

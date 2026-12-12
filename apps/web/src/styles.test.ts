@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const SRC = import.meta.dir
-const FILES = ['styles.css', 'observer/observer.css', 'pages/styleguide.css']
+const FILES = ['styles.css', 'ds.css', 'observer/observer.css', 'pages/styleguide.css']
 const BREAKPOINTS = new Set([559, 560, 719, 720, 899, 900, 1099, 1100])
 /** Variables a component sets on its element (`style={{ '--slot': … }}`), not tokens. */
 const INLINE_VARS = new Set(['--slot', '--look-size', '--meter'])
@@ -147,3 +147,31 @@ describe('components', () => {
     expect(hits).toEqual([])
   })
 })
+
+describe('the system stays closed', () => {
+  // A page is laid out with the primitives of components/ds.tsx (ds.css). styles.css holds what
+  // features still draw themselves, and only shrinks: a new box, heading or grid is a primitive, not
+  // a new class. Lower this number when you remove classes; don't raise it.
+  const CLASS_BUDGET = 880
+
+  test('styles.css gets no new classes', () => {
+    const css = readFileSync(join(SRC, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const classes = new Set<string>()
+    for (const [, selector] of css.matchAll(/([^{};]+)\{/g)) {
+      if (selector!.trim().startsWith('@')) continue
+      for (const [, name] of selector!.matchAll(/\.([a-zA-Z][\w-]*)/g)) classes.add(name!)
+    }
+    expect(classes.size).toBeLessThanOrEqual(CLASS_BUDGET)
+  })
+
+  test('pages use PageHeader, not their own page head', () => {
+    const files = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith('.tsx') ? [join(dir, e.name)] : []))
+    const own = files(SRC)
+      .filter((f) => !f.endsWith('components/ds.tsx') && !f.endsWith('pages/Styleguide.tsx'))
+      .filter((f) => /className="page-head\b/.test(readFileSync(f, 'utf8')))
+      .map((f) => f.slice(SRC.length + 1))
+    expect(own).toEqual([])
+  })
+})
+

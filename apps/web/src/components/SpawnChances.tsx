@@ -18,6 +18,7 @@ import { MonsterArt } from './LookSprite'
 import { SpawnChanceDialog, monsterMetric, progressOf } from './SpawnChanceDialog'
 import { pct } from './MonsterSpawn'
 import { StepBar } from './ui'
+import { InfoTip } from './InfoTip'
 import { fmtDate, useT } from '../i18n'
 
 type Sort = 'chance' | 'since' | 'name'
@@ -108,7 +109,9 @@ export function SpawnChances({ catalog, character }: { catalog: Catalog; charact
 
   return (
     <section className="card card-pad stack gap-12 spawn-chances">
-      <p className="muted small">{t('spawnCh.intro')}</p>
+      <p className="muted small">
+        {t('spawnCh.intro')} <InfoTip>{t('spawnCh.introHelp')}</InfoTip>
+      </p>
       <div className="row gap-8 wrap">
         <label className="filter-select" title={charWorld ? t('tools.worldLocked') : undefined}>
           <span>{t('char.world')}</span>

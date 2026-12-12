@@ -3,8 +3,10 @@
  * the pictures that matter (the frames the window was searched in, each page cut out), downloaded
  * as one zip to hand back to whoever is tuning the reader.
  *
- * On in the dev server, or once a page is opened with `?scanDebug` (remembered for the tab). The
- * record lives for the whole tab, across openings of the dialog, until it's downloaded. Its steps
+ * A developer tool, off unless a page is opened with `?scanDebug` (remembered for the tab;
+ * `?scanDebug=0` turns it off). It has no UI: while on, the console has `scanDiagnostics.download()`
+ * and `scanDiagnostics.note("what looks wrong")`. The record lives for the whole tab, across
+ * openings of the dialog, until it's downloaded. Its steps
  * (not its pictures) outlive a reload, which is marked: a reload is how a live session gets lost.
  */
 import { strToU8, zipSync } from 'fflate'
@@ -29,9 +31,10 @@ function restore(): { started: string; entries: Entry[] } | null {
 }
 
 function enabled(): boolean {
-  if (import.meta.env.DEV) return true
   try {
-    if (new URLSearchParams(location.search).has('scanDebug')) sessionStorage.setItem('scanDebug', '1')
+    const flag = new URLSearchParams(location.search).get('scanDebug')
+    if (flag === '0') sessionStorage.removeItem('scanDebug')
+    else if (flag != null) sessionStorage.setItem('scanDebug', '1')
     return sessionStorage.getItem('scanDebug') === '1'
   } catch {
     return false
@@ -79,7 +82,6 @@ export class ScanLog {
   event(type: string, data: Record<string, unknown> = {}): void {
     this.entries.push({ t: Math.round(performance.now() - this.t0), type, ...data })
     this.save()
-    notify()
   }
 
   /**
@@ -131,24 +133,31 @@ export class ScanLog {
       // Nothing kept.
     }
     current = new ScanLog(true)
-    notify()
   }
 }
 
 let current: ScanLog | null = null
 if (typeof window !== 'undefined') window.addEventListener('pagehide', () => current?.flush())
-const listeners = new Set<() => void>()
-const notify = () => listeners.forEach((fn) => fn())
 
-/** Subscribe to the record growing or starting over. */
-export function onScanLogChange(fn: () => void): () => void {
-  listeners.add(fn)
-  return () => listeners.delete(fn)
+/** While on: the console's handle on the record, and the tab's visibility in it. */
+function install(): void {
+  ;(window as unknown as { scanDiagnostics: unknown }).scanDiagnostics = {
+    download: () => current?.download(),
+    note: (text: string) => current?.event('note', { text }),
+    get size() {
+      return current?.size ?? 0
+    },
+  }
+  document.addEventListener('visibilitychange', () => current?.event('visibility', { hidden: document.hidden }))
+  console.info('Cyclopedia diagnostics on: scanDiagnostics.note("…") marks a moment, scanDiagnostics.download() saves the zip.')
 }
 
 /** The tab's record, or null when diagnostics are off. */
 export function scanLog(): ScanLog | null {
   if (!enabled()) return null
-  current ??= new ScanLog()
+  if (!current) {
+    current = new ScanLog()
+    install()
+  }
   return current
 }

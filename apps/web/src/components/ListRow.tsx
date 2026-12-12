@@ -30,6 +30,7 @@ export function ListRow({
   right,
   onOpen,
   hint,
+  changed,
 }: {
   as?: 'li' | 'div'
   /** A checkbox (editing). */
@@ -57,13 +58,15 @@ export function ListRow({
   onOpen?: (() => void) | null
   /** Hover text for the whole row. */
   hint?: string
+  /** Edited and not saved yet: marked along its edge. */
+  changed?: boolean
 }) {
   const t = useT()
   const hasLead = rank != null || lead != null
   return (
     <Tag
       role={Tag === 'div' ? 'listitem' : undefined}
-      className={`list-row${hasLead ? '' : ' no-lead'}${rank != null ? ' ranked' : ''}${owned === false ? ' missing' : ''}`}
+      className={`list-row${hasLead ? '' : ' no-lead'}${rank != null ? ' ranked' : ''}${owned === false ? ' missing' : ''}${changed ? ' changed' : ''}`}
       title={hint}
       {...openRowProps(onOpen ?? null)}
     >

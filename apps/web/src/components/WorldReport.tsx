@@ -25,6 +25,7 @@ import type { Author } from '../nostr/trust'
 import { useObserverLive } from '../observer/useObserver'
 import { TileGrid, WorldNow, type PlainTile } from '../observer/WorldNow'
 import { listedOffers } from './EventCalendar'
+import { GameInputButton, GameInputDialog } from './GameInput'
 import { IconAlert, IconCheck, IconCopy, IconInfo, IconPaste, IconX } from './icons'
 import { AuthorName, SharedStampLabel } from './NostrAuthor'
 import { Dialog } from './ui'
@@ -39,14 +40,11 @@ const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().t
 const KEYWORDS = GUIDE_ANSWERS.map((g) => g.keywords[0]!)
 
 export function WorldReportButton({ character, className = 'btn btn-sm' }: { character: Character; className?: string }) {
-  const t = useT()
   const [open, setOpen] = useState(false)
   if (!character.world.trim()) return null
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)}>
-        <IconPaste /> {t('wr.open')}
-      </button>
+      <GameInputButton className={className} onClick={() => setOpen(true)} />
       {open && <WorldReportDialog character={character} onClose={() => setOpen(false)} />}
     </>
   )
@@ -83,77 +81,61 @@ function WorldReportDialog({ character, onClose }: { character: Character; onClo
   }
 
   return (
-    <Dialog
+    <GameInputDialog
       open
       onClose={onClose}
-      title={t('wr.titleGuide', { world })}
-      subtitle={t(publish ? 'wr.subPublish' : 'wr.sub', { world })}
-      wide
-      footer={
+      source={t('wr.source', { world })}
+      how={t('wr.how')}
+      help={
         <>
-          {publish && <span className="muted small grow">{t('wr.publishNote')}</span>}
-          <button type="button" className="btn btn-ghost" onClick={onClose}>
-            {t('common.cancel')}
-          </button>
-          <button type="button" className="btn btn-primary" disabled={!found || otherChar} onClick={save}>
-            <IconCheck /> {t(publish ? 'wr.saveShare' : 'wr.save')}
-          </button>
+          <p>{t('wr.step1Text')}</p>
+          <p>{tr('wr.step3Guide', { c: <><kbd>{MOD}</kbd> + <kbd>C</kbd></>, save: <i>Save Window</i> })}</p>
+          <p>{t(publish ? 'wr.subPublish' : 'wr.sub', { world })}</p>
         </>
       }
-    >
-      <div className="stack gap-16">
-        <ol className="howto">
-          <li>
-            <div>
-              <b>{t('wr.step1')}</b>
-              <p>{t('wr.step1Text')}</p>
-              <div className="wr-keywords">
-                {KEYWORDS.map((k) => (
-                  <code key={k}>{k}</code>
-                ))}
-              </div>
+      input={
+        <div className="stack gap-8">
+          <div className="wr-keywords">
+            {KEYWORDS.map((k) => (
+              <code key={k}>{k}</code>
+            ))}
+          </div>
+          <div className={`paste-zone compact${found ? ' ok' : ''}`}>
+            <textarea aria-label={t('wr.pasteHere')} value="" onChange={() => {}} onPaste={onPaste} />
+            <div className="paste-zone-label" aria-hidden>
+              {found ? (
+                <>
+                  <span className="paste-ok">
+                    <IconCheck />
+                  </span>
+                  <span className="grow">
+                    <b>{t('wr.readGuide', { n: parsed!.guide.length })}</b>
+                  </span>
+                  <span className="muted small paste-again">{t('imp.pasteAgain')}</span>
+                </>
+              ) : (
+                <>
+                  <IconPaste />
+                  <span>{tr('imp.clickPress', { keys: <><kbd>{MOD}</kbd> + <kbd>V</kbd></> })}</span>
+                </>
+              )}
             </div>
-          </li>
-          <li>
-            <div className="stack gap-8">
-              <b>{t('wr.step3')}</b>
-              <p className="muted small">
-                {tr('wr.step3Guide', { c: <><kbd>{MOD}</kbd> + <kbd>C</kbd></>, save: <i>Save Window</i> })}
-              </p>
-              <div className={`paste-zone compact${found ? ' ok' : ''}`}>
-                <textarea aria-label={t('wr.pasteHere')} value="" onChange={() => {}} onPaste={onPaste} />
-                <div className="paste-zone-label" aria-hidden>
-                  {found ? (
-                    <>
-                      <span className="paste-ok">
-                        <IconCheck />
-                      </span>
-                      <span className="grow">
-                        <b>{t('wr.readGuide', { n: parsed!.guide.length })}</b>
-                      </span>
-                      <span className="muted small paste-again">{t('imp.pasteAgain')}</span>
-                    </>
-                  ) : (
-                    <>
-                      <IconPaste />
-                      <span>{tr('imp.clickPress', { keys: <><kbd>{MOD}</kbd> + <kbd>V</kbd></> })}</span>
-                    </>
-                  )}
-                </div>
-              </div>
-              <div className="wr-file-row">
-                <label className="btn btn-sm wr-file">
-                  {t('wr.pickFile')}
-                  <input type="file" accept=".txt,text/plain" multiple onChange={onFiles} />
-                </label>
-                <SavedFileHint file="NPCs.txt" />
-              </div>
-            </div>
-          </li>
-        </ol>
-        {parsed && <ReadResult parsed={parsed} otherChar={otherChar} name={character.name} />}
-      </div>
-    </Dialog>
+          </div>
+          <div className="wr-file-row">
+            <label className="btn btn-sm wr-file">
+              {t('wr.pickFile')}
+              <input type="file" accept=".txt,text/plain" multiple onChange={onFiles} />
+            </label>
+            <SavedFileHint file="NPCs.txt" />
+          </div>
+        </div>
+      }
+      reading={parsed ? <ReadFrom parsed={parsed} otherChar={otherChar} name={character.name} /> : null}
+      foundCount={parsed ? t('wr.readGuide', { n: found }) : undefined}
+      found={parsed ? <ReadResult parsed={parsed} /> : null}
+      actions={publish ? <span className="muted small">{t('wr.publishNote')}</span> : null}
+      apply={{ label: t(publish ? 'wr.saveShare' : 'wr.save'), disabled: !found || otherChar, onClick: save }}
+    />
   )
 }
 
@@ -228,9 +210,11 @@ function useCopy(): [boolean, (text: string) => void] {
 }
 
 
-function ReadResult({ parsed, otherChar, name }: { parsed: ParsedConsole; otherChar: boolean; name: string }) {
+/** Whose chat it is, and the lines left out of it. */
+function ReadFrom({ parsed, otherChar, name }: { parsed: ParsedConsole; otherChar: boolean; name: string }) {
   const t = useT()
   const notes = [
+    parsed.askers.length ? t('wr.askedBy', { who: parsed.askers.join(', ') }) : null,
     parsed.old ? t('wr.old', { n: parsed.old }) : null,
     parsed.untimed ? t('wr.untimed') : null,
   ].filter(Boolean)
@@ -242,6 +226,20 @@ function ReadResult({ parsed, otherChar, name }: { parsed: ParsedConsole; otherC
           <span>{t('wr.otherChar', { who: parsed.askers.join(', '), name })}</span>
         </div>
       )}
+      {notes.map((n) => (
+        <p key={n} className="muted small">
+          {n}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+/** The answers read: known ones, then ones we can't place yet. */
+function ReadResult({ parsed }: { parsed: ParsedConsole }) {
+  const t = useT()
+  return (
+    <div className="stack gap-8">
       {!parsed.guide.length && <p className="muted">{t('wr.nothing')}</p>}
       {parsed.guide.length > 0 && (
         <ul className="wr-read">
@@ -264,11 +262,6 @@ function ReadResult({ parsed, otherChar, name }: { parsed: ParsedConsole; otherC
           </ul>
         </div>
       )}
-      {notes.map((n) => (
-        <p key={n} className="muted small">
-          {n}
-        </p>
-      ))}
     </div>
   )
 }

@@ -12,7 +12,8 @@ import { CharmsPanel } from '../components/CharmsPanel'
 import { WorkshopPanel } from '../components/WorkshopPanel'
 import { MapExplorer, type MapState } from '../components/map/MapExplorer'
 import { mapStateFrom, mapStateParams } from '../components/map/mapLinks'
-import { IconBell, IconBellOff } from '../components/icons'
+import { EmptyState, Grid, Page, PageHeader, Section } from '../components/ds'
+import { IconBell, IconBellOff, IconUser } from '../components/icons'
 import { SpawnChances } from '../components/SpawnChances'
 import { openRowProps, useOpenEntry, type EntryTarget } from '../components/OpenEntry'
 import { MonsterArt } from '../components/LookSprite'
@@ -52,13 +53,9 @@ export function ToolsPage() {
   if (tool === 'events') return <Navigate to="/today" replace />
   if (!validTool) return <Navigate to="/" replace />
   return (
-    <div>
-      <div className="page-head tools-head">
-        <div>
-          <h1>{t('nav.tools')}</h1>
-          <p>{t('tools.sub')}</p>
-        </div>
-      </div>
+    <Page>
+      <PageHeader title={t('nav.tools')} sub={t('tools.sub')} />
+      <div className="stack">
       <div className="tabs" role="tablist" aria-label={t('nav.tools')}>
         {TOOLS.map((x) => (
           <NavLink key={x.id} to={`/tools/${x.id}`} role="tab" aria-selected={tool === x.id}>
@@ -70,7 +67,8 @@ export function ToolsPage() {
       {(tool === 'charms' || tool === 'workshop') && <BuildTool tool={tool} character={character} />}
       {tool === 'creature-checker' && <MonsterChecker />}
       {tool === 'spawn-chances' && <WithCatalog>{(catalog) => <SpawnChances catalog={catalog} character={character} />}</WithCatalog>}
-    </div>
+      </div>
+    </Page>
   )
 }
 
@@ -88,9 +86,16 @@ function BuildTool({ tool, character }: { tool: 'charms' | 'workshop'; character
   const t = useT()
   if (!character)
     return (
-      <p className="card card-pad muted">
-        {t('tools.needCharacter')} <Link to="/add">{t('tools.addCharacter')}</Link>
-      </p>
+      <EmptyState
+        icon={<IconUser />}
+        actions={
+          <Link to="/add" className="btn btn-primary">
+            {t('acct.addCharacter')}
+          </Link>
+        }
+      >
+        {t('tools.needCharacter')}
+      </EmptyState>
     )
   if (!catalog) return <p className="muted">{t('common.loading')}</p>
   const editable = character.source.kind !== 'shared'
@@ -126,17 +131,12 @@ function MonsterChecker() {
 
   return (
     <div className="stack gap-16">
-      <div className="checker-controls">
-        <section className="card card-pad stack gap-12">
-          <h2 className="section-title">{t('tools.serverBoot')}</h2>
+      <Grid cols={2}>
+        <Section card level={3} title={t('tools.serverBoot')}>
           <ServerBootSettings />
-        </section>
+        </Section>
 
-        <section className="card card-pad stack gap-12">
-          <div className="checker-alarm-head">
-            <h2 className="section-title">{t('tools.alarm')}</h2>
-            <KindActions kind="creature" count={c.alarmCount} onClear={c.allAlarmsOff} />
-          </div>
+        <Section card level={3} title={t('tools.alarm')} actions={<KindActions kind="creature" count={c.alarmCount} onClear={c.allAlarmsOff} />}>
           <KindStatus kind="creature" count={c.alarmCount} paused={c.paused} />
           <p className="field-hint m-0">
             {c.paused ? t('notif.monsterPaused') : !c.alarmOn ? t('tools.hintOff') : c.locked ? t('tools.hintLocked') : t('tools.hintOn')}
@@ -144,10 +144,10 @@ function MonsterChecker() {
           <p className="field-hint m-0">
             {t('tools.soundMoved')} <Link to="/account#notifications">{t('alarms.settings')}</Link>
           </p>
-        </section>
-      </div>
+        </Section>
+      </Grid>
 
-      <ul className="checker-grid">
+      <Grid cols={4} as="ul">
         {orderChecks(c.plan.checks, c.alarms).map(({ check, nextMs, upcoming }) => (
           <CheckCard
             key={check.id}
@@ -159,7 +159,7 @@ function MonsterChecker() {
             onToggleAlarm={() => c.toggleAlarm(check.id)}
           />
         ))}
-      </ul>
+      </Grid>
 
       <p className="muted small">{t('tools.footer')}</p>
     </div>

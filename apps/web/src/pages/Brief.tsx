@@ -7,10 +7,11 @@
  * Board's as a player last read it, `WorldReport.tsx`), and its raids (always shown, so players
  * know where they'd appear).
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { reportFor, trainingEstimate, worldActivity, type CharacterData, type OfflineTrainingData, type WorldActivity } from '@tibia100/tibia-observer'
 import { CharacterHeader } from '../components/CharacterHeader'
+import { EmptyState, Grid, Page, Section, Stat } from '../components/ds'
 import { EntryDetailsProvider } from '../components/OpenEntry'
 import { BoostedToday } from '../components/Planner'
 import { EventCalendarLink, EventsToday } from '../components/EventCalendar'
@@ -56,18 +57,19 @@ export function BriefPage() {
   const t = useT()
   if (!list.length || !character) {
     return (
-      <div className="card coll-empty">
-        <span className="coll-empty-icon">
-          <IconSun />
-        </span>
-        <h3>{t('brief.title')}</h3>
-        <p className="muted">{list.length ? t('brief.pickOwn') : t('brief.noCharacters')}</p>
-        {!list.length && (
-          <Link to="/add" className="btn btn-primary">
-            {t('acct.addCharacter')}
-          </Link>
-        )}
-      </div>
+      <EmptyState
+        icon={<IconSun />}
+        title={t('brief.title')}
+        actions={
+          !list.length && (
+            <Link to="/add" className="btn btn-primary">
+              {t('acct.addCharacter')}
+            </Link>
+          )
+        }
+      >
+        {list.length ? t('brief.pickOwn') : t('brief.noCharacters')}
+      </EmptyState>
     )
   }
   if (!catalog) return <PageSkeleton />
@@ -156,7 +158,7 @@ function Brief({ catalog, character }: { catalog: Catalog; character: Character 
   const sharedRaids = useMemo(() => worldActivity(live.all, world).some((a) => a.kind === 'raid'), [live.all, world])
 
   return (
-    <div>
+    <Page>
       <CharacterHeader
         catalog={catalog}
         character={character}
@@ -171,57 +173,55 @@ function Brief({ catalog, character }: { catalog: Catalog; character: Character 
         }
       />
 
-      <div className="brief">
-        {onObserver && <StatusStrip c={onObserver} training={training} trainingShared={trainingShared} />}
+      {onObserver && <StatusStrip c={onObserver} training={training} trainingShared={trainingShared} />}
 
-      <BriefSection title={t('boosted.today')}>
+      <Section title={t('boosted.today')}>
         <BoostedToday catalog={catalog} character={character} />
-      </BriefSection>
+      </Section>
 
-      <BriefSection title={t('map.tradersTitle')}>
+      <Section title={t('map.tradersTitle')}>
         <Traders world={world} />
-      </BriefSection>
+      </Section>
 
-      <BriefSection title={t('rot.title')}>
+      <Section title={t('rot.title')}>
         <Rotations catalog={catalog} character={character} />
-      </BriefSection>
+      </Section>
 
-      <BriefSection title={t('events.title')} aside={<EventCalendarLink catalog={catalog} character={character} />}>
+      <Section title={t('events.title')} actions={<EventCalendarLink catalog={catalog} character={character} />}>
         <EventsToday catalog={catalog} character={character} />
-      </BriefSection>
+      </Section>
 
       {catalog.wc?.length > 0 && (
-        <BriefSection
+        <Section
           title={t('wc.title')}
-          aside={<WorldChangesLink catalog={catalog} character={character} />}
+          actions={<WorldChangesLink catalog={catalog} character={character} />}
         >
           <WorldChangesToday catalog={catalog} character={character} />
-        </BriefSection>
+        </Section>
       )}
 
       {world && (
-        <BriefSection
+        <Section
           title={t('world.mwc')}
-          aside={<MiniWorldChangesLink catalog={catalog} character={character} />}
+          actions={<MiniWorldChangesLink catalog={catalog} character={character} />}
         >
           <MiniWorldChanges catalog={catalog} character={character} />
-        </BriefSection>
+        </Section>
       )}
 
       {!world ? (
         <p className="muted">{t('brief.noWorld')}</p>
       ) : (
         (linked || sharedRaids) && (
-          <BriefSection title={t('brief.raidsOn', { world })}>
+          <Section title={t('brief.raidsOn', { world })}>
             <WorldNow catalog={catalog} character={character} kinds={['raid']} empty={<NoRaid world={world} />} />
-          </BriefSection>
+          </Section>
         )
       )}
 
       {/* Last on the page: Today works without Observer; linking it adds the character's own. */}
       {world && !linked && <ObserverHint id="brief">{t('world.hint', { world, name: character.name })}</ObserverHint>}
-      </div>
-    </div>
+    </Page>
   )
 }
 
@@ -239,18 +239,6 @@ function DailyReward({ collected }: { collected: boolean }) {
       <IconGift />
       {collected ? t('brief.dailyDone') : t('brief.sumDaily')}
     </span>
-  )
-}
-
-function BriefSection({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="brief-section">
-      <div className="brief-section-head">
-        <h2 className="section-title">{title}</h2>
-        {aside}
-      </div>
-      {children}
-    </section>
   )
 }
 
@@ -315,18 +303,18 @@ function StatusStrip({
     trainingTile,
   ]
   return (
-    <section className="brief-status" aria-label={t('brief.statusTitle')}>
+    <Grid cols={4} min={2} as="section" aria-label={t('brief.statusTitle')}>
       {tiles.map((x) => (
-        <div key={x.label} className={`brief-stat${x.on ? ' on' : ''}${x.good ? '' : ' todo'}`} title={x.title}>
-          <span className="brief-stat-label">{x.label}</span>
-          <b>
-            {x.on && x.good && <IconCheck />}
-            {!x.good && <IconAlert />}
-            {x.value}
-          </b>
-          {x.note && <span className="brief-stat-note">{x.note}</span>}
-        </div>
+        <Stat
+          key={x.label}
+          label={x.label}
+          value={x.value}
+          icon={x.on && x.good ? <IconCheck /> : !x.good ? <IconAlert /> : null}
+          tone={!x.good ? 'accent' : x.on ? 'ok' : undefined}
+          note={x.note}
+          title={x.title}
+        />
       ))}
-    </section>
+    </Grid>
   )
 }

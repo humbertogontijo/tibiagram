@@ -6,9 +6,12 @@ How the site looks and why, so a new page or component comes out looking like th
   colour, size or duration is written.
 - **Living reference**: the `/styleguide` page ([`Styleguide.tsx`](../apps/web/src/pages/Styleguide.tsx)),
   every token and shared component drawn with the real classes, in both themes. Not in the nav.
+- **Page primitives**: [`apps/web/src/components/ds.tsx`](../apps/web/src/components/ds.tsx) and
+  [`ds.css`](../apps/web/src/ds.css). The closed set every page is laid out with (see Page layout).
 - **Lint**: [`apps/web/src/styles.test.ts`](../apps/web/src/styles.test.ts) runs with `bun run test`
   and in CI. It fails on a raw colour, font size, weight, radius, off-scale spacing, an unnamed
-  layer, a new breakpoint, an unknown token, or inline spacing/type/colour in a component.
+  layer, a new breakpoint, an unknown token, inline spacing/type/colour in a component, a page
+  head written by hand, or a new class in `styles.css` (its count only goes down).
 
 ## Principles
 
@@ -23,6 +26,36 @@ How the site looks and why, so a new page or component comes out looking like th
 5. **One row, one height.** Controls that share a row share a size.
 6. **The game's art stays the game's.** Sprites are pixel art (`image-rendering: pixelated`) at whole
    multiples, in slots like the game's containers. The map keeps the game's colours in both themes.
+
+## Page layout
+
+A page is built from the primitives in `components/ds.tsx` and nothing else. A new box, heading or
+grid is one of these, not a new class.
+
+| Need | Use |
+|---|---|
+| The page's column | `<Page>`: header and sections 32px apart. `narrow` (680px) for a single form |
+| The page's title | `<PageHeader title sub meta actions>`, one per page, 28px. A character's page leads with `<CharacterHeader>` instead |
+| A part of the page | `<Section title sub actions>`: 18px title, 12px above its body. `level={3}` + `card` for a part on its own card |
+| What sits at a section's right | `.btn.btn-sm.btn-ghost` or a plain link ("All events"); `.btn.btn-sm` when it changes something. Never a full-size button |
+| Things side by side | `<Grid cols={2 \| 3 \| 4}>`: equal columns, 12px gutter. 4 for tiles and stats, 3 for cards, 2 for pairs; pick the count that fills its rows (nine things are 3 × 3). Folds to 2 below 900px, 1 below 560px |
+| An item in a grid | `<Tile art eyebrow title sub aside>`; `as="button"` / `as={Link}` or `openRowProps` when it opens something; `selected`, `tone` |
+| A label and its value | `<Stat label value note>`; with `meter` it's a share over a bar |
+| Settings | `<SettingsList>` of `<Setting label hint>` |
+| Nothing here | `<EmptyState icon title actions>`; `plain` inside a card or list |
+| Sections you switch between | `.tabs` (underlined); `.tabs.tabs-detail` when each has a line under its name (`<PartTabs>`) |
+
+- A card (`.card`, 6px radius) is a container on the page; a tile or stat is an item. On the page
+  they're `--surface`; on a card they step to `--surface-2` with the 4px radius.
+- Nothing sets its own distance to its neighbours on a page: the `Page` and `Section` gaps do.
+
+### Why not Tailwind
+
+The values were never the problem (the lint already keeps them to the tokens); the 900 one-off
+classes were: every feature drew its own head, title, tile and grid. Utilities would move those
+choices into `className` strings without making them agree. The fix is fewer things to choose
+from, which is what the primitives and the class budget do. The tokens map one-to-one onto a
+Tailwind `@theme` if utilities are wanted later for one-off geometry.
 
 ## Colour
 
@@ -126,18 +159,19 @@ Use these before writing a new class. The styleguide shows each one.
 | A small static label | `.tag` + `.tag-ok` / `.tag-accent` / `.tag-warn` / `.tag-danger`; `.tag-outline` for quiet metadata; `.tag-caps` |
 | Rarity | `<TierBadge>`, `<Slot>` |
 | "I have this" | `<CheckButton>` / `<Check>`; native checkboxes in a `.toggle` |
-| A surface | `.card` (+ `.card-pad`); tiles inside are `--surface-2` with `--radius` |
+| A surface | `.card` (+ `.card-pad`); items in it are `<Tile>` / `<Stat>` |
 | A message | `.banner` (+ `-accent`, `-danger`); inline `.text-danger` / `.text-ok`; `useToast()` for what just happened |
 | A list | `.list` of `<ListRow>`; with sort, filters and search from `<ListBar>` / `useListView` |
 | Progress | `.meter` and friends (4, 6 or 8px, square ends, green when complete); `<StepBar>` |
 | Floating | `<Menu>`, `<Popover>` / `<InfoTip>`, `<Dialog>` |
-| Nothing there / loading | `.empty`, `.skeleton` |
+| Nothing there / loading | `<EmptyState>`, `.skeleton` |
 
 ## Adding to the system
 
-- **A new component**: build it from tokens and the classes above; put its rules in `styles.css`
-  under a comment that says what it is and where it's used; add a specimen to the styleguide when
-  it's shared by more than one page.
+- **A new component**: first try the page primitives and the classes above. If it's a new shared
+  thing, it's a primitive: a component in `ds.tsx`, its rules in `ds.css`, a specimen in the
+  styleguide. `styles.css` takes no new classes (`CLASS_BUDGET` in `styles.test.ts`); when you move
+  a feature onto the primitives, delete its rules and lower the budget.
 - **A new token**: only when a value has a meaning the scale lacks. Add it to `:root` with a comment
   on its use (and to the light theme if it's a colour), to the table here, and to the styleguide.
 - **One-off geometry** (a sprite's box, a grid's column width) can be a plain px size. Spacing,

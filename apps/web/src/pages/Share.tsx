@@ -10,6 +10,7 @@
  * A signed link says who sent it, with a way to follow them. Nothing is kept by opening a link.
  * `/n/…` shows a post other Nostr apps link to the same way ({@link NostrPostPage}).
  */
+import { EmptyState } from '../components/ds'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import type { SharedStamp } from '@tibia100/tibia-observer'
@@ -109,12 +110,15 @@ function From({ event, children }: { event: LinkEvent; children: React.ReactNode
 function Broken({ reason }: { reason: 'bad' | 'expired' }) {
   const t = useT()
   return (
-    <div className="empty card">
-      <h3>{t(reason === 'expired' ? 'share.expired' : 'share.broken')}</h3>
-      <p>{t(reason === 'expired' ? 'share.expiredText' : 'share.brokenText')}</p>
-      <Link to="/" className="btn mt-16">
-        {t('char.goHome')}
-      </Link>
-    </div>
+    <EmptyState
+      title={t(reason === 'expired' ? 'share.expired' : 'share.broken')}
+      actions={
+        <Link to="/" className="btn">
+          {t('char.goHome')}
+        </Link>
+      }
+    >
+      {t(reason === 'expired' ? 'share.expiredText' : 'share.brokenText')}
+    </EmptyState>
   )
 }

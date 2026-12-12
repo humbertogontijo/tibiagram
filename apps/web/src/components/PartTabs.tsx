@@ -84,7 +84,7 @@ export function PartTabs({
   }, [selected])
 
   return (
-    <div ref={ref} className="plan-tabs part-tabs" role="tablist" aria-label={t('tabs.categories')}>
+    <div ref={ref} className="tabs tabs-detail" role="tablist" aria-label={t('tabs.categories')}>
       {tabs.map((k) => (
         <PartTab key={k} k={k} catalog={catalog} completion={completion} selected={selected === k} onSelect={onSelect} />
       ))}
@@ -156,7 +156,7 @@ export function CategoryNav({
   const tabs = AXIS_TABS[axisOfTab(selected)]
   if (tabs.length < 2) return null
   return (
-    <div className="plan-tabs part-subtabs" role="tablist" aria-label={t('tabs.categories')}>
+    <div className="tabs tabs-detail" role="tablist" aria-label={t('tabs.categories')}>
       {tabs.map((k) => (
         <PartTab key={k} k={k} catalog={catalog} completion={completion} selected={selected === k} onSelect={onSelect} />
       ))}

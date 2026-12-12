@@ -10,7 +10,7 @@
  * opened, and a buzz when that page then reads as nothing.
  */
 import { useEffect, useRef, useState } from 'react'
-import { STEP_LABEL, type Catalog, type MonsterMetric } from '../data/catalog'
+import { type Catalog, type MonsterMetric } from '../data/catalog'
 import { setStep, stepOf, type Character } from '../data/characters'
 import { minKillsAt } from '../data/characterFile'
 import { gameOrder } from '../lib/gameOrder'
@@ -19,9 +19,14 @@ import type { LivePage } from '../lib/liveCapture'
 import { canShareWindow } from '../lib/shareWindow'
 import { scanLog } from '../lib/scanDiagnostics'
 import type { PageKind, ScanFinding } from '../lib/cyclopediaScan'
-import { variantLabel } from '../lib/variants'
+import { applyEdit, type EntryEdit } from '../lib/entryEdit'
+import { entryRow } from '../lib/entryRow'
+import { progressWords } from '../lib/rowChange'
 import { useT } from '../i18n'
-import { ScanDiagnostics } from './ScanDiagnostics'
+import { EntryRow } from './CategoryRow'
+import { GameInputDialog } from './GameInput'
+import { InfoTip } from './InfoTip'
+import { CheckButton } from './ui'
 import { useLiveCapture } from './useLiveCapture'
 
 /** Where a shot came from. */
@@ -97,7 +102,12 @@ export function ScreenshotImport({
   character,
   metric,
   onApply,
+  onClose,
+  onBack,
 }: {
+  onClose: () => void
+  /** Back to "Input from the game"'s chooser. */
+  onBack?: () => void
   catalog: Catalog
   character: Character
   /** The tab being edited: only its Cyclopedia pages are read. */
@@ -110,6 +120,8 @@ export function ScreenshotImport({
   const [findings, setFindings] = useState<ScanFinding[]>([])
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
+  /** The player's changes on review rows, by `metric:key`, applied after the reading. */
+  const [edits, setEdits] = useState<Record<string, EntryEdit[]>>({})
   const [error, setError] = useState<string | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const livePages = useRef(0)
@@ -266,20 +278,39 @@ export function ScreenshotImport({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shots, busy, catalog, metric])
 
-  function apply() {
-    let next = character
-    let n = 0
-    for (const f of findings) {
-      if (!picked.has(`${f.metric}:${f.key}`)) continue
-      next = setStep(next, f.metric, f.key, f.step)
-      const kills = f.kills ?? impliedKills(f)
-      if (kills != null) next = { ...next, kills: { ...next.kills, [f.metric]: { ...next.kills?.[f.metric], [f.key]: kills } } }
-      // Badges only add: both unlocks are permanent, and a missed badge shouldn't remove one.
-      if (f.animus && !next.animus?.includes(f.key)) next = { ...next, animus: [...(next.animus ?? []), f.key] }
-      if (f.echo && !next.echo?.includes(f.key)) next = { ...next, echo: [...(next.echo ?? []), f.key] }
-      n++
-    }
-    onApply(next, n)
+  /** What a reading puts on the character. Badges only add: both unlocks are permanent, and a missed badge shouldn't remove one. */
+  const applyFinding = (c: Character, f: ScanFinding): Character => {
+    let next = setStep(c, f.metric, f.key, f.step)
+    const kills = f.kills ?? impliedKills(f)
+    if (kills != null) next = { ...next, kills: { ...next.kills, [f.metric]: { ...next.kills?.[f.metric], [f.key]: kills } } }
+    if (f.animus && !next.animus?.includes(f.key)) next = { ...next, animus: [...(next.animus ?? []), f.key] }
+    if (f.echo && !next.echo?.includes(f.key)) next = { ...next, echo: [...(next.echo ?? []), f.key] }
+    return next
+  }
+  // The character as applying would leave it: the picked readings, then the player's own changes on
+  // those rows (made with the same controls as the character's lists).
+  let draft = character
+  for (const f of findings) {
+    const id = `${f.metric}:${f.key}`
+    if (!picked.has(id)) continue
+    draft = applyFinding(draft, f)
+    for (const e of edits[id] ?? []) draft = applyEdit(catalog, draft, f.metric, f.key, e)
+  }
+
+  const pick = (id: string, on: boolean) => {
+    setPicked((p) => {
+      const next = new Set(p)
+      if (on) next.add(id)
+      else next.delete(id)
+      return next
+    })
+    // Unpicked, the row is back to what's saved: changes made on it go too.
+    if (!on) setEdits(({ [id]: _, ...rest }) => rest)
+  }
+  /** A change on a row: it's picked, with the change on top of what was read. */
+  const editRow = (id: string, e: EntryEdit) => {
+    pick(id, true)
+    setEdits((all) => ({ ...all, [id]: [...(all[id] ?? []), e] }))
   }
 
   const kindText = (s: Shot) => {
@@ -299,175 +330,147 @@ export function ScreenshotImport({
 
   const gains = findings.filter(isGain)
   const same = findings.filter((f) => !isGain(f))
-  const reviewTable = (rows: ScanFinding[]) => (
-    <table className="scan-table">
-      <thead>
-        <tr>
-          <th />
-          <th>{metric === 'bestiary' ? t('scan.monster') : t('scan.boss')}</th>
-          <th>{t('scan.now')}</th>
-          <th>{t('scan.read')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((f) => {
-          const id = `${f.metric}:${f.key}`
-          const now = current(f.key, f.metric)
-          const lower = now.step != null && f.step < now.step
-          return (
-            <tr key={id} className={lower ? 'muted' : undefined}>
-              <td>
-                <input
-                  type="checkbox"
-                  checked={picked.has(id)}
-                  aria-label={f.name}
-                  onChange={(e) => {
-                    const next = new Set(picked)
-                    if (e.target.checked) next.add(id)
-                    else next.delete(id)
-                    setPicked(next)
-                  }}
-                />
-              </td>
-              <td>{variantLabel(catalog.index[f.metric].get(f.key) ?? f)}</td>
-              <td className="small">
-                {now.step != null ? STEP_LABEL[f.metric][now.step] : '—'}
-                {now.kills != null ? ` · ${t('scan.kills', { n: now.kills })}` : ''}
-                <Badges animus={now.animus} echo={now.echo} />
-              </td>
-              <td className="small">
-                <b>{STEP_LABEL[f.metric][f.step]}</b>
-                {f.kills != null
-                  ? ` · ${t('scan.kills', { n: f.kills })}`
-                  : impliedKills(f) != null
-                    ? ` · ${t('scan.killsAtLeast', { n: impliedKills(f)! })}`
-                    : ''}
-                {lower ? ` · ${t('scan.lower')}` : ''}
-                <Badges animus={f.animus} echo={f.echo} />
-              </td>
-            </tr>
-          )
-        })}
-      </tbody>
-    </table>
+  const reviewRows = (rows: ScanFinding[]) => (
+    <div className="list" role="list">
+      {rows.map((f) => {
+        const id = `${f.metric}:${f.key}`
+        const entry = catalog.index[f.metric].get(f.key)
+        if (!entry) return null
+        const on = picked.has(id)
+        const saved = entryRow(catalog, f.metric, entry, character)
+        const lower = saved.step != null && f.step < saved.step
+        return (
+          <EntryRow
+            key={id}
+            metric={f.metric}
+            // Picked: as applying leaves it, marked changed with what it was. Not picked: as saved,
+            // with what was read below.
+            row={on ? entryRow(catalog, f.metric, entry, draft) : saved}
+            before={on ? saved : undefined}
+            showOwned
+            compact
+            editable
+            sex={character.sex ?? 'male'}
+            catalog={catalog}
+            onEdit={(e) => editRow(id, e)}
+            lead={<CheckButton on={on} label={t('scan.pick', { name: entry.name })} title={t('scan.pickHint')} onToggle={() => pick(id, !on)} />}
+            note={
+              on ? undefined : (
+                <span className={lower || isGain(f) ? 'scan-note-read' : undefined}>
+                  {t('scan.readAs', { what: progressWords(f.metric, { owned: true, step: f.step, kills: f.kills ?? impliedKills(f), animus: f.animus, echo: f.echo }) })}
+                  {lower ? ` (${t('scan.lower')})` : ''}
+                </span>
+              )
+            }
+          />
+        )
+      })}
+    </div>
   )
 
   return (
-    <div className="scan">
-      <section className="scan-step">
-        <p className="muted">{metric === 'bestiary' ? t('scan.introBestiary') : t('scan.introBosstiary')}</p>
-        <div
-          className="scan-drop"
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault()
-            void addFiles([...e.dataTransfer.files])
-          }}
-        >
-          <button className="btn btn-primary" onClick={() => input.current?.click()} disabled={busy}>
-            {t('scan.add')}
-          </button>
-          <span className="muted small">{t('scan.dropHint')}</span>
-          {canShareWindow() && !live && (
-            <button className="btn" onClick={() => void startLive()}>
-              {t('scan.share')}
-            </button>
-          )}
-          <input
-            ref={input}
-            type="file"
-            accept="image/*"
-            multiple
-            hidden
-            onChange={(e) => {
-              // Copied first: clearing the input below empties its live file list.
-              if (e.target.files) void addFiles([...e.target.files])
-              e.target.value = ''
+    <GameInputDialog
+      open
+      onClose={onClose}
+      onBack={onBack}
+      source={t('game.cyclopedia')}
+      how={metric === 'bestiary' ? t('scan.howBestiary') : t('scan.howBosstiary')}
+      help={metric === 'bestiary' ? t('scan.introBestiary') : t('scan.introBosstiary')}
+      input={
+        <>
+          <div
+            className="scan-drop"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault()
+              void addFiles([...e.dataTransfer.files])
             }}
-          />
-        </div>
-        {live && (
-          <div className="scan-live">
-            <span className={live === 'watching' ? 'live-dot' : 'live-dot off'} aria-hidden />
-            <span className="grow small">
-              {live === 'watching' ? t('scan.liveWatching') : t('scan.liveLooking')}
-              <span className="muted"> {t('scan.liveKeep')}</span>
-            </span>
-            <button className="btn" onClick={endLive}>
-              {t('scan.liveStop')}
+          >
+            <button className="btn btn-primary" onClick={() => input.current?.click()} disabled={busy}>
+              {t('scan.add')}
             </button>
+            {canShareWindow() && !live && (
+              <button className="btn" onClick={() => void startLive()}>
+                {t('scan.share')}
+              </button>
+            )}
+            <span className="muted small">{t('scan.dropHint')}</span>
+            <input
+              ref={input}
+              type="file"
+              accept="image/*"
+              multiple
+              hidden
+              onChange={(e) => {
+                // Copied first: clearing the input below empties its live file list.
+                if (e.target.files) void addFiles([...e.target.files])
+                e.target.value = ''
+              }}
+            />
           </div>
-        )}
-        <ScanDiagnostics />
-      </section>
-
-      {shots.length > 0 && (
-        <section className="scan-step">
+          {live && (
+            <div className="scan-live">
+              <span className={live === 'watching' ? 'live-dot' : 'live-dot off'} aria-hidden />
+              <span className="grow small">{live === 'watching' ? t('scan.liveWatching') : t('scan.liveLooking')}</span>
+              <InfoTip>{t('scan.liveHelp')}</InfoTip>
+              <button className="btn btn-sm" onClick={endLive}>
+                {t('scan.liveStop')}
+              </button>
+            </div>
+          )}
+        </>
+      }
+      reading={
+        shots.length ? (
           <ul className="scan-shots">
             {shots.map((s) => (
-              <li key={s.id}>
-                <div className="scan-shot">
-                  <img src={s.url} alt="" />
-                  <span className="grow">
-                    <b>{s.name}</b>
-                    <span className="muted small">
-                      {kindText(s)}
-                      {s.skipped?.length ? ` · ${t('scan.skipped', { names: s.skipped.join(', ') })}` : ''}
-                    </span>
-                  </span>
-                </div>
+              <li key={s.id} className="scan-shot" title={s.skipped?.length ? t('scan.skipped', { names: s.skipped.join(', ') }) : undefined}>
+                <img src={s.url} alt="" />
+                <b className="small">{s.name}</b>
+                <span className="muted small">{kindText(s)}</span>
+                {s.skipped?.length ? <span className="small scan-shot-skipped">{t('scan.skippedN', { n: s.skipped.length })}</span> : null}
               </li>
             ))}
           </ul>
-          <div className="scan-actions">
+        ) : null
+      }
+      foundCount={findings.length ? t('scan.foundCount', { n: gains.length, same: same.length }) : undefined}
+      found={
+        findings.length ? (
+          <>
+            {gains.length ? reviewRows(gains) : <p className="muted small">{t('scan.nothingNew')}</p>}
+            {same.length > 0 && (
+              // What was read but matches what's saved (or is behind it): there to check, out of the way.
+              <details className="scan-unchanged">
+                <summary className="small">{t('scan.unchanged', { n: same.length })}</summary>
+                {reviewRows(same)}
+              </details>
+            )}
+          </>
+        ) : null
+      }
+      actions={
+        <>
+          {shots.length > 0 && (
             <button
-              className="btn"
+              className="btn btn-ghost"
               disabled={busy}
               onClick={() => {
                 shots.forEach((s) => URL.revokeObjectURL(s.url))
                 setShots([])
                 setFindings([])
                 setPicked(new Set())
+                setEdits({})
                 found.current = []
               }}
             >
               {t('scan.clear')}
             </button>
-          </div>
-          {error && <p className="small text-danger">{error}</p>}
-        </section>
-      )}
-
-      {findings.length > 0 && (
-        <section className="scan-step">
-          <h2 className="section-title">{t('scan.review')}</h2>
-          {gains.length ? reviewTable(gains) : <p className="muted small">{t('scan.nothingNew')}</p>}
-          {same.length > 0 && (
-            // What was read but matches what's saved (or is behind it): there to check, out of the way.
-            <details className="scan-unchanged">
-              <summary className="small">{t('scan.unchanged', { n: same.length })}</summary>
-              {reviewTable(same)}
-            </details>
           )}
-          <div className="scan-actions">
-            <button className="btn btn-primary" disabled={!picked.size} onClick={apply}>
-              {t('scan.apply', { n: picked.size })}
-            </button>
-          </div>
-        </section>
-      )}
-    </div>
-  )
-}
-
-/** The bestiary badges a monster has: Animus Mastery and Echo Warden. */
-function Badges({ animus, echo }: { animus?: boolean; echo?: boolean }) {
-  const t = useT()
-  if (!animus && !echo) return null
-  return (
-    <span className="scan-badges">
-      {animus && <span className="tag tag-outline">{t('scan.animus')}</span>}
-      {echo && <span className="tag tag-outline">{t('scan.echo')}</span>}
-    </span>
+          {error && <span className="small text-danger">{error}</span>}
+        </>
+      }
+      apply={{ label: t('scan.apply', { n: picked.size }), disabled: !picked.size, onClick: () => onApply(draft, picked.size) }}
+    />
   )
 }

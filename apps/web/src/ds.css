@@ -1,0 +1,529 @@
+/* ==========================================================================
+   Page primitives (components/ds.tsx): what every page is laid out with.
+   One rhythm between sections, one grid, one tile, one stat, one empty state.
+   Values are the tokens of styles.css; the guideline is docs/design-system.md.
+   ========================================================================== */
+
+/* ---- page: header and sections, one rhythm apart ---- */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+.page > * {
+  min-width: 0;
+}
+.page-narrow {
+  width: 100%;
+  max-width: 680px;
+  margin-inline: auto;
+}
+.page > .page-head,
+.page > .char-head {
+  margin-bottom: 0;
+}
+.page-head-text {
+  min-width: 0;
+}
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+/* Facts under a page's line: "113,192 characters sold · 106 worlds". */
+.page-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin-top: var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.page-meta b {
+  color: var(--text);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- section: a title, what's at its right, then the body ---- */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  scroll-margin-top: calc(var(--topbar-h) + var(--space-4));
+}
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  min-height: var(--control-sm);
+}
+.section-head-text {
+  min-width: 0;
+}
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.section-title > svg {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  flex: none;
+  color: var(--accent);
+}
+.section-title-sm {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+}
+.section-count {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+  letter-spacing: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.section-sub {
+  margin-top: var(--space-1);
+  max-width: 72ch;
+  font-size: var(--fs-md);
+  color: var(--text-2);
+}
+.section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+/* A quiet link at a section's right ("All events →") sits on the title's line like a ghost button. */
+.section-actions > a:not(.btn),
+.section-actions > .linkish {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: var(--control-sm);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+}
+.section-actions > a:not(.btn):hover,
+.section-actions > .linkish:hover {
+  color: var(--accent);
+}
+.section-actions > a:not(.btn) svg {
+  width: var(--icon);
+  height: var(--icon);
+}
+/* A section on a card: the card's padding is its own. */
+.section.card {
+  gap: var(--space-4);
+}
+
+/* ---- grid: 2, 3 or 4 equal columns ---- */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+ul.grid {
+  margin: 0;
+}
+.grid-min-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 560px) {
+  .grid.cols-3,
+  .grid.cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 720px) {
+  .grid.cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 900px) {
+  .grid.cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .grid.cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* An item that takes the whole row. */
+.grid > .span-all {
+  grid-column: 1 / -1;
+}
+
+/* ---- tile: an item in a grid ---- */
+.tile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: calc(var(--look) + 2 * var(--space-3));
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  transition: border-color var(--dur), background var(--dur);
+}
+/* On a card, a tile is an inset. */
+.card .tile {
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+.tile:not(:has(.tile-art)) {
+  min-height: 0;
+}
+.tile-art {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--look);
+  height: var(--look);
+}
+.tile-art > img:not(.look-canvas) {
+  max-width: 100%;
+  max-height: 100%;
+  image-rendering: pixelated;
+}
+.tile-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+.tile-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.tile-title {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+  overflow-wrap: anywhere;
+}
+.tile-sub {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.tile-aside {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  align-self: stretch;
+}
+a.tile:hover {
+  color: var(--text);
+}
+button.tile,
+a.tile,
+.tile[data-openable] {
+  cursor: pointer;
+}
+button.tile {
+  width: 100%;
+}
+@media (hover: hover) {
+  button.tile:hover,
+  a.tile:hover,
+  .tile[data-openable]:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-2);
+  }
+  .card button.tile:hover,
+  .card a.tile:hover,
+  .card .tile[data-openable]:hover {
+    background: var(--surface-3);
+  }
+}
+.tile.selected,
+.tile.selected:hover,
+.tile-accent {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+.tile.selected,
+.tile.selected:hover {
+  border-color: var(--accent);
+}
+.tile-ok {
+  border-color: var(--ok-border);
+}
+
+/* ---- stat: a label and its value ---- */
+.stat {
+  display: grid;
+  align-content: start;
+  gap: var(--space-0-5);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.card .stat {
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+.stat-label {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.stat-value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+  font-variant-numeric: tabular-nums;
+}
+.stat-value svg {
+  width: var(--icon);
+  height: var(--icon);
+  flex: none;
+}
+.stat-note {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.stat-ok .stat-value {
+  color: var(--ok);
+}
+.stat-accent {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+.stat-accent .stat-value {
+  color: var(--accent);
+}
+/* With a meter: the label and its share on one line, the bar under them. */
+.stat-meter {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-2);
+}
+.stat-meter .stat-label {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+}
+.stat-meter .stat-value {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  color: var(--accent);
+}
+.stat-bar,
+.stat-meter .stat-note {
+  grid-column: 1 / -1;
+}
+.stat-bar {
+  height: 6px;
+  margin-block: var(--space-1-5) var(--space-1);
+  border-radius: var(--radius-xs);
+  background: linear-gradient(var(--accent), var(--accent)) 0 / var(--meter) 100% no-repeat var(--surface-3);
+}
+
+/* ---- empty state ---- */
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-5);
+  text-align: center;
+}
+.empty-state h3 {
+  font-size: var(--fs-lg);
+}
+.empty-state p {
+  max-width: 52ch;
+  color: var(--muted);
+}
+.empty-state-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-round);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.empty-state-icon svg {
+  width: 24px;
+  height: 24px;
+}
+.empty-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* ---- settings: a card of rows, the name at the left and its control at the right ---- */
+.settings {
+  padding: 0 var(--space-5);
+}
+.setting {
+  display: grid;
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2) var(--space-6);
+  padding-block: var(--space-3);
+}
+.setting + .setting {
+  border-top: 1px solid var(--border);
+}
+.setting-label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  justify-content: center;
+  min-height: var(--control-md);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+}
+.setting-hint {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+  color: var(--muted);
+}
+.setting-control,
+.setting > :nth-child(2) {
+  min-width: 0;
+  min-height: var(--control-md);
+  align-content: center;
+  font-size: var(--fs-md);
+}
+/* A select in a setting is as wide as its longest option, not the row. */
+.setting-control > .select,
+.setting > .select {
+  width: auto;
+  min-width: 200px;
+  max-width: 100%;
+}
+@media (max-width: 559px) {
+  .setting {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A meter in a tile sits between its title and the line under it. */
+.tile-body > .coll-meter {
+  flex: none;
+  margin-block: var(--space-1);
+}
+.tile-sub svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  flex: none;
+}
+.tile-ok .tile-sub svg {
+  color: var(--ok);
+}
+
+/* ---- tabs with a line of detail under each name (PartTabs: the categories) ---- */
+.tabs-detail {
+  margin-bottom: 0;
+}
+.tabs-detail button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-0-5);
+  padding: var(--space-2) var(--space-3) var(--space-2-5);
+  text-align: left;
+}
+.tabs-detail button small {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-regular);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.tabs-detail button[aria-selected='true'] small {
+  color: var(--accent);
+}
+.tabs-detail small b.rare {
+  color: var(--t-epic);
+}
+.tabs-detail .part-tab-off {
+  opacity: 0.55;
+}
+
+/* ---- settings, the rest: a hint written as .small in a label, and a list as a control ---- */
+.setting-label > .small {
+  font-weight: var(--fw-regular);
+}
+.setting-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.setting-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ---- a card of rows that open (UpdateDigest: what each game update added) ---- */
+.update-list {
+  display: grid;
+}
+.update-card {
+  padding: var(--space-3) var(--space-5);
+}
+.update-card + .update-card {
+  border-top: 1px solid var(--border);
+}
+
+/* A tile that opens a panel under its grid turns its chevron while it's open. */
+.tile[aria-expanded='true'] .event-chev {
+  transform: rotate(180deg);
+}
+.tile-aside .event-chev {
+  align-self: center;
+}
+
+/* The landing page's leading character: its card takes one column of the three, its day the rest. */
+.home-char {
+  grid-template-columns: calc((100% - 2 * var(--space-3)) / 3) minmax(0, 1fr);
+}
+@media (max-width: 899px) {
+  .home-char {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-char-main {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+/* In a page the rhythm is the page's: these keep no margins of their own. */
+.page > .import-cta,
+.page > .completion,
+.page > .part-section,
+.page > .banner {
+  margin-block: 0;
+}
+.part-section > .tabs-detail {
+  margin-bottom: var(--space-3);
+}

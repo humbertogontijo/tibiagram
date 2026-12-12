@@ -7,6 +7,7 @@ import {
   partSize,
   PartTabs,
 } from "../components/PartTabs";
+import { Page, PageHeader } from "../components/ds";
 import { TitlesPanel } from "../components/TitlesPanel";
 import { TierKey } from "../components/ui";
 import { useCatalogState } from "../data/CatalogProvider";
@@ -48,40 +49,21 @@ export function ExplorePage() {
 
   return (
     <EntryDetailsProvider catalog={catalog} character={character}>
-      <div>
-        <div className="page-head">
-          <div>
-            <h1>{t("explore.title")}</h1>
-            <p>
-              {t("explore.sub", {
-                from: day(catalog.window.from),
-                to: day(catalog.window.to),
-              })}
-            </p>
-          </div>
-        </div>
+      <Page>
+        <PageHeader
+          title={t("explore.title")}
+          sub={t("explore.sub", { from: day(catalog.window.from), to: day(catalog.window.to) })}
+          meta={
+            <>
+              <span>{tr("explore.sold", { n: <b>{fmt(catalog.characters)}</b> })}</span>
+              <span>{tr("explore.worlds", { n: <b>{catalog.worlds.length}</b> })}</span>
+              <span>{tr("explore.tracked", { n: <b>{fmt(PARTS.reduce((n, k) => n + partSize(catalog, k), 0))}</b> })}</span>
+              <span>{t("explore.updated", { date: day(catalog.generatedAt.slice(0, 10)) })}</span>
+            </>
+          }
+        />
 
-        <p className="meta-line">
-          <span>
-            {tr("explore.sold", { n: <b>{fmt(catalog.characters)}</b> })}
-          </span>
-          <span>
-            {tr("explore.worlds", { n: <b>{catalog.worlds.length}</b> })}
-          </span>
-          <span>
-            {tr("explore.tracked", {
-              n: (
-                <b>
-                  {fmt(PARTS.reduce((n, k) => n + partSize(catalog, k), 0))}
-                </b>
-              ),
-            })}
-          </span>
-          <span>
-            {t("explore.updated", { date: day(catalog.generatedAt.slice(0, 10)) })}
-          </span>
-        </p>
-
+        <div className="stack gap-16">
         <PartTabs
           catalog={catalog}
           tabs={PARTS}
@@ -92,7 +74,6 @@ export function ExplorePage() {
           }}
         />
 
-        <div className="mt-16">
           {metric ? (
             <CategoryPanel
               key={`${metric}:${charId}`}
@@ -142,7 +123,7 @@ export function ExplorePage() {
             <li>{t("explore.m7")}</li>
           </ul>
         </details>
-      </div>
+      </Page>
     </EntryDetailsProvider>
   );
 }

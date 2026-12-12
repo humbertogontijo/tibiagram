@@ -3,6 +3,7 @@
  * progress on every item and edits it in a draft (like a character's page). A collection's link
  * (`/s#…`, `pages/Share.tsx`) previews it and saves a copy.
  */
+import { EmptyState, Grid, Page, PageHeader } from '../components/ds'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Avatar } from '../components/CharacterBits'
@@ -144,21 +145,21 @@ export function CollectionsPage() {
   }
 
   return (
-    <div>
-      <div className="page-head">
-        <div>
-          <h1>{t('coll.title')}</h1>
-          <p>{t('coll.sub')}</p>
-        </div>
-        <div className="row gap-8 wrap">
-          <button type="button" className="btn" onClick={() => setOpening(true)}>
-            {t('coll.fromLink')}
-          </button>
-          <button type="button" className="btn btn-primary" onClick={create}>
-            <IconPlus /> {t('coll.new')}
-          </button>
-        </div>
-      </div>
+    <Page>
+      <PageHeader
+        title={t('coll.title')}
+        sub={t('coll.sub')}
+        actions={
+          <>
+            <button type="button" className="btn" onClick={() => setOpening(true)}>
+              {t('coll.fromLink')}
+            </button>
+            <button type="button" className="btn btn-primary" onClick={create}>
+              <IconPlus /> {t('coll.new')}
+            </button>
+          </>
+        }
+      />
 
       {collections.length > 0 && (
         <ListBar
@@ -171,31 +172,19 @@ export function CollectionsPage() {
       {shown.length === 0 && list.active ? (
         <p className="muted">{t('filter.nothingMatches')}</p>
       ) : shown.length === 0 ? (
-        <div className="card coll-empty">
-          <span className="coll-empty-icon">
-            <IconCollection />
-          </span>
-          <h3>{t('coll.emptyTitle')}</h3>
-          <p className="muted">{t('coll.empty')}</p>
-          <div className="row gap-8 wrap justify-center">
-            <button type="button" className="btn btn-primary" onClick={create}>
-              <IconPlus /> {t('coll.new')}
-            </button>
-            <button type="button" className="btn" onClick={() => setOpening(true)}>
-              {t('coll.fromLink')}
-            </button>
-          </div>
-        </div>
+        <EmptyState icon={<IconCollection />} title={t('coll.emptyTitle')}>
+          {t('coll.empty')}
+        </EmptyState>
       ) : (
-        <div className="coll-grid">
+        <Grid cols={3}>
           {shown.map((c) => (
             <CollectionCard key={c.id} catalog={catalog} collection={c} character={character} />
           ))}
-        </div>
+        </Grid>
       )}
 
       <OpenLinkDialog open={opening} onClose={() => setOpening(false)} />
-    </div>
+    </Page>
   )
 }
 
@@ -521,17 +510,17 @@ function CollectionView({
         )}
 
         {!editing && all.length === 0 && (
-          <div className="card coll-empty">
-            <span className="coll-empty-icon">
-              <IconCollection />
-            </span>
-            <h3>{t('coll.nothingYet')}</h3>
-            {onChange && (
-              <button type="button" className="btn btn-primary" onClick={() => setDraft(saved)}>
-                <IconPlus /> {t('coll.addItems')}
-              </button>
-            )}
-          </div>
+          <EmptyState
+            icon={<IconCollection />}
+            title={t('coll.nothingYet')}
+            actions={
+              onChange && (
+                <button type="button" className="btn btn-primary" onClick={() => setDraft(saved)}>
+                  <IconPlus /> {t('coll.addItems')}
+                </button>
+              )
+            }
+          />
         )}
 
         {!editing && all.length > 0 && shownSections.length === 0 && <p className="muted coll-none">{t('filter.nothingMatches')}</p>}

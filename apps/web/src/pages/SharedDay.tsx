@@ -6,6 +6,7 @@
  * the player adds it (`data/imported.ts`, kept until server save; the Dream Scar turn until cleared)
  * and Today opens. Nothing is added by opening the link.
  */
+import { Page, PageHeader } from '../components/ds'
 import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { SharedStamp } from '@tibia100/tibia-observer'
@@ -34,13 +35,8 @@ export function SharedDayView({ shared, from }: { shared: DayShare; from: Shared
   }, [shared, from])
 
   return (
-    <div className="today-import">
-      <div className="page-head">
-        <div>
-          <h1>{t('ti.title')}</h1>
-          <p>{t('ti.sub', { world: shared.world })}</p>
-        </div>
-      </div>
+    <Page className="today-import">
+      <PageHeader title={t('ti.title')} sub={t('ti.sub', { world: shared.world })} />
 
       <div className="stack gap-16">
         <section className="card card-pad">
@@ -61,6 +57,6 @@ export function SharedDayView({ shared, from }: { shared: DayShare; from: Shared
         </section>
         <p className="muted small">{t('ti.where', { world: shared.world })}</p>
       </div>
-    </div>
+    </Page>
   )
 }

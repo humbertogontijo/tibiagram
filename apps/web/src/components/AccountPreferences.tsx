@@ -24,10 +24,10 @@ export function AccountPreferences() {
   const worlds = Object.keys(scar).sort()
   const now = Date.now()
   return (
-    <div className="card prefs">
-      <div className="prefs-row">
-        <span className="prefs-label">{t('common.language')}</span>
-        <select className="input prefs-select" value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label={t('common.language')}>
+    <div className="card settings">
+      <div className="setting">
+        <span className="setting-label">{t('common.language')}</span>
+        <select className="select" value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label={t('common.language')}>
           {LANGS.map((l) => (
             <option key={l.code} value={l.code}>
               {l.label}
@@ -36,8 +36,8 @@ export function AccountPreferences() {
         </select>
       </div>
 
-      <div className="prefs-row">
-        <span className="prefs-label">{t('prefs.theme')}</span>
+      <div className="setting">
+        <span className="setting-label">{t('prefs.theme')}</span>
         <div className="row gap-4 wrap">
           {(['dark', 'light'] as const).map((th) => (
             <button key={th} type="button" className="chip" aria-pressed={theme === th} onClick={() => setTheme(th)}>
@@ -47,8 +47,8 @@ export function AccountPreferences() {
         </div>
       </div>
 
-      <div className="prefs-row">
-        <span className="prefs-label">
+      <div className="setting">
+        <span className="setting-label">
           {t('prefs.score')}
           <span className="muted small">{t('prefs.scoreSub')}</span>
         </span>
@@ -66,18 +66,18 @@ export function AccountPreferences() {
         </div>
       </div>
 
-      <div className="prefs-row">
-        <span className="prefs-label">{t('prefs.plan')}</span>
+      <div className="setting">
+        <span className="setting-label">{t('prefs.plan')}</span>
         <FilterCheck label={t('planner.countResets')} checked={resets} hint={t('planner.resetsHelp')} onChange={setResets} />
       </div>
 
-      <div className="prefs-row">
-        <span className="prefs-label">
+      <div className="setting">
+        <span className="setting-label">
           {t('prefs.dreamScar')}
           <span className="muted small">{t('prefs.dreamScarSub')}</span>
         </span>
         {worlds.length ? (
-          <ul className="prefs-list">
+          <ul className="setting-list">
             {worlds.map((w) => (
               <li key={w}>
                 <span>{t('prefs.dreamScarWorld', { world: w, boss: dreamScarBoss(w, now, scar[w]).boss })}</span>

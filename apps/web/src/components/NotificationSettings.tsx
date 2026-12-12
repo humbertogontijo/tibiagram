@@ -8,10 +8,12 @@ import { useMonsterChecker } from '../data/monsterChecker'
 import { useNotifications, type CharacterRaids, type NotificationKind } from '../data/notifications'
 import { RAID_ALARM_MODES, type RaidAlarmMode } from '../lib/raidAlarm'
 import { useT, type MessageKey } from '../i18n'
+import { Section } from './ds'
 import { ObserverHint } from '../observer/ObserverPromo'
 import { shortTimeFmt } from './MonsterCheckerControls'
 import { KindActions, KindStatus } from './KindStatus'
 import { OfferCount } from './OfferCount'
+import { InfoTip } from './InfoTip'
 
 const LEAD_OPTIONS = [
   [0, 'tools.lead0'],
@@ -84,14 +86,13 @@ export function MonsterNotifications() {
   const c = useMonsterChecker()
   const t = useT()
   return (
-    <section className="card card-pad stack gap-12">
-      <div className="checker-alarm-head">
-        <div className="row gap-8 items-center">
-          <h3 className="section-title">{t('notif.monsterTitle')}</h3>
-          <span className="tag tag-outline">{t('notif.global')}</span>
-        </div>
-        <KindActions kind="creature" count={c.alarmCount} onClear={c.allAlarmsOff} />
-      </div>
+    <Section
+      card
+      level={3}
+      title={t('notif.monsterTitle')}
+      count={<span className="tag tag-outline">{t('notif.global')}</span>}
+      actions={<KindActions kind="creature" count={c.alarmCount} onClear={c.allAlarmsOff} />}
+    >
       <KindStatus kind="creature" count={c.alarmCount} paused={c.paused} />
       <SoundFields kind="creature" />
       <p className="field-hint m-0">
@@ -104,7 +105,7 @@ export function MonsterNotifications() {
               : t('tools.hintOn')}{' '}
         <Link to="/tools/creature-checker">{t('alarms.open')}</Link>
       </p>
-    </section>
+    </Section>
   )
 }
 
@@ -114,14 +115,13 @@ export function RaidNotifications() {
   const t = useT()
   const on = n.raids.filter((r) => r.mode !== 'off').length
   return (
-    <section className="card card-pad stack gap-12">
-      <div className="checker-alarm-head">
-        <div className="row gap-8 items-center">
-          <h3 className="section-title">{t('notif.raidTitle')}</h3>
-          <span className="tag tag-outline">{t('notif.perChar')}</span>
-        </div>
-        <KindActions kind="raid" count={n.raidWatching ? on : 0} onClear={n.clearRaidAlarms} />
-      </div>
+    <Section
+      card
+      level={3}
+      title={t('notif.raidTitle')}
+      count={<span className="tag tag-outline">{t('notif.perChar')}</span>}
+      actions={<KindActions kind="raid" count={n.raidWatching ? on : 0} onClear={n.clearRaidAlarms} />}
+    >
       <KindStatus kind="raid" count={n.raidWatching ? on : 0} paused={n.raidPaused} />
       <SoundFields kind="raid" />
       <ObserverHint id="checker-raids">{t('tools.raidLink')}</ObserverHint>
@@ -135,9 +135,18 @@ export function RaidNotifications() {
         </ul>
       )}
       <p className="field-hint m-0">
-        {n.raidLocked ? t('tools.hintLocked') : `${t('notif.raidOnce')} ${t('tools.raidHintOff')}`}
+        {n.raidLocked ? (
+          t('tools.hintLocked')
+        ) : (
+          <>
+            {t('tools.raidHintOff')}{' '}
+            <InfoTip>
+              {t('notif.raidOnce')} {t('notif.raidBosses')}
+            </InfoTip>
+          </>
+        )}
       </p>
-    </section>
+    </Section>
   )
 }
 

@@ -5,6 +5,7 @@
  */
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { Grid, Section, Tile } from '../components/ds'
 import { IconArrowRight, IconX } from '../components/icons'
 import { useObserverLive } from './useObserver'
 import { useT, type MessageKey } from '../i18n'
@@ -36,41 +37,31 @@ export function ObserverPromo({ compact, className = '' }: { compact?: boolean; 
   if (status === 'loading' || status === 'linked') return null
   if (compact) {
     return (
-      <ul className="obs-promo-list obs-promo-compact">
+      <Grid cols={3} as="ul">
         {BENEFITS.map(([title, text]) => (
-          <li key={title}>
-            <b>{t(title)}</b>
-            <span>{t(text)}</span>
-          </li>
+          <Tile as="li" key={title} title={t(title)} sub={t(text)} />
         ))}
-      </ul>
+      </Grid>
     )
   }
   return (
-    <section className={`card card-pad obs-promo ${className}`} aria-labelledby="home-observer">
-      <div className="obs-promo-head">
-        <div className="grow">
-          <span className="eyebrow">{t('promo.eyebrow')}</span>
-          <h2 id="home-observer" className="section-title">
-            {status === 'expired' ? t('acct.tobsReconnect') : t('promo.title')}
-          </h2>
-          <p className="muted small">
-            {t('promo.text')}
-          </p>
-        </div>
+    <Section
+      card
+      className={className}
+      title={status === 'expired' ? t('acct.tobsReconnect') : t('promo.title')}
+      sub={t('promo.text')}
+      actions={
         <Link to={OBSERVER_PATH} className="btn btn-primary">
           {status === 'expired' ? t('promo.reconnect') : t('promo.connect')} <IconArrowRight />
         </Link>
-      </div>
-      <ul className="obs-promo-list">
+      }
+    >
+      <Grid cols={3} as="ul">
         {BENEFITS.map(([title, text]) => (
-          <li key={title}>
-            <b>{t(title)}</b>
-            <span>{t(text)}</span>
-          </li>
+          <Tile as="li" key={title} title={t(title)} sub={t(text)} />
         ))}
-      </ul>
-    </section>
+      </Grid>
+    </Section>
   )
 }
 

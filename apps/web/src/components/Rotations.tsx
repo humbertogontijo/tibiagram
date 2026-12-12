@@ -21,6 +21,7 @@ import { DREAM_SCAR_BOSSES, dreamScarBoss, dreamScarOffset, dromeRotation, type 
 import { useDreamScarOffset } from '../data/dreamScar'
 import { OfferGrid } from '../observer/WorldNow'
 import { listedOffers } from './EventCalendar'
+import { Grid, Tile } from './ds'
 import { openRowProps } from './OpenEntry'
 import { CategoryIcon } from './CategoryIcon'
 import { IconCheck, IconChevronDown } from './icons'
@@ -74,11 +75,11 @@ export function Rotations({ catalog, character }: { catalog: Catalog; character:
   const open = cards.find((c) => c.key === shown)
   return (
     <section className="rotations" aria-label={t('rot.title')}>
-      <div className="rotations-cards">
+      <Grid cols={2}>
         {cards.map(({ key, ...card }) => (
           <RotationCard key={key} {...card} open={key === shown} onToggle={() => setShown((k) => (k === key ? null : key))} />
         ))}
-      </div>
+      </Grid>
       {open && (
         <div className="world-now-panel">
           <OfferGrid catalog={catalog} offers={open.offers} name={character.name} label={t('rot.offersOf', { name: open.offersOf, n: open.offers.length })} />
@@ -126,7 +127,7 @@ function useDreamScarCard(catalog: Catalog, character: Character, now: number): 
     children: (
       <>
         {status && <Status metric={need ? 'bosstiary' : null}>{status}</Status>}
-        <span className="muted small">{t('rot.dreamScarNext', { boss: nextBoss })}</span>
+        <span className="tile-sub">{t('rot.dreamScarNext', { boss: nextBoss })}</span>
       </>
     ),
   }
@@ -160,7 +161,7 @@ function useDromeCard(catalog: Catalog, character: Character, now: number): Card
     children: (
       <>
         <Status metric={reward?.metric ?? null}>{reward ? t('rot.dromeNextReward', { name: reward.name }) : t('rot.dromeAllRewards')}</Status>
-        <span className="muted small">{t('rot.dromeEnds', { date: ends, n: days })}</span>
+        <span className="tile-sub">{t('rot.dromeEnds', { date: ends, n: days })}</span>
       </>
     ),
   }
@@ -269,30 +270,33 @@ function RotationCard({ art, eyebrow, tip, title, offers, action, children, open
   const t = useT()
   const openable = offers.length > 0
   return (
-    <div
-      className={`card rotation-card${open ? ' open' : ''}`}
+    <Tile
+      className="rotation-card"
+      selected={open}
+      art={art}
+      eyebrow={
+        <>
+          {eyebrow}
+          {tip}
+        </>
+      }
+      title={title}
+      aside={
+        openable && (
+          <>
+            <OfferCount offers={offers} />
+            <span className="event-chev" aria-hidden>
+              <IconChevronDown />
+            </span>
+          </>
+        )
+      }
       {...openRowProps(openable ? onToggle : null)}
       aria-expanded={openable ? open : undefined}
       aria-label={openable ? `${title} · ${t('rot.offers')}` : undefined}
     >
-      <span className="plan-sprite">{art}</span>
-      <div className="grow rotation-text">
-        <span className="eyebrow rotation-eyebrow">
-          {eyebrow}
-          {tip}
-        </span>
-        <b>{title}</b>
-        {children}
-        {action}
-      </div>
-      {openable && (
-        <span className="rotation-toggle">
-          <OfferCount offers={offers} />
-          <span className="event-chev" aria-hidden>
-            <IconChevronDown />
-          </span>
-        </span>
-      )}
-    </div>
+      {children}
+      {action}
+    </Tile>
   )
 }

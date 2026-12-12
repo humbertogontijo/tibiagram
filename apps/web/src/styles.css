@@ -1109,15 +1109,7 @@ main {
   background: transparent;
   box-shadow: none;
 }
-.home-how {
-  margin-top: var(--space-5);
-  color: var(--text-2);
-  font-size: var(--fs-md);
-}
 
-.home-section {
-  margin-top: var(--space-8);
-}
 .home-finder {
   margin-top: var(--space-4);
 }
@@ -1126,52 +1118,7 @@ main {
   height: 182px;
   border-radius: var(--radius);
 }
-.home-rare-grid {
-  display: grid;
-  gap: var(--space-2-5);
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  margin-top: var(--space-4);
-}
-.rare-tile {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  min-width: 0;
-}
-button.rare-tile {
-  width: 100%;
-  text-align: left;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  transition: border-color var(--dur), background var(--dur);
-}
-button.rare-tile:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-2);
-}
-.rare-tile .name {
-  font-weight: var(--fw-semibold);
-  font-size: var(--fs-md);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.rare-tile .sub {
-  font-size: var(--fs-xs);
-  color: var(--muted);
-}
 
-/* Character cards */
-.char-grid {
-  display: grid;
-  gap: var(--space-4);
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-}
 .char-card {
   display: flex;
   flex-direction: column;
@@ -1844,10 +1791,7 @@ html:has(dialog.dialog[open]) {
 /* ==========================================================================
    Add character
    ========================================================================== */
-.add-layout {
-  max-width: 680px;
-  margin: 0 auto;
-}
+
 .lookup-status {
   display: grid;
   gap: var(--space-2);
@@ -1885,16 +1829,7 @@ html:has(dialog.dialog[open]) {
     opacity: 0.3;
   }
 }
-.form-grid {
-  display: grid;
-  gap: var(--space-4);
-  grid-template-columns: 1fr;
-}
-@media (min-width: 560px) {
-  .form-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-}
+
 .found {
   display: grid;
   gap: var(--space-4);
@@ -2192,19 +2127,7 @@ html:has(dialog.dialog[open]) {
 /* ==========================================================================
    Explore
    ========================================================================== */
-.meta-line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-  font-size: var(--fs-sm);
-  color: var(--muted);
-  margin: calc(-1 * var(--space-2)) 0 var(--space-4);
-}
-.meta-line b {
-  color: var(--text);
-  font-weight: var(--fw-bold);
-  font-variant-numeric: tabular-nums;
-}
+
 .tier-legend {
   display: flex;
   flex-wrap: wrap;
@@ -2481,12 +2404,6 @@ a > svg,
   width: 16px;
   height: 16px;
   flex: none;
-}
-.rare-tile .name {
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
 }
 
 /* Mobile bottom nav lives outside the (backdrop-filtered) header */
@@ -2928,15 +2845,7 @@ a > svg,
 .tabs a {
   text-decoration: none;
 }
-.checker-controls {
-  display: grid;
-  gap: var(--space-4);
-}
-@media (min-width: 900px) {
-  .checker-controls {
-    grid-template-columns: 1fr 1.3fr;
-  }
-}
+
 .raid-alarm-list {
   list-style: none;
   margin: 0;
@@ -2968,14 +2877,7 @@ a > svg,
   gap: var(--space-3);
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 }
-.checker-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-3);
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-}
+
 .checker-card {
   padding: var(--space-4) var(--space-4);
   display: flex;
@@ -3039,7 +2941,7 @@ a > svg,
   overflow-y: auto;
   color: var(--text-2);
 }
-.checker-alarm-head,
+
 .checker-alarm-foot {
   display: flex;
   align-items: center;
@@ -3549,6 +3451,15 @@ a > svg,
   max-width: var(--slot);
   max-height: var(--slot);
 }
+/* Edited and not saved yet: an accent edge, and what it was on the line below the name. */
+.list-row.changed {
+  box-shadow: inset 3px 0 0 var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.row-change {
+  color: var(--accent);
+  font-weight: var(--fw-semibold);
+}
 .list-row.missing .slot img,
 .list-row.missing .slot .look-canvas {
   filter: grayscale(0.85) opacity(0.55);
@@ -3871,81 +3782,14 @@ button.slot-badge[aria-pressed='false']:hover {
   color: var(--muted);
 }
 
-.plan-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.plan-tabs button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-  font: inherit;
-  color: var(--text-2);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: var(--space-2) var(--space-4);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.plan-tabs button span {
-  font-weight: var(--fw-semibold);
-  font-size: var(--fs-md);
-}
-.plan-tabs button small {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.plan-tabs button[aria-selected='true'] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--text);
-}
-.plan-tabs button[aria-selected='true'] small {
-  color: var(--accent);
-}
-.plan-tabs small b.rare {
-  color: var(--t-epic);
-}
-
 /* The category tabs on the character and Explore pages. */
 .part-section {
   margin-top: var(--space-5);
   scroll-margin-top: calc(var(--topbar-h) + var(--space-3));
 }
-.part-tabs {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-.part-tabs button {
-  white-space: normal;
-  text-align: left;
-}
+
 .part-tab-off {
   opacity: 0.55;
-}
-/* Character page, area picker: the categories of the area picked in the score card. */
-.part-subtabs {
-  margin-bottom: var(--space-4);
-}
-@media (max-width: 719px) {
-  .part-tabs {
-    display: flex;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin-inline: calc(-1 * var(--space-4));
-    padding: var(--space-0-5) var(--space-4);
-  }
-  .part-tabs::-webkit-scrollbar {
-    display: none;
-  }
-  .part-tabs button {
-    flex: none;
-    white-space: nowrap;
-  }
 }
 
 /* Where a category's number comes from, at the bottom of its tile in the completion card. */
@@ -4191,27 +4035,6 @@ button.slot-badge[aria-pressed='false']:hover {
   padding: var(--space-0-5) var(--space-2);
 }
 
-.boosted {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: var(--space-3);
-}
-.boosted-card {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-}
-.boosted-card .grow {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-.boosted-card .eyebrow {
-  font-size: var(--fs-2xs);
-}
-
 /* Today's rotations (Rotations.tsx): the boosted cards' layout, side by side at one height. The
    offer counter in a card's corner opens what it offers in a panel under both (What's on now's
    `.world-now-panel`); the open card is outlined like an open tile there. */
@@ -4220,40 +4043,7 @@ button.slot-badge[aria-pressed='false']:hover {
   flex-direction: column;
   gap: var(--space-2);
 }
-.rotations-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: var(--space-3);
-}
-.rotation-card {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-}
-.rotation-card[data-openable] {
-  cursor: pointer;
-}
-.rotation-card[data-openable]:hover {
-  border-color: var(--border-strong);
-}
-.rotation-card.open,
-.rotation-card.open:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.rotation-text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-.rotation-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--fs-2xs);
-}
+
 /* The Dream Scar's "i": opens to the right (it sits at the card's left), amber while it's a guess. */
 .rotation-tip .popover-pop {
   left: 0;
@@ -4281,15 +4071,6 @@ button.slot-badge[aria-pressed='false']:hover {
   width: var(--icon-sm);
   height: var(--icon-sm);
   flex: none;
-}
-.rotation-toggle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  align-self: flex-start;
-}
-.rotation-card[aria-expanded='true'] .event-chev {
-  transform: rotate(180deg);
 }
 
 .char-card .mini-stat {
@@ -4985,48 +4766,6 @@ button.showcase-badge {
   flex: none;
   border-radius: var(--radius-round);
   border: 1.5px solid var(--accent);
-}
-
-.obs-promo-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  align-items: flex-end;
-}
-.obs-promo-head .section-title {
-  margin-top: var(--space-1);
-}
-.obs-promo-head p {
-  margin-top: var(--space-1);
-  max-width: 62ch;
-}
-.obs-promo-list {
-  list-style: none;
-  margin: var(--space-4) 0 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-3);
-  grid-template-columns: 1fr;
-}
-@media (min-width: 720px) {
-  .obs-promo-list {
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--space-4);
-  }
-}
-.obs-promo-list li {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0-5);
-  padding-left: var(--space-3);
-  border-left: 1px solid var(--border-strong);
-  font-size: var(--fs-md);
-}
-.obs-promo-list li span {
-  color: var(--text-2);
-}
-.obs-promo-compact {
-  margin: 0;
 }
 
 .obs-hint {
@@ -6443,12 +6182,7 @@ button.showcase-badge {
   grid-template-columns: 1fr 1fr;
   margin: 0;
 }
-/* The Tools page's character picker, beside its title. */
-.tools-head {
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
+
 .tools-character {
   min-width: 200px;
 }
@@ -6634,15 +6368,15 @@ button.showcase-badge {
   color: var(--text);
 }
 /* Cards that open details (boosted, traders, creature checks). */
-.boosted-card[data-openable],
+
 .checker-card[data-openable] {
   cursor: pointer;
 }
-.boosted-card[data-openable]:hover,
+
 .checker-card[data-openable]:hover {
   border-color: var(--border-strong);
 }
-.boosted-card[data-openable]:focus-visible,
+
 .checker-card[data-openable]:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -7007,33 +6741,6 @@ button.showcase-badge {
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius);
 }
-.scan-shots {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-1-5);
-}
-.scan-shots li {
-  display: grid;
-  gap: var(--space-2);
-}
-.scan-shot {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2-5);
-}
-.scan-shot img {
-  width: 64px;
-  height: 36px;
-  object-fit: cover;
-  border-radius: var(--radius);
-  flex: none;
-}
-.scan-shot .grow {
-  display: grid;
-  min-width: 0;
-}
 .scan-actions {
   display: flex;
   flex-wrap: wrap;
@@ -7065,6 +6772,138 @@ button.showcase-badge {
   cursor: pointer;
   color: var(--text-2);
 }
+/* "Input from the game" (GameInput.tsx): what can be brought in, one card each. */
+.game-input-options {
+  display: grid;
+  gap: var(--space-2);
+}
+.game-input-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.game-input-option:hover {
+  border-color: var(--accent);
+}
+.game-input-option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.game-input-option .grow {
+  display: grid;
+  gap: var(--space-0-5);
+}
+.game-input-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+/* An input's dialog (GameInputDialog): from the game, reading, found; one height whatever was read,
+   only "found" scrolling. */
+.game-input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  height: min(640px, calc(100vh - 230px));
+}
+.game-input-part {
+  flex: none;
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.game-input-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+.game-input-n {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-round);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-2xs);
+}
+.game-input-how {
+  font-weight: var(--fw-regular);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game-input-found {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.game-input-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--border);
+}
+.game-input-scroll > p {
+  padding-top: var(--space-2);
+}
+.game-input-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.scan-shots {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 var(--space-1);
+  display: flex;
+  gap: var(--space-2-5);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.scan-shot {
+  flex: none;
+  width: 128px;
+  display: grid;
+  gap: var(--space-0-5);
+  align-content: start;
+}
+.scan-shot img {
+  width: 128px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  margin-bottom: var(--space-1);
+}
+.scan-shot > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scan-shot-skipped {
+  color: var(--warn);
+}
+.scan-note-read {
+  color: var(--accent);
+}
 /* Live reading: the shared window's status line (dot, what it's doing, stop). */
 .scan-live {
   display: flex;
@@ -7075,20 +6914,6 @@ button.showcase-badge {
 .scan-live .grow {
   flex: 1;
   min-width: 0;
-}
-/* Diagnostics: the record kept while reading, with its note and download (only when turned on). */
-.scan-diag {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-2-5);
-  padding-top: var(--space-2-5);
-  border-top: 1px dashed var(--border-strong);
-}
-.scan-diag .input {
-  flex: 1;
-  min-width: 12rem;
 }
 
 /* Monsters sharing a name (Nomad, Horse, Butterfly): VariantPicker's rows on Add character, and
@@ -7210,11 +7035,7 @@ button.showcase-badge {
 .add-seen-row[aria-current='true'] {
   background: var(--surface-2);
 }
-.coll-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: var(--space-4);
-}
+
 .coll-card {
   display: flex;
   flex-direction: column;
@@ -7291,29 +7112,6 @@ button.showcase-badge {
   justify-content: flex-end;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-.coll-empty {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-2-5);
-  padding: var(--space-10) var(--space-5);
-  text-align: center;
-}
-.coll-empty p {
-  max-width: 52ch;
-}
-.coll-empty-icon {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-pill);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.coll-empty-icon svg {
-  width: 26px;
-  height: 26px;
 }
 
 /* One collection. */
@@ -7631,34 +7429,7 @@ button.showcase-badge {
   flex-direction: column;
   gap: var(--space-4);
 }
-.brief-hero {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-5);
-  margin-bottom: 0;
-  background:
-    radial-gradient(90% 160% at 100% 0%, var(--accent-soft), transparent 55%),
-    var(--surface);
-}
-.brief-hero h1 {
-  font-size: var(--fs-3xl);
-  line-height: var(--lh-tight);
-}
-.brief-head {
-  margin-bottom: 0;
-}
-.brief-name {
-  font-size: var(--fs-3xl);
-  line-height: var(--lh-tight);
-}
-.brief-name a {
-  color: inherit;
-  text-decoration: none;
-}
-.brief-name a:hover {
-  color: var(--accent);
-}
+
 .brief-eyebrow {
   display: inline-flex;
   align-items: center;
@@ -7694,92 +7465,13 @@ button.showcase-badge {
   margin-top: var(--space-0-5);
   font-size: var(--fs-sm);
 }
-.brief-status {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-2-5);
-}
-.brief-stat {
-  display: grid;
-  gap: var(--space-0-5);
-  padding: var(--space-2-5) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.brief-stat-label {
-  font-size: var(--fs-xs);
-  color: var(--muted);
-}
-.brief-stat b {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  font-size: var(--fs-base);
-}
-.brief-stat b svg {
-  width: 16px;
-  height: 16px;
-}
-.brief-stat.on b {
-  color: var(--ok);
-}
-.brief-stat-note {
-  font-size: var(--fs-xs);
-  color: var(--muted);
-}
-.brief-stat.todo {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-}
-.brief-stat.todo b {
-  color: var(--accent);
-}
-.brief-banner {
-  align-items: center;
-}
-.brief-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2-5);
-}
-.brief-section-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-.brief-avatar {
-  flex: none;
-  border-radius: var(--radius-round);
-}
-.brief-hero .menu {
-  display: flex;
-  width: fit-content;
-}
-.brief-hero .menu-pop {
-  left: 0;
-  right: auto;
-  width: min(340px, calc(100vw - 48px));
-  max-height: 360px;
-  overflow-y: auto;
-}
+
 .world-now-empty {
   margin-top: var(--space-2);
 }
 .live-dot.off {
   background: var(--muted);
   animation: none;
-}
-@media (max-width: 719px) {
-  .brief-hero {
-    padding: var(--space-4);
-    gap: var(--space-4);
-  }
-  .brief-status {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 /* Landing page: your leading character, its card beside its day. */
@@ -7843,73 +7535,6 @@ button.showcase-badge {
   font-weight: var(--fw-semibold);
   color: var(--accent);
   white-space: nowrap;
-}
-
-/* A character's collections (character page, daily brief). */
-.char-colls {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2-5);
-  margin: var(--space-5) 0;
-}
-.char-colls-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-.char-colls-head .section-title {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.char-colls-head .section-title svg {
-  width: 18px;
-  height: 18px;
-  color: var(--accent);
-}
-.char-colls-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: var(--space-2-5);
-}
-.char-coll {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  color: inherit;
-  text-decoration: none;
-}
-.char-coll:hover {
-  border-color: var(--accent);
-}
-.char-coll .grow {
-  display: grid;
-  gap: var(--space-1-5);
-}
-.char-coll .grow b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.char-coll-count {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.char-coll-count svg {
-  width: 14px;
-  height: 14px;
-  color: var(--ok);
-}
-.char-coll-more {
-  justify-content: center;
-  font-weight: var(--fw-bold);
-  color: var(--muted);
 }
 
 .map-btn {
@@ -8039,12 +7664,6 @@ button.compact-axis {
 }
 
 /* ---- landing: your characters first --------------------------------------------------- */
-.home-mine {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin-bottom: var(--space-5);
-}
 
 /* ---- top nav: eight links ------------------------------------------------------------ */
 .topbar .nav {
@@ -8585,54 +8204,6 @@ button.compact-axis {
   }
 }
 
-/* Account → Preferences (AccountPreferences.tsx): one card, a label column and its control. */
-.prefs {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-}
-.prefs-row {
-  display: grid;
-  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-2) var(--space-4);
-}
-.prefs-row + .prefs-row {
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
-}
-.prefs-label {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0-5);
-  font-weight: var(--fw-medium);
-}
-.prefs-label .small {
-  font-weight: var(--fw-regular);
-}
-.prefs-select {
-  width: auto;
-  justify-self: start;
-}
-.prefs-list {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.prefs-list li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-@media (max-width: 559px) {
-  .prefs-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 /* Monster details' loot (EntryDetails' MonsterFacts): the Cyclopedia's rows of item slots by
    rarity. Items are cells of the item atlas (public/items, scripts/item-atlas.py). */
 .loot-grid {
@@ -8772,10 +8343,7 @@ button.compact-axis {
 .brief-date-row .brief-date {
   margin-top: 0;
 }
-/* Inside a Today section, the section spaces it. */
-.brief-section .world-now {
-  margin-bottom: 0;
-}
+
 /* The foot of a Today card: what was read from the game, and the button to read it. */
 .read-foot {
   display: flex;
@@ -8786,10 +8354,7 @@ button.compact-axis {
 .read-foot .world-now-note {
   margin: 0;
 }
-/* The screen a shared Today link opens: what it brings, to pick from before it's added. */
-.today-import {
-  max-width: 720px;
-}
+
 .ti-head {
   display: flex;
   align-items: baseline;
@@ -8937,11 +8502,7 @@ button.compact-axis {
 .nostr-danger {
   color: var(--danger);
 }
-.nostr-settings .prefs-list li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
+
 .share-from {
   margin-bottom: var(--space-3);
 }

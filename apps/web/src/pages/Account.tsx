@@ -15,7 +15,9 @@ import { MonsterNotifications, RaidNotifications } from '../components/Notificat
 import { NostrSettings } from '../components/NostrSettings'
 import { ReceiveBrowserDialog, SendBrowserDialog } from '../components/BrowserTransfer'
 import { ExportCharacterDialog, ImportCharacterDialog } from '../components/CharacterTransfer'
-import { IconDownload, IconExport, IconPlus } from '../components/icons'
+import { EmptyState, Grid, Page, PageHeader, Section, Setting, SettingsList } from '../components/ds'
+import { IconDownload, IconExport, IconPlus, IconUser } from '../components/icons'
+import { InfoTip } from '../components/InfoTip'
 import { useCatalogState } from '../data/CatalogProvider'
 import { exportSettings } from '../data/accountSettings'
 import { setMainCharacter, useCharacters, useMainCharacter } from '../data/characters'
@@ -51,20 +53,13 @@ export function AccountPage() {
   }, [hash, key])
 
   return (
-    <div>
-      <div className="page-head">
-        <div>
-          <h1>{t('acct.yourAccount')}</h1>
-          <p>{t('account.sub')}</p>
-        </div>
-      </div>
+    <Page>
+      <PageHeader title={t('acct.yourAccount')} sub={t('account.sub')} />
 
-      <section className="stack gap-12" aria-labelledby="account-chars">
-        <div className="row between wrap gap-8">
-          <h2 id="account-chars" className="section-title">
-            {t('account.characters')}
-          </h2>
-          <div className="row gap-8 wrap">
+      <Section
+        title={t('account.characters')}
+        actions={
+          <>
             <button type="button" className="btn btn-sm" onClick={() => setDialog('import')}>
               <IconDownload /> {t('account.import')}
             </button>
@@ -74,112 +69,82 @@ export function AccountPage() {
             <Link to="/add" className="btn btn-sm">
               <IconPlus /> {t('acct.addCharacter')}
             </Link>
-          </div>
-        </div>
+          </>
+        }
+      >
         <ImportCharacterDialog open={dialog === 'import'} onClose={() => setDialog(null)} />
-        {mine.length > 0 && (
-          <ExportCharacterDialog open={dialog === 'export'} onClose={() => setDialog(null)} characters={mine} />
-        )}
+        {mine.length > 0 && <ExportCharacterDialog open={dialog === 'export'} onClose={() => setDialog(null)} characters={mine} />}
         {mine.length === 0 && (
-          <p className="muted">{t('account.none')}</p>
-        )}
-        {mine.length > 1 && main && (
-          <label id="main-character" className="row gap-8 wrap main-character">
-            <span className="stack">
-              <b>{t('account.main')}</b>
-              <span className="muted small">{t('account.mainSub')}</span>
-            </span>
-            <select className="input prefs-select" value={main.id} onChange={(e) => setMainCharacter(e.target.value)}>
-              {mine.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} · {c.world}
-                </option>
-              ))}
-            </select>
-          </label>
+          <EmptyState
+            icon={<IconUser />}
+            actions={
+              <Link to="/add" className="btn btn-primary">
+                <IconPlus /> {t('acct.addCharacter')}
+              </Link>
+            }
+          >
+            {t('account.none')}
+          </EmptyState>
         )}
         {mine.length > 0 && (
-          <div className="char-grid">
+          <Grid cols={3}>
             {mine.map((c) => (
               <CharacterCard key={c.id} catalog={catalog} character={c} />
             ))}
-          </div>
+          </Grid>
         )}
-      </section>
+        {mine.length > 1 && main && (
+          <SettingsList>
+            <Setting id="main-character" label={t('account.main')} hint={t('account.mainSub')}>
+              <select className="select" value={main.id} aria-label={t('account.main')} onChange={(e) => setMainCharacter(e.target.value)}>
+                {mine.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} · {c.world}
+                  </option>
+                ))}
+              </select>
+            </Setting>
+          </SettingsList>
+        )}
+      </Section>
 
-      <section id="preferences" className="home-section stack gap-12" aria-labelledby="account-preferences">
-        <div>
-          <h2 id="account-preferences" className="section-title">
-            {t('prefs.title')}
-          </h2>
-          <p className="muted mt-4">{t('prefs.sub')}</p>
-        </div>
+      <Section id="preferences" title={t('prefs.title')} sub={t('prefs.sub')}>
         <AccountPreferences />
-      </section>
+      </Section>
 
-      <section id="notifications" className="home-section stack gap-12" aria-labelledby="account-notifications">
-        <div>
-          <h2 id="account-notifications" className="section-title">
-            {t('notif.title')}
-          </h2>
-          <p className="muted mt-4">{t('notif.sub')}</p>
-        </div>
-        <div className="checker-controls">
+      <Section id="notifications" title={t('notif.title')} sub={t('notif.sub')}>
+        <Grid cols={2}>
           <MonsterNotifications />
           <RaidNotifications />
-        </div>
-      </section>
+        </Grid>
+      </Section>
 
-      <section className="home-section stack gap-12" aria-labelledby="account-observer">
-        <h2 id="account-observer" className="section-title">
-          Tibia Observer
-        </h2>
+      <Section title="Tibia Observer">
         {status !== 'linked' && status !== 'loading' && <ObserverPromo compact />}
         <ObserverApp send={observerSend} listen={onObserverChange} />
-      </section>
+      </Section>
 
-      <section id="network" className="home-section stack gap-12" aria-labelledby="account-network">
-        <div>
-          <h2 id="account-network" className="section-title">
-            {t('net.title')}
-          </h2>
-          <p className="muted mt-4">{t('net.sub')}</p>
-        </div>
+      <Section id="network" title={t('net.title')} sub={t('net.sub')}>
         <NostrSettings />
-      </section>
+      </Section>
 
-      <section className="home-section stack gap-12" aria-labelledby="account-browser">
-        <div className="row between wrap gap-8">
-          <div>
-            <h2 id="account-browser" className="section-title">
-              {t('browserTransfer.title')}
-            </h2>
-            <p className="muted mt-4">
-              {t('browserTransfer.sub')}
-            </p>
-          </div>
-          <div className="row gap-8 wrap">
-            <button
-              type="button"
-              className="btn btn-sm"
-              disabled={!canSendBrowser}
-              onClick={() => setDialog('sendBrowser')}
-            >
+      <Section
+        title={t('browserTransfer.title')}
+        sub={t('browserTransfer.sub')}
+        actions={
+          <>
+            <button type="button" className="btn btn-sm" disabled={!canSendBrowser} onClick={() => setDialog('sendBrowser')}>
               <IconExport /> {t('browserTransfer.sendBtn')}
             </button>
             <button type="button" className="btn btn-sm" onClick={() => setDialog('receiveBrowser')}>
               <IconDownload /> {t('browserTransfer.receiveBtn')}
             </button>
-          </div>
-        </div>
-        <SendBrowserDialog
-          open={dialog === 'sendBrowser'}
-          onClose={() => setDialog(null)}
-          characterCount={characters.length}
-          hasObserver={hasObserver}
-        />
+          </>
+        }
+      >
+        <SendBrowserDialog open={dialog === 'sendBrowser'} onClose={() => setDialog(null)} characterCount={characters.length} hasObserver={hasObserver} />
         <ReceiveBrowserDialog open={dialog === 'receiveBrowser'} onClose={() => setDialog(null)} />
-      </section>
-    </div>
+      </Section>
+    </Page>
   )
 }

@@ -13,6 +13,7 @@ import { ScoreBadge } from './Completion'
 import { useOpenEntry } from './OpenEntry'
 import { CheckButton, Dialog, Sprite } from './ui'
 import { EntryArt, Slot } from './Slot'
+import { Tile } from './ds'
 import { t, useLang } from '../i18n'
 
 /** The character's look: the one picked in the outfit editor, else their rarest owned outfit, else a monogram. */
@@ -115,33 +116,18 @@ export function RareTile({ item, sub }: { item: Owned; sub?: string }) {
   useLang()
   const openEntry = useOpenEntry()
   const tier = tierOf(item.pct)
-  const content = (
-    <>
+  const props = {
+    className: `tier-${tier}`,
+    art: (
       <Slot tier={tier} size={64}>
         <EntryArt metric={item.metric} entry={item.entry} addons={item.addons} />
       </Slot>
-      <div className="grow">
-        <div className="name" title={item.entry.name}>
-          {item.entry.name}
-        </div>
-        <div className="sub">
-          {sub ?? METRIC_LABEL[item.metric]} · {item.pct == null ? t('card.noneSeen') : formatPct(item.pct)}
-        </div>
-      </div>
-    </>
-  )
-  if (openEntry) {
-    return (
-      <button
-        type="button"
-        className={`rare-tile tier-${tier}`}
-        onClick={() => openEntry({ metric: item.metric, key: item.entry.key })}
-      >
-        {content}
-      </button>
-    )
+    ),
+    title: item.entry.name,
+    sub: `${sub ?? METRIC_LABEL[item.metric]} · ${item.pct == null ? t('card.noneSeen') : formatPct(item.pct)}`,
   }
-  return <div className={`rare-tile tier-${tier}`}>{content}</div>
+  if (openEntry) return <Tile as="button" type="button" {...props} onClick={() => openEntry({ metric: item.metric, key: item.entry.key })} />
+  return <Tile {...props} />
 }
 
 const SHOWCASE_MAX = 3

@@ -1,4 +1,5 @@
 /** One row of a category list: the entry, its rarity, and the character's ticks, steps and notes. */
+import type { ReactNode } from 'react'
 import {
   animusPct,
   echoPct,
@@ -20,6 +21,7 @@ import { RarityCell, StepBar } from './ui'
 import { ListRow } from './ListRow'
 import type { Row } from '../lib/entryRow'
 import type { EntryEdit } from '../lib/entryEdit'
+import { rowChange } from '../lib/rowChange'
 import { EntryBadges, EntryCheck, EntryControls, EntrySlotArt } from './EntryControls'
 import { fmt, t, useT } from '../i18n'
 
@@ -38,6 +40,10 @@ export function EntryRow({
   plan,
   scoreGain,
   level,
+  lead,
+  note,
+  before,
+  compact,
 }: {
   metric: Metric
   row: Row
@@ -59,12 +65,20 @@ export function EntryRow({
   scoreGain?: number
   /** The character's level, to flag quests it can't start yet. */
   level?: number | null
+  /** In place of the "has it" check (the screenshot review: whether to apply the row). */
+  lead?: ReactNode
+  /** First on the line below the name (the screenshot review: what was read). */
+  note?: ReactNode
+  /** While editing: the saved row, to mark the row changed and say what it was. */
+  before?: Row
+  /** In a review (imports): leave out what the entry is (class, difficulty), only where it stands. */
+  compact?: boolean
 }) {
   const { entry, pct, owned } = row
   const t = useT()
   const monster = isMonsterMetric(metric) ? metric : null
   const tier = tierOf(pct)
-  const sub = subtitle(metric, entry, catalog)
+  const sub = compact ? null : subtitle(metric, entry, catalog)
   const outfit = metric === 'outfit' ? (entry as OutfitEntry) : null
   const addons = row.addons ?? 0
   const hasAddons = outfit != null && outfit.addonRule !== 'none'
@@ -74,7 +88,14 @@ export function EntryRow({
   const needLevel = quest && !owned && level ? Number(/^\d+/.exec(quest.level ?? '')?.[0] ?? 0) : 0
   const aboveLevel = needLevel > (level ?? 0)
   const worth = scoreGain && showOwned && !row.complete && !row.otherSide ? scoreGain : null
+  const change = before ? rowChange(metric, before, row) : null
   const meta = [
+    change ? (
+      <b key="change" className="row-change">
+        {change.kind === 'changed' ? t('row.was', { what: change.was }) : change.kind === 'added' ? t('row.added') : t('row.removed')}
+      </b>
+    ) : null,
+    note ?? null,
     added ? (
       <b key="added" className="added-tag">
         {t('cat.added', { date: added })}
@@ -95,7 +116,13 @@ export function EntryRow({
     sub,
     metric === 'bestiary' && !showOwned ? animusMeta(catalog, entry as BestiaryEntry) : null,
     metric === 'bestiary' && !showOwned ? echoMeta(catalog, entry as BestiaryEntry) : null,
-    plan && monster && plan.loc?.length ? plan.loc.join(', ') : null,
+    // Where to hunt: the first two places, the rest on hover.
+    plan && monster && plan.loc?.length ? (
+      <span key="loc" title={plan.loc.length > 2 ? plan.loc.join(', ') : undefined}>
+        {plan.loc.slice(0, 2).join(', ')}
+        {plan.loc.length > 2 ? ` +${plan.loc.length - 2}` : ''}
+      </span>
+    ) : null,
     monster && showOwned && (row.kills != null || row.left != null) && !editable ? killsText(row) : null,
     row.note && !editable ? <i key="note">“{row.note}”</i> : null,
     outfit && hasAddons && showOwned && owned && !editable ? (
@@ -113,8 +140,9 @@ export function EntryRow({
   return (
     <ListRow
       as="div"
+      changed={change != null}
       rank={rank}
-      lead={editable && onEdit ? <EntryCheck name={entry.name} progress={row} onEdit={onEdit} /> : undefined}
+      lead={lead ?? (editable && onEdit ? <EntryCheck name={entry.name} progress={row} onEdit={onEdit} /> : undefined)}
       art={<EntrySlotArt metric={metric} entry={entry} progress={showOwned ? row : undefined} sex={sex} />}
       tier={tier}
       // While editing, the checkbox says it; otherwise a check on the slot. Monsters and bosses only

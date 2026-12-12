@@ -5,6 +5,7 @@
  */
 import { METRIC_LABEL, type Catalog, type Metric, type UpdateDigest } from '../data/catalog'
 import { fmtDate, useT } from '../i18n'
+import { Section } from './ds'
 
 type DigestMetric = Metric | 'title'
 const ORDER: DigestMetric[] = ['achievement', 'bestiary', 'bosstiary', 'quest', 'outfit', 'mount', 'title']
@@ -18,16 +19,13 @@ export function UpdateDigestList({ catalog }: { catalog: Catalog }) {
   const t = useT()
   const updates = catalog.updates
   return (
-    <section className="home-section" aria-labelledby="home-updates">
-      <h2 id="home-updates" className="section-title">
-        {t('updates.title')}
-      </h2>
-      <div className="update-list">
+    <Section title={t('updates.title')}>
+      <div className="card update-list">
         {updates.map((u, i) => (
           <UpdateCard key={u.name} catalog={catalog} update={u} open={i === 0} />
         ))}
       </div>
-    </section>
+    </Section>
   )
 }
 
@@ -35,7 +33,7 @@ function UpdateCard({ catalog, update, open }: { catalog: Catalog; update: Updat
   const t = useT()
   const lists = ORDER.filter((m) => update.keys[m]?.length)
   return (
-    <details className="card card-pad update-card" open={open}>
+    <details className="update-card" open={open}>
       <summary>
         <b>{update.name}</b>{' '}
         <span className="muted small">

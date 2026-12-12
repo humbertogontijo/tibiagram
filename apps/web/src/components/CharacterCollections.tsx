@@ -9,6 +9,7 @@ import type { Character } from '../data/characters'
 import { itemDone, itemProgress, newCollection, useCollections, type Collection } from '../data/collections'
 import { ownedTitles } from '../lib/titles'
 import { useT } from '../i18n'
+import { Grid, Section, Tile } from './ds'
 import { IconArrowRight, IconCheck, IconCollection, IconPlus } from './icons'
 
 function progress(catalog: Catalog, c: Character, coll: Collection, titles: Set<string>) {
@@ -53,12 +54,11 @@ export function CharacterCollections({
   }
 
   return (
-    <section className="char-colls" aria-labelledby={`colls-${character.id}`}>
-      <div className="char-colls-head">
-        <h2 id={`colls-${character.id}`} className="section-title">
-          <IconCollection /> {t('nav.collections')}
-        </h2>
-        <span className="row gap-8">
+    <Section
+      title={t('nav.collections')}
+      icon={<IconCollection />}
+      actions={
+        <>
           {canCreate && (
             <button type="button" className="btn btn-sm btn-ghost" onClick={create}>
               <IconPlus /> {t('coll.new')}
@@ -67,36 +67,40 @@ export function CharacterCollections({
           <Link to="/collections" className="btn btn-sm btn-ghost">
             {t('brief.allCollections')} <IconArrowRight />
           </Link>
-        </span>
-      </div>
+        </>
+      }
+    >
       {mine.length === 0 ? (
         <p className="muted small">{t('coll.emptyChar', { name: character.name })}</p>
       ) : (
-        <div className="char-colls-list">
+        <Grid cols={4}>
           {mine.slice(0, max).map(({ c, done, total, share }) => {
             const full = total > 0 && done === total
             return (
-              <Link key={c.id} to={`/collections/${c.id}`} className={`card char-coll${full ? ' full' : ''}`}>
-                <span className="grow">
-                  <b>{c.name}</b>
-                  <span className={`coll-meter${full ? ' full' : ''}`} aria-hidden>
-                    <span style={{ width: `${Math.round(share * 100)}%` }} />
+              <Tile
+                as={Link}
+                key={c.id}
+                to={`/collections/${c.id}`}
+                tone={full ? 'ok' : undefined}
+                title={c.name}
+                sub={
+                  <span className="row gap-4 num">
+                    {full ? <IconCheck /> : null}
+                    {total ? t('coll.done', { done, total }) : t('coll.noItemsYet')}
                   </span>
+                }
+              >
+                <span className={`coll-meter${full ? ' full' : ''}`} aria-hidden>
+                  <span style={{ width: `${Math.round(share * 100)}%` }} />
                 </span>
-                <span className="small muted char-coll-count">
-                  {full ? <IconCheck /> : null}
-                  {total ? t('coll.done', { done, total }) : t('coll.noItemsYet')}
-                </span>
-              </Link>
+              </Tile>
             )
           })}
           {mine.length > max && (
-            <Link to="/collections" className="card char-coll char-coll-more">
-              +{mine.length - max}
-            </Link>
+            <Tile as={Link} to="/collections" title={`+${mine.length - max}`} sub={t('brief.allCollections')} />
           )}
-        </div>
+        </Grid>
       )}
-    </section>
+    </Section>
   )
 }

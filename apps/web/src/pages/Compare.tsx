@@ -1,7 +1,8 @@
+import { EmptyState, Page, PageHeader } from '../components/ds'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Avatar, characterMeta } from '../components/CharacterBits'
-import { IconAlert, IconChevronDown, IconPaste, IconPlus, IconSearch, IconExport, IconSwap } from '../components/icons'
+import { IconAlert, IconChevronDown, IconCompare, IconPaste, IconPlus, IconSearch, IconExport, IconSwap } from '../components/icons'
 import { EntryDetailsProvider } from '../components/OpenEntry'
 import { ImportCharacterDialog, ExportCharacterDialog } from '../components/CharacterTransfer'
 import { Menu } from '../components/ui'
@@ -74,13 +75,8 @@ export function ComparePage() {
   }
 
   return (
-    <div>
-      <div className="page-head">
-        <div>
-          <h1>{t('nav.compare')}</h1>
-          <p>{a && b ? t('cmp.sub') : t('cmp.intro')}</p>
-        </div>
-      </div>
+    <Page>
+      <PageHeader title={t('nav.compare')} sub={a && b ? t('cmp.sub') : t('cmp.intro')} />
 
       <div className="vs">
         <CompareSlot
@@ -116,15 +112,13 @@ export function ComparePage() {
       {(lookA?.state === 'loading' && !a) || (lookB?.state === 'loading' && !b) ? (
         <PageSkeleton />
       ) : lookA?.state === 'missing' || lookB?.state === 'missing' ? (
-        <div className="card empty">
-          <h3>{t('cmp.needTwo')}</h3>
-          <p>{t('cmp.auctionMissing', { name: (lookA?.state === 'missing' ? lookA : lookB)!.name })}</p>
-        </div>
+        <EmptyState icon={<IconCompare />} title={t('cmp.needTwo')}>
+          {t('cmp.auctionMissing', { name: (lookA?.state === 'missing' ? lookA : lookB)!.name })}
+        </EmptyState>
       ) : !a || !b ? (
-        <div className="card empty">
-          <h3>{t('cmp.needTwo')}</h3>
-          <p>{t('cmp.needTwoText')}</p>
-        </div>
+        <EmptyState icon={<IconCompare />} title={t('cmp.needTwo')}>
+          {t('cmp.needTwoText')}
+        </EmptyState>
       ) : a.id === b.id ? (
         <div className="banner">{t('cmp.different')}</div>
       ) : !catalog ? (
@@ -148,7 +142,7 @@ export function ComparePage() {
           </EntryDetailsProvider>
         </>
       )}
-    </div>
+    </Page>
   )
 }
 

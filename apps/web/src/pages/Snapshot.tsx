@@ -1,3 +1,4 @@
+import { EmptyState } from '../components/ds'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { CharacterView } from '../components/CharacterView'
@@ -44,13 +45,16 @@ export function SnapshotPage() {
 
   if (!valid) {
     return (
-      <div className="empty card">
-        <h3>{t('snap.missingId')}</h3>
-        <p>{t('snap.missingIdText')}</p>
-        <Link to="/" className="btn mt-16">
-          {t('char.goHome')}
-        </Link>
-      </div>
+      <EmptyState
+        title={t('snap.missingId')}
+        actions={
+          <Link to="/" className="btn">
+            {t('char.goHome')}
+          </Link>
+        }
+      >
+        {t('snap.missingIdText')}
+      </EmptyState>
     )
   }
 
@@ -58,17 +62,16 @@ export function SnapshotPage() {
 
   if (status.state === 'missing' || status.state === 'error') {
     return (
-      <div className="empty card">
-        <h3>{status.state === 'missing' ? t('snap.notFound') : t('snap.loadError')}</h3>
-        <p>
-          {status.state === 'missing'
-            ? t('snap.noEntry', { id: String(auctionId) })
-            : status.message}
-        </p>
-        <Link to="/" className="btn mt-16">
-          {t('char.goHome')}
-        </Link>
-      </div>
+      <EmptyState
+        title={status.state === 'missing' ? t('snap.notFound') : t('snap.loadError')}
+        actions={
+          <Link to="/" className="btn">
+            {t('char.goHome')}
+          </Link>
+        }
+      >
+        {status.state === 'missing' ? t('snap.noEntry', { id: String(auctionId) }) : status.message}
+      </EmptyState>
     )
   }
 

@@ -34,9 +34,10 @@ import { OutfitEditor } from "./OutfitEditor";
 import { ExtrasPanel } from "./ExtrasPanel";
 import { QuestsPanel } from "./QuestsPanel";
 import { CharmsPanel } from "./CharmsPanel";
-import { Dialog, useToast } from "./ui";
+import { useToast } from "./ui";
 import { ScreenshotImport } from "./ScreenshotImport";
 import { HuntLogImport } from "./HuntLogImport";
+import { GameInputButton, GameInputChooser } from "./GameInput";
 import { t, tr, useLang } from '../i18n'
 
 
@@ -114,7 +115,7 @@ export function CharacterView({
   const metric = PART_METRIC[part];
   const toast = useToast();
   const saveWithUndo = useSaveCharacter(onChange ?? noSave);
-  const [dialog, setDialog] = useState<"achievements" | "add" | "scan" | "hunt" | null>(null);
+  const [dialog, setDialog] = useState<"achievements" | "add" | "game" | "scan" | "hunt" | null>(null);
   const [lookOpen, setLookOpen] = useState(false);
   // Edits go to a draft that only reaches the saved character on Apply.
   const [draft, setDraft] = useState<Character | null>(null);
@@ -258,7 +259,7 @@ export function CharacterView({
 
   return (
     <EntryDetailsProvider catalog={catalog} character={character} onUpdate={editable && onChange ? updateFromDetails : null}>
-      <div>
+      <div className="page">
         {banner}
         <CharacterHeader
           catalog={catalog}
@@ -376,6 +377,7 @@ export function CharacterView({
               key={part}
               catalog={catalog}
               character={character}
+              saved={editing ? saved : undefined}
               editable={editing}
               onEdit={(key, e) => commit(edit.applyEdit(catalog, character, "title", key, e))}
             />
@@ -386,6 +388,7 @@ export function CharacterView({
                 catalog={catalog}
                 metric={metric}
                 character={character}
+                saved={editing ? saved : undefined}
                 editable={editing}
                 onEdit={(key, e) => commit(edit.applyEdit(catalog, character, metric, key, e))}
                 actions={tabActions}
@@ -474,25 +477,9 @@ export function CharacterView({
                 <IconTrophy /> <span>{t("view.import")}</span>
               </button>
             )}
-            {/* Bestiary and bosstiary progress can be read off Cyclopedia screenshots. */}
+            {/* Bestiary and bosstiary progress from the game: Cyclopedia pages, or a hunting session. */}
             {metric && isMonsterMetric(metric) && (
-              <button
-                type="button"
-                className="btn btn-accent edit-bar-import"
-                onClick={() => setDialog("scan")}
-              >
-                <IconImage /> <span>{t("scan.title")}</span>
-              </button>
-            )}
-            {/* A pasted hunting session adds its kills to both lists. */}
-            {metric && isMonsterMetric(metric) && (
-              <button
-                type="button"
-                className="btn btn-accent edit-bar-import"
-                onClick={() => setDialog("hunt")}
-              >
-                <IconPaste /> <span>{t("hunt.title")}</span>
-              </button>
+              <GameInputButton className="btn btn-accent edit-bar-import" onClick={() => setDialog("game")} />
             )}
             <button
               type="button"
@@ -556,44 +543,52 @@ export function CharacterView({
               />
             )}
             {metric && isMonsterMetric(metric) && (
-              <Dialog
-                open={dialog === "scan"}
+              <GameInputChooser
+                open={dialog === "game"}
                 onClose={() => setDialog(null)}
-                title={`${t("scan.title")} · ${METRIC_LABEL[metric]}`}
-                wide
-              >
-                {dialog === "scan" && (
-                  <ScreenshotImport
-                    key={metric}
-                    catalog={catalog}
-                    character={character}
-                    metric={metric}
-                    onApply={(next, n) => {
-                      setDialog(null);
-                      commit(next, t("scan.inDraft", { n }));
-                    }}
-                  />
-                )}
-              </Dialog>
+                options={[
+                  {
+                    key: "scan",
+                    icon: <IconImage />,
+                    title: t("game.cyclopedia"),
+                    text: t("game.cyclopediaText"),
+                    onPick: () => setDialog("scan"),
+                  },
+                  {
+                    key: "hunt",
+                    icon: <IconPaste />,
+                    title: t("game.hunt"),
+                    text: t("game.huntText"),
+                    onPick: () => setDialog("hunt"),
+                  },
+                ]}
+              />
             )}
-            {metric && isMonsterMetric(metric) && (
-              <Dialog
-                open={dialog === "hunt"}
+            {metric && isMonsterMetric(metric) && dialog === "scan" && (
+              <ScreenshotImport
+                key={metric}
+                catalog={catalog}
+                character={character}
+                metric={metric}
                 onClose={() => setDialog(null)}
-                title={t("hunt.title")}
-                wide
-              >
-                {dialog === "hunt" && (
-                  <HuntLogImport
-                    catalog={catalog}
-                    character={character}
-                    onApply={(next, n) => {
-                      setDialog(null);
-                      commit(next, t("hunt.inDraft", { n }));
-                    }}
-                  />
-                )}
-              </Dialog>
+                onBack={() => setDialog("game")}
+                onApply={(next, n) => {
+                  setDialog(null);
+                  commit(next, t("scan.inDraft", { n }));
+                }}
+              />
+            )}
+            {metric && isMonsterMetric(metric) && dialog === "hunt" && (
+              <HuntLogImport
+                catalog={catalog}
+                character={character}
+                onClose={() => setDialog(null)}
+                onBack={() => setDialog("game")}
+                onApply={(next, n) => {
+                  setDialog(null);
+                  commit(next, t("hunt.inDraft", { n }));
+                }}
+              />
             )}
           </>
         )}

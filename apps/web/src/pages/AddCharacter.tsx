@@ -1,3 +1,4 @@
+import { Grid, Page, PageHeader } from '../components/ds'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CharacterLink, useOpenCharacter } from '../components/OpenCharacter'
@@ -196,13 +197,8 @@ export function AddCharacterPage() {
   }
 
   return (
-    <div className="add-layout">
-      <div className="page-head">
-        <div>
-          <h1>{t('add.title')}</h1>
-          <p>{t('add.sub')}</p>
-        </div>
-      </div>
+    <Page narrow>
+      <PageHeader title={t('add.title')} sub={t('add.sub')} />
 
       <form className="card card-pad stack gap-12" onSubmit={search} role="search">
         <label className="field-label" htmlFor="lookup-name">
@@ -287,7 +283,7 @@ export function AddCharacterPage() {
                   : t('add.notFilled')}
               </p>
             </div>
-            <div className="form-grid">
+            <Grid cols={2}>
               <div className="field">
                 <label className="field-label" htmlFor="f-name">
                   {t('char.name')}
@@ -345,7 +341,7 @@ export function AddCharacterPage() {
                 />
                 <span className="field-hint">{t('add.sexHint')}</span>
               </div>
-            </div>
+            </Grid>
           </div>
 
           {existing && (
@@ -370,7 +366,7 @@ export function AddCharacterPage() {
           </div>
         </form>
       )}
-    </div>
+    </Page>
   )
 }
 

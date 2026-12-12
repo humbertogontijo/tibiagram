@@ -4,6 +4,7 @@ import { CharacterCard, CharacterSummary, RareTile } from '../components/Charact
 import { EntryDetailsProvider } from '../components/OpenEntry'
 import { CharacterLink } from '../components/OpenCharacter'
 import { Radar, type RadarShares } from '../components/Completion'
+import { Grid, Page, PageHeader, Section, Stat } from '../components/ds'
 import { IconArrowRight, IconPlus, IconSearch } from '../components/icons'
 import { UpdateDigestList } from '../components/UpdateDigest'
 import { holderPct, type AnyEntry, type Catalog, type Metric } from '../data/catalog'
@@ -50,7 +51,7 @@ function useBazaarAverage(catalog: Catalog | null) {
   }, [catalog])
 }
 
-/** How many of your characters the landing page shows before pointing at the account page. */
+/** How many of your characters the landing page shows under the leading one (a row) before pointing at the account page. */
 const HOME_CHARACTERS = 3
 
 function Welcome() {
@@ -84,19 +85,15 @@ function Welcome() {
   }, [catalog])
 
   return (
-    <div>
-      <header className="char-head">
-        <h1>{t('home.title')}</h1>
-      </header>
+    <Page>
+      <PageHeader title={t('home.title')} sub={<>{t('home.howLine')} <Link to="/about">{t('nav.about')}</Link></>} />
 
       {mine.length > 0 && (
-        <section className="home-mine" aria-labelledby="home-mine">
-          <div className="row between wrap gap-8">
-            <h2 id="home-mine" className="section-title">
-              {t('home.yours')}
-            </h2>
-            <span className="row gap-8">
-              {mine.length > HOME_CHARACTERS && (
+        <Section
+          title={t('home.yours')}
+          actions={
+            <>
+              {rest.length > HOME_CHARACTERS && (
                 <Link to="/account" className="btn btn-sm btn-ghost">
                   {t('home.allYours', { n: mine.length })} <IconArrowRight />
                 </Link>
@@ -104,17 +101,18 @@ function Welcome() {
               <Link to="/add" className="btn btn-sm btn-ghost">
                 <IconPlus /> {t('acct.addCharacter')}
               </Link>
-            </span>
-          </div>
+            </>
+          }
+        >
           {lead && <HomeCharacter catalog={catalog} character={lead} />}
           {rest.length > 0 && (
-            <div className="char-grid">
-              {rest.slice(0, HOME_CHARACTERS - 1).map((c) => (
+            <Grid cols={3}>
+              {rest.slice(0, HOME_CHARACTERS).map((c) => (
                 <CharacterCard key={c.id} catalog={catalog} character={c} />
               ))}
-            </div>
+            </Grid>
           )}
-        </section>
+        </Section>
       )}
 
       <section className="card completion" aria-label={t('home.howComplete')}>
@@ -157,66 +155,56 @@ function Welcome() {
         </div>
 
         {max && (
-          <div className="completion-parts" aria-label={t('tabs.categories')}>
+          <Grid cols={3} min={2} className="completion-parts" aria-label={t('tabs.categories')}>
             {PARTS.map((k) => {
               const f = avg?.share[k]
               return (
-                <div key={k} className={`part part-${k}`}>
-                  <div className="row between gap-8">
-                    <span className="part-label">{PART_LABEL[k]}</span>
-                    {f != null && (
-                      <span className="part-pct" title={t('home.avg')}>
-                        {fmt(Math.floor(f * 1000) / 10)}%
-                      </span>
-                    )}
-                  </div>
-                  <div className="part-bar" aria-hidden>
-                    <span style={{ width: `${Math.min(100, (f ?? 0) * 100)}%` }} />
-                  </div>
-                  <div className="part-foot">
-                    <span className="num">
-                      {fmt(max[k])} {PART_UNIT[k]}
-                    </span>
-                    <span>{PART_BLURB[k]}</span>
-                  </div>
-                </div>
+                <Stat
+                  key={k}
+                  label={PART_LABEL[k]}
+                  value={f != null ? `${fmt(Math.floor(f * 1000) / 10)}%` : '–'}
+                  meter={f ?? 0}
+                  note={
+                    <>
+                      <b className="num">
+                        {fmt(max[k])} {PART_UNIT[k]}
+                      </b>{' '}
+                      · {PART_BLURB[k]}
+                    </>
+                  }
+                />
               )
             })}
-          </div>
+          </Grid>
         )}
         <p className="completion-formula">
           {t('home.scoreNote')} <Link to="/about">{t('layout.howScore')}</Link>
         </p>
       </section>
 
-      <p className="home-how">
-        {t('home.howLine')} <Link to="/about">{t('nav.about')}</Link>
-      </p>
-
-      <ObserverPromo className="home-section" />
+      <ObserverPromo />
 
       {catalog?.updates.length ? <UpdateDigestList catalog={catalog} /> : null}
 
       {catalog && showcase.length > 0 && (
         <EntryDetailsProvider catalog={catalog} character={lead}>
-          <section className="home-section" aria-labelledby="home-rare">
-            <div className="row between wrap gap-8">
-              <h2 id="home-rare" className="section-title">
-                {t('home.rarest')}
-              </h2>
-              <Link to="/explore" className="row gap-4 small">
+          <Section
+            title={t('home.rarest')}
+            actions={
+              <Link to="/explore" className="btn btn-sm btn-ghost">
                 {t('home.exploreAll')} <IconArrowRight />
               </Link>
-            </div>
-            <div className="home-rare-grid">
+            }
+          >
+            <Grid cols={4}>
               {showcase.map((item) => (
                 <RareTile key={`${item.metric}:${item.entry.key}`} item={item} />
               ))}
-            </div>
-          </section>
+            </Grid>
+          </Section>
         </EntryDetailsProvider>
       )}
-    </div>
+    </Page>
   )
 }
 

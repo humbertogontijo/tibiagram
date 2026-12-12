@@ -49,9 +49,12 @@ export function TitlesPanel({
   character,
   editable = false,
   onEdit,
+  saved,
 }: {
   catalog: Catalog
   character?: Character
+  /** While editing: the character as saved, so changed rows say so. */
+  saved?: Character
   editable?: boolean
   /** While editing: one change to the character's hold on a title (see `applyEdit`). */
   onEdit?: (key: string, e: EntryEdit) => void
@@ -59,6 +62,7 @@ export function TitlesPanel({
   const t = useT()
   const openEntry = useOpenEntry()
   const owned = useMemo(() => (character ? ownedTitles(catalog, character) : new Set<string>()), [catalog, character])
+  const savedOwned = useMemo(() => (saved && saved !== character ? ownedTitles(catalog, saved) : null), [catalog, saved, character])
   const sex = { sex: character?.sex ?? 'male' }
 
   const rows: Row[] = catalog.title.map((e) => ({
@@ -167,7 +171,17 @@ export function TitlesPanel({
                   </span>
                 ),
             )}
-            meta={r.text || undefined}
+            changed={savedOwned != null && savedOwned.has(r.key) !== r.on}
+            meta={
+              savedOwned != null && savedOwned.has(r.key) !== r.on ? (
+                <>
+                  <b className="row-change">{r.on ? t('row.added') : t('row.removed')}</b>
+                  {r.text ? <> · {r.text}</> : null}
+                </>
+              ) : (
+                r.text || undefined
+              )
+            }
             right={<RarityCell pct={r.pct} />}
             onOpen={openEntry && (() => openEntry({ metric: 'title', key: r.key }))}
           />

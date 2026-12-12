@@ -1,3 +1,4 @@
+import { EmptyState } from '../components/ds'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CharacterCollections } from '../components/CharacterCollections'
@@ -70,16 +71,17 @@ export function CharacterPage() {
 
   if (!character) {
     return (
-      <div className="card coll-empty">
-        <span className="coll-empty-icon">
-          <IconUser />
-        </span>
-        <h3>{t('char.noneSelected')}</h3>
-        <p className="muted">{characters.length ? t('char.noneSelectedText') : t('char.noCharactersText')}</p>
-        <Link to="/add" className={characters.length ? 'btn' : 'btn btn-primary'}>
-          {t('acct.addCharacter')}
-        </Link>
-      </div>
+      <EmptyState
+        icon={<IconUser />}
+        title={t('char.noneSelected')}
+        actions={
+          <Link to="/add" className={characters.length ? 'btn' : 'btn btn-primary'}>
+            {t('acct.addCharacter')}
+          </Link>
+        }
+      >
+        {characters.length ? t('char.noneSelectedText') : t('char.noCharactersText')}
+      </EmptyState>
     )
   }
   if (!catalog) return <PageSkeleton />

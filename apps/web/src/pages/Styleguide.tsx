@@ -4,6 +4,7 @@
  * It's a reference for people working on the site, so it isn't translated or linked from the nav.
  */
 import { useEffect, useState, type ReactNode } from 'react'
+import { EmptyState, Grid, PageHeader, Section as PageSection, Setting, SettingsList, Stat, Tile } from '../components/ds'
 import { IconAlert, IconCheck, IconEdit, IconExport, IconInfo, IconMore, IconPlus, IconSearch, IconSliders, IconTrash, IconTrophy } from '../components/icons'
 import { InfoTip } from '../components/InfoTip'
 import { ListRow } from '../components/ListRow'
@@ -149,6 +150,7 @@ const NAV: [id: string, label: string][] = [
   ['forms', 'Forms'],
   ['choice', 'Choices'],
   ['labels', 'Tags & rarity'],
+  ['layout', 'Page layout'],
   ['surfaces', 'Surfaces'],
   ['lists', 'Lists'],
   ['progress', 'Progress'],
@@ -562,26 +564,97 @@ export function StyleguidePage() {
         </div>
       </Section>
 
+      <Section
+        id="layout"
+        title="Page layout"
+        lead="Every page is built from these and nothing else: a Page of a PageHeader and Sections, 32px apart; things side by side in a Grid of 2, 3 or 4 equal columns; Tiles and Stats in the grid. They live in components/ds.tsx and ds.css."
+      >
+        <div className="stack gap-16">
+          <Demo title="Page header" code="<PageHeader title sub meta actions>" note="One per page: the title at 28px, a line under it, the page's actions at the right.">
+            <PageHeader
+              title="Collections"
+              sub="Goal lists that mix achievements, monsters, bosses, quests, outfits, mounts and titles."
+              actions={
+                <button type="button" className="btn btn-primary">
+                  <IconPlus /> New collection
+                </button>
+              }
+            />
+          </Demo>
+          <Demo
+            title="Section"
+            code="<Section title sub actions>"
+            note="A title at 18px, 12px above its body. What sits at its right is a small ghost button or a quiet link, never a full-size button. `level={3}` and `card` for a part of a section on its own card."
+          >
+            <PageSection
+              title="Boosted today"
+              sub="The same on every world."
+              actions={
+                <button type="button" className="btn btn-sm btn-ghost">
+                  All events
+                </button>
+              }
+            >
+              <Grid cols={2}>
+                <Tile art={<Slot size={64} tier="common"><IconTrophy /></Slot>} eyebrow="Boosted monster" title="High Voltage Elemental" sub="Worth +25 charm points when you finish it." />
+                <Tile art={<Slot size={64} tier="rare"><IconTrophy /></Slot>} eyebrow="Boosted boss" title="Ghulosh" sub="Kills count triple." selected />
+              </Grid>
+            </PageSection>
+          </Demo>
+          <Demo
+            title="Grid"
+            code="<Grid cols={2 | 3 | 4}>"
+            note="Equal columns on one 12px gutter: 4 for tiles and stats, 3 for cards, 2 for pairs. Pick the count that fills its rows (nine things are 3 × 3, not 4 + 4 + 1). Folds to 2 below 900px and 1 below 560px; `min={2}` keeps two on a phone."
+          >
+            <div className="stack gap-12">
+              <Grid cols={4} min={2}>
+                <Stat label="Status" value="Online" tone="ok" icon={<IconCheck />} />
+                <Stat label="Daily reward" value="Waiting" tone="accent" icon={<IconAlert />} />
+                <Stat label="Stamina" value="Regenerating" />
+                <Stat label="Training" value="8h 12m stored" note="Full at 21:40" />
+              </Grid>
+              <Grid cols={3}>
+                <Stat label="Bestiary" value="10.5%" meter={0.105} note="845 monsters" />
+                <Stat label="Bosstiary" value="2.4%" meter={0.024} note="321 bosses" />
+                <Stat label="Achievements" value="13%" meter={0.13} note="576 achievements" />
+              </Grid>
+            </div>
+          </Demo>
+          <Demo title="Tile" code="<Tile art eyebrow title sub aside>" note="An item in a grid. On the page it's a surface with the large radius; on a card it steps to surface-2. As a button or a link, the whole tile is the target.">
+            <Grid cols={3}>
+              <Tile title="Now on your world" sub="Raids, mini world changes and events on your characters' worlds." />
+              <Tile as="button" type="button" title="Opens something" sub="Hover steps the surface up one tone." />
+              <Tile title="Done" sub="5 of 5" tone="ok" />
+            </Grid>
+          </Demo>
+          <Demo title="Settings" code="<SettingsList> · <Setting label hint>" note="One card, one row per setting: its name and a hint at the left, the control at the right.">
+            <SettingsList>
+              <Setting label="Theme" hint="Also in the top bar.">
+                <div className="chips">
+                  <button type="button" className="chip" aria-pressed>
+                    Dark
+                  </button>
+                  <button type="button" className="chip" aria-pressed={false}>
+                    Light
+                  </button>
+                </div>
+              </Setting>
+              <Setting label="Language">
+                <select className="select" aria-label="Language">
+                  <option>English</option>
+                </select>
+              </Setting>
+            </SettingsList>
+          </Demo>
+        </div>
+      </Section>
+
       <Section id="surfaces" title="Surfaces" lead="A card is a surface with a border and the large radius. Tiles inside a card step to surface-2 with the base radius.">
         <div className="sg-grid">
           <Demo title="Card" code=".card · .card-pad">
             <div className="card card-pad sg-on-bg">
               <h3>Link your Tibia account</h3>
               <p className="muted small mt-4">Padding is 20px, 24px from 720px up.</p>
-            </div>
-          </Demo>
-          <Demo title="Tile" code=".mini-stat · .part" note="Stat tiles inside a card: surface-2, base radius, label under the number.">
-            <div className="row gap-8">
-              {[
-                ['17%', 'Bestiary'],
-                ['9%', 'Bosses'],
-                ['41%', 'Achievements'],
-              ].map(([v, l]) => (
-                <div key={l} className="mini-stat">
-                  <div className="v">{v}</div>
-                  <div className="l">{l}</div>
-                </div>
-              ))}
             </div>
           </Demo>
           <Demo title="Banners" code=".banner · .banner-accent · .banner-danger">
@@ -600,11 +673,19 @@ export function StyleguidePage() {
               </div>
             </div>
           </Demo>
-          <Demo title="Empty state" code=".empty">
-            <div className="empty">
-              <h3>No collections yet</h3>
-              <p>Say what's missing and offer the one action that fixes it.</p>
-            </div>
+          <Demo title="Empty state" code="<EmptyState icon title actions>" note="`plain` inside a card or a list.">
+            <EmptyState
+              plain
+              icon={<IconTrophy />}
+              title="No collections yet"
+              actions={
+                <button type="button" className="btn btn-primary">
+                  <IconPlus /> New collection
+                </button>
+              }
+            >
+              Say what's missing and offer the one action that fixes it.
+            </EmptyState>
           </Demo>
         </div>
       </Section>

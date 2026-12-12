@@ -4,6 +4,7 @@
  * he isn't there otherwise, or a hint to link Observer). Each opens the NPC's details (with the map).
  */
 import { useMemo, type ReactNode } from 'react'
+import { Grid, Tile } from '../ds'
 import { LookSprite } from '../LookSprite'
 import { useAreas } from '../../data/areas'
 import { serverWeekday } from '../../data/mapNpcs'
@@ -21,35 +22,26 @@ export function Traders({ world }: { world: string }) {
   const today = rashid?.spots.find((s) => s.day === serverWeekday())
   if (!rashid || !today) return null
   return (
-    <section className="boosted" aria-label={t('map.tradersTitle')}>
+    <Grid cols={2} aria-label={t('map.tradersTitle')}>
       <TraderCard look={rashid.look} name={rashid.name} eyebrow={t('map.rashidEyebrow')}>
-        <span className="muted small">{t('map.rashidToday', { town: today.town })}</span>
+        {t('map.rashidToday', { town: today.town })}
       </TraderCard>
       {yasir && (
         <TraderCard look={yasir.look} name={yasir.name} eyebrow={t('map.yasirEyebrow')}>
-          <span className="muted small">{yasirText(t, yasirAt, world)}</span>
+          {yasirText(t, yasirAt, world)}
         </TraderCard>
       )}
-    </section>
+    </Grid>
   )
 }
 
 /** A trader's card, laid out as the boosted and rotation cards: look, eyebrow, name, then the rest. */
 function TraderCard({ look, name, eyebrow, children }: { look: number[] | null; name: string; eyebrow: string; children: ReactNode }) {
   const open = useOpenNpc()
-  return (
-    <div className="card boosted-card" {...openRowProps(open && (() => open(name)))}>
-      <Look look={look} name={name} />
-      <div className="grow">
-        <span className="eyebrow">{eyebrow}</span>
-        <b>{name}</b>
-        {children}
-      </div>
-    </div>
-  )
+  return <Tile art={<Look look={look} name={name} />} eyebrow={eyebrow} title={name} sub={children} {...openRowProps(open && (() => open(name)))} />
 }
 
 function Look({ look, name }: { look: number[] | null; name: string }) {
   const value = useMemo(() => (look ? monsterLook(look) : null), [look])
-  return <span className="plan-sprite">{value && <LookSprite look={value} still fallback={null} alt={name} />}</span>
+  return value && <LookSprite look={value} still fallback={null} alt={name} />
 }
