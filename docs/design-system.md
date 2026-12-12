@@ -38,8 +38,10 @@ grid is one of these, not a new class.
 | The page's title | `<PageHeader title sub meta actions>`, one per page, 28px. A character's page leads with `<CharacterHeader>` instead |
 | A part of the page | `<Section title sub actions>`: 18px title, 12px above its body. `level={3}` + `card` for a part on its own card |
 | What sits at a section's right | `.btn.btn-sm.btn-ghost` or a plain link ("All events"); `.btn.btn-sm` when it changes something. Never a full-size button |
-| Things side by side | `<Grid cols={2 \| 3 \| 4}>`: equal columns, 12px gutter. 4 for tiles and stats, 3 for cards, 2 for pairs; pick the count that fills its rows (nine things are 3 × 3). Folds to 2 below 900px, 1 below 560px |
-| An item in a grid | `<Tile art eyebrow title sub aside>`; `as="button"` / `as={Link}` or `openRowProps` when it opens something; `selected`, `tone` |
+| Tiles side by side | `<Tiles>`: three to a row, always; `<Tiles feature>` two, for tiles with art and several lines. Nobody picks a tile's column count. `panel={…}` shows what the opened tile holds, under the grid |
+| Tiles under a small label | `<Group label faded>` ("Now", "Next", "Earlier") |
+| Other things side by side | `<Grid cols={2 \| 3 \| 4}>`: equal columns, 12px gutter. 4 for stats (3 when there are nine), 3 for cards, 2 for pairs and forms. Never for tiles. Folds to 2 below 900px, 1 below 560px |
+| An item in a grid | `<Tile art eyebrow title sub aside>`; `as="button"` / `as={Link}` or `openRowProps` when it opens something; `expanded` (opens a panel: draws the chevron), `selected`, `tone`, `muted`, `dashed`. Small lines under the title are `<TileLine lead main end>` |
 | A label and its value | `<Stat label value note>`; with `meter` it's a share over a bar |
 | Settings | `<SettingsList>` of `<Setting label hint>` |
 | Nothing here | `<EmptyState icon title actions>`; `plain` inside a card or list |

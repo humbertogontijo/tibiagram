@@ -21,7 +21,8 @@ import { activityOffers, miniWorldChange, possibleRaids, raidBroadcasts, raidOf,
 import { completeAddons } from '../lib/insights'
 import { useOpenEntry } from '../components/OpenEntry'
 import { EntryArt } from '../components/Slot'
-import { IconBell, IconCheck, IconChevronDown, IconMapPin, IconUser } from '../components/icons'
+import { Group, Tile, TileLine, Tiles } from '../components/ds'
+import { IconBell, IconCheck, IconMapPin, IconUser } from '../components/icons'
 import { SharedStampLabel } from '../components/NostrAuthor'
 import { shortKey } from '../nostr/settings'
 import { Dialog } from '../components/ui'
@@ -136,8 +137,9 @@ export function WorldNow({
   const rows = everything.filter((r) => !r.item.ended)
   const earlier = everything.filter((r) => r.item.ended).sort((a, b) => (b.item.start ?? '').localeCompare(a.item.start ?? ''))
   if (!world) return null
-  // Not linked, `all` is what other players' polls saw: shown when it has something.
-  if (!linked && !extra && !everything.length) {
+  // Not linked, `all` is what other players' polls saw: shown when it has something. With nothing,
+  // the hint to link, unless the page says what's missing itself (`empty`; it has its own hint).
+  if (!linked && !extra && !everything.length && !empty) {
     return (
       <ObserverHint id="world-now">
         {t('world.hint', { world, name: character.name })}
@@ -156,9 +158,9 @@ export function WorldNow({
     const open = list.find((r) => r.item.key === shown)
     return (
       <WhenGroup key={key} {...head}>
-        <div className="world-now-tiles">
+        <Tiles panel={open && <PanelBody catalog={catalog} row={open} name={character.name} />}>
           {list.map((r) => (
-            <Tile
+            <ActivityTile
               key={r.item.key}
               row={r}
               now={now}
@@ -168,8 +170,7 @@ export function WorldNow({
               onToggle={() => toggle(r)}
             />
           ))}
-        </div>
-        {open && <Panel catalog={catalog} row={open} name={character.name} />}
+        </Tiles>
       </WhenGroup>
     )
   }
@@ -178,8 +179,8 @@ export function WorldNow({
   const hasRaids = groups.some(([kind]) => kind === 'raid')
   return (
     // Its heading is the Today section around it.
-    <section className={rows.length ? 'card world-now' : 'card world-now idle'}>
-      {!rows.length && empty && !hasRaids && <div className="world-now-empty">{empty}</div>}
+    <section className="stack gap-16">
+      {!rows.length && empty && !hasRaids && <div>{empty}</div>}
       {groups.flatMap(([kind, label]) => {
         const group = rows.filter((r) => r.item.kind === kind)
         if (kind !== 'raid') {
@@ -204,7 +205,7 @@ export function WorldNow({
           ]
         })
       })}
-      {unwatched && <p className="world-now-note muted">{t('world.unwatched', { world })}</p>}
+      {unwatched && <p className="muted small">{t('world.unwatched', { world })}</p>}
       {note}
     </section>
   )
@@ -230,42 +231,35 @@ export function TileGrid({ catalog, tiles, name }: { catalog: Catalog; tiles: Pl
   const [shown, setShown] = useState<string | null>(null)
   const open = tiles.find((x) => x.key === shown)
   return (
-    <div className="world-now-group">
-      <div className="world-now-tiles">
-        {tiles.map((x) => (
-          <button
-            key={x.key}
-            type="button"
-            className={`world-now-tile${x.offers.some((o) => !o.owned) ? ' has' : ''}`}
-            aria-expanded={x === open}
-            onClick={() => setShown((k) => (k === x.key ? null : x.key))}
-          >
-            <span className="world-now-tile-body">
-              <span className="world-now-tile-row">
-                <span className="world-now-tile-title" title={x.title}>
-                  {x.title}
-                </span>
-                <OfferCount offers={x.offers} />
-              </span>
-              <TileLine cls="world-now-line-text" lead={x.pin ? <IconMapPin /> : undefined} main={x.line} />
-            </span>
-            <span className="world-now-chev" aria-hidden>
-              <IconChevronDown />
-            </span>
-          </button>
-        ))}
-      </div>
-      {open && (
-        <div className="world-now-panel">
-          {open.about}
-          {open.offers.length ? (
-            <OfferGrid catalog={catalog} offers={open.offers} name={name} />
-          ) : (
-            <p className="world-now-about muted">{t('world.nothingListedLong')}</p>
-          )}
-        </div>
-      )}
-    </div>
+    <Tiles
+      panel={
+        open && (
+          <>
+            {open.about}
+            {open.offers.length ? (
+              <OfferGrid catalog={catalog} offers={open.offers} name={name} />
+            ) : (
+              <p className="world-now-about muted">{t('world.nothingListedLong')}</p>
+            )}
+          </>
+        )
+      }
+    >
+      {tiles.map((x) => (
+        <Tile
+          as="button"
+          type="button"
+          key={x.key}
+          title={x.title}
+          muted={!x.offers.some((o) => !o.owned)}
+          expanded={x === open}
+          aside={<OfferCount offers={x.offers} />}
+          onClick={() => setShown((k) => (k === x.key ? null : x.key))}
+        >
+          <TileLine lead={x.pin ? <IconMapPin /> : undefined} main={x.line} />
+        </Tile>
+      ))}
+    </Tiles>
   )
 }
 
@@ -274,7 +268,7 @@ export function TileGrid({ catalog, tiles, name }: { catalog: Catalog; tiles: Pl
  * compact line (see `TileLine`) of what matters about it at a glance. Its description and the rest
  * are a click away, in its panel.
  */
-function Tile({
+function ActivityTile({
   row,
   now,
   open,
@@ -297,34 +291,36 @@ function Tile({
   // A known raid's place goes on the second row (like a mini world change); before that the place is the title.
   const where = raid && name ? item.detail : ''
   return (
-    <button
+    <Tile
+      as="button"
       type="button"
-      className={`world-now-tile${missing ? ' has' : ''}${guess ? ' guess' : ''}${fresh ? ' fresh' : ''}`}
-      aria-expanded={open}
-      onClick={onToggle}
-    >
-      <span className="world-now-tile-body">
-        <span className="world-now-tile-row">
+      title={
+        <>
           {fresh && <span className="world-now-new">{t('notif.new')}</span>}
-          <span className="world-now-tile-title" title={label}>
-            {label}
-          </span>
+          <span title={label}>{label}</span>
+        </>
+      }
+      muted={!missing}
+      dashed={guess}
+      tone={fresh ? 'accent' : undefined}
+      expanded={open}
+      aside={
+        <>
           {item.sharedBy && <SharedMark stamp={item.sharedBy} />}
           <OfferCount offers={offers} guess={guess} />
-        </span>
-        {raid ? (
-          <>
-            {where && <TileLine cls="world-now-line-text" lead={<IconMapPin />} main={where} />}
-            <RaidLine item={item} now={now} sounded={sounded} />
-          </>
-        ) : (
-          <OtherLine row={row} />
-        )}
-      </span>
-      <span className="world-now-chev" aria-hidden>
-        <IconChevronDown />
-      </span>
-    </button>
+        </>
+      }
+      onClick={onToggle}
+    >
+      {raid ? (
+        <>
+          {where && <TileLine lead={<IconMapPin />} main={where} />}
+          <RaidLine item={item} now={now} sounded={sounded} />
+        </>
+      ) : (
+        <OtherLine row={row} />
+      )}
+    </Tile>
   )
 }
 
@@ -340,29 +336,6 @@ function SharedMark({ stamp }: { stamp: SharedStamp }) {
 }
 
 /**
- * A tile's second line: something before (`lead`), the main fact (`main`, kept whole), and a
- * secondary one at the end (`end`, the first to be cut when the tile is narrow).
- */
-function TileLine({ lead, main, end, endTitle, cls }: { lead?: ReactNode; main?: ReactNode; end?: ReactNode; endTitle?: string; cls?: string }) {
-  if (!lead && !main && !end) return null
-  return (
-    <span className={`world-now-tile-meta world-now-line${cls ? ` ${cls}` : ''}`}>
-      {lead}
-      {main && (
-        <span className="world-now-line-main" title={typeof main === 'string' ? main : undefined}>
-          {main}
-        </span>
-      )}
-      {end && (
-        <span className="world-now-line-end" title={endTitle}>
-          {end}
-        </span>
-      )}
-    </span>
-  )
-}
-
-/**
  * A mini world change: where it is (its description when the catalog doesn't say). When it ends is
  * on its group: they all change at server save (Observer's reports drop them then). An event: what
  * Observer says of it ("Starts today").
@@ -370,7 +343,7 @@ function TileLine({ lead, main, end, endTitle, cls }: { lead?: ReactNode; main?:
 function OtherLine({ row: { item, location } }: { row: Row }) {
   return (
     <TileLine
-      cls="world-now-line-text"
+     
       lead={location ? <IconMapPin /> : undefined}
       main={(item.kind === 'miniWorldChange' && location) || item.detail || undefined}
     />
@@ -399,7 +372,6 @@ function RaidLine({ item, now, sounded }: { item: WorldActivity; now: number; so
     .join(' · ')
   return (
     <TileLine
-      cls="world-now-line-raid"
       lead={
         item.stage && (
           <span className={`world-now-steps stage-${item.stage}`} role="img" aria-label={stageTitle} title={stageTitle}>
@@ -430,7 +402,7 @@ function RaidLine({ item, now, sounded }: { item: WorldActivity; now: number; so
   )
 }
 
-function Panel({
+function PanelBody({
   catalog,
   row: { item, offers, name: raidName, guess, possible },
   name,
@@ -446,7 +418,7 @@ function Panel({
   // A raid's place and times are in its timeline.
   const about = item.kind === 'raid' ? '' : item.detail
   return (
-    <div className="world-now-panel">
+    <>
       {!hideTitle && raidName && <h4 className="world-now-panel-title">{raidName}</h4>}
       {about && <p className="world-now-about">{about}</p>}
       {item.sharedBy && (
@@ -473,7 +445,7 @@ function Panel({
       ) : (
         <p className="world-now-about muted">{t('world.nothingListedLong')}</p>
       )}
-    </div>
+    </>
   )
 }
 
@@ -499,7 +471,9 @@ export function RaidDialog({ raid, onClose }: { raid: NotificationEntry; onClose
       {!item ? (
         <p className="world-now-about muted">{t('notif.raidGone')}</p>
       ) : row && catalog && character ? (
-        <Panel catalog={catalog} row={row} name={character.name} hideTitle />
+        <div className="stack gap-8">
+          <PanelBody catalog={catalog} row={row} name={character.name} hideTitle />
+        </div>
       ) : null}
     </Dialog>
   )
@@ -590,9 +564,7 @@ function RaidTimeline({ catalog, item, known }: { catalog: Catalog; item: WorldA
 function RaidUnknown() {
   const t = useT()
   return (
-    <p className="world-now-unknown">
-      <b>{t('world.raidUnknown')}</b>
-    </p>
+    <Tile dashed title={t('world.raidUnknown')} />
   )
 }
 
@@ -611,30 +583,24 @@ function PossibleRaids({ catalog, raids, offers, name }: { catalog: Catalog; rai
     })
     .filter((g) => g.offers.length)
     .sort((a, b) => b.missing - a.missing)
+  const shown = groups.find((g) => g.raid.key === open)
   return (
-    <div className="world-now-possible">
-      <div className="world-now-kind">{t('world.possibleRaids', { n: groups.length })}</div>
-      {groups.map((g) => {
-        const shown = open === g.raid.key
-        return (
-          <div key={g.raid.key} className="world-now-possible-raid">
-            <button
-              type="button"
-              className={`world-now-tile${g.missing ? ' has' : ''}`}
-              aria-expanded={shown}
-              onClick={() => setOpen((k) => (k === g.raid.key ? null : g.raid.key))}
-            >
-              <span className="world-now-tile-title">{g.raid.name}</span>
-              <OfferCount offers={g.offers} />
-              <span className="world-now-chev" aria-hidden>
-                <IconChevronDown />
-              </span>
-            </button>
-            {shown && <OfferGrid catalog={catalog} offers={g.offers} name={name} />}
-          </div>
-        )
-      })}
-    </div>
+    <Group label={t('world.possibleRaids', { n: groups.length })}>
+      <Tiles panel={shown && <OfferGrid catalog={catalog} offers={shown.offers} name={name} />}>
+        {groups.map((g) => (
+          <Tile
+            key={g.raid.key}
+            as="button"
+            type="button"
+            title={g.raid.name}
+            muted={!g.missing}
+            expanded={g === shown}
+            aside={<OfferCount offers={g.offers} />}
+            onClick={() => setOpen((k) => (k === g.raid.key ? null : g.raid.key))}
+          />
+        ))}
+      </Tiles>
+    </Group>
   )
 }
 

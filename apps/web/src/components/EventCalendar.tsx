@@ -19,7 +19,8 @@ import { activityOffers, type Offer } from '../lib/observerLinks'
 import { useObserverLive } from '../observer/useObserver'
 import { ObserverHint } from '../observer/ObserverPromo'
 import { OfferGrid } from '../observer/WorldNow'
-import { IconChevronDown, IconChevronLeft, IconChevronRight } from './icons'
+import { Tile, Tiles } from './ds'
+import { IconChevronLeft, IconChevronRight } from './icons'
 import { WhenGroup } from './WhenGroup'
 import { Dialog } from './ui'
 import { OfferCount } from './OfferCount'
@@ -79,16 +80,10 @@ function useEventCalendar(catalog: Catalog) {
 export function EventsToday({ catalog, character }: { catalog: Catalog; character: Character | null }) {
   const t = useT()
   const { cal, linked } = useEventCalendar(catalog)
-  const list = (rows: EventRow[]) => (
-    <ul className="event-list">
-      {rows.map((r) => (
-        <EventItem key={r.key} catalog={catalog} row={r} character={character} live={linked} />
-      ))}
-    </ul>
-  )
+  const list = (rows: EventRow[]) => <EventTiles catalog={catalog} rows={rows} character={character} live={linked} />
   return (
     // Its heading is the Today section around it.
-    <section className="card world-now">
+    <section className="stack gap-16">
       <WhenGroup when="now">{cal.now.length ? list(cal.now) : <p className="muted small">{linked ? t('events.noneNow') : t('events.noneNowDates')}</p>}</WhenGroup>
       <WhenGroup when="next" count={cal.next.length}>
         {list(cal.next)}
@@ -219,9 +214,7 @@ function EventCalendar({ catalog, character }: { catalog: Catalog; character: Ch
         </div>
         <p className="muted small">{t('events.calNote')}</p>
         {picked && pickedRow ? (
-          <ul className="event-list">
-            <EventItem key={`${picked.key}-${picked.run.startMs}`} catalog={catalog} row={pickedRow} character={character} live={linked} at={picked.run} defaultOpen />
-          </ul>
+          <EventTiles key={`${picked.key}-${picked.run.startMs}`} catalog={catalog} rows={[pickedRow]} character={character} live={linked} at={picked.run} defaultOpen />
         ) : (
           <p className="muted small">{t('events.pick')}</p>
         )}
@@ -230,11 +223,7 @@ function EventCalendar({ catalog, character }: { catalog: Catalog; character: Ch
         <section className="stack gap-8">
           <h2 className="section-title">{t('events.undated')}</h2>
           <p className="muted small">{t('events.undatedSub')}</p>
-          <ul className="event-list">
-            {cal.undated.map((r) => (
-              <EventItem key={r.key} catalog={catalog} row={r} character={character} live={linked} />
-            ))}
-          </ul>
+          <EventTiles catalog={catalog} rows={cal.undated} character={character} live={linked} />
         </section>
       )}
     </div>
@@ -250,17 +239,18 @@ function EventItem({
   character,
   live,
   at,
-  defaultOpen = false,
+  open,
+  onToggle,
 }: {
   catalog: Catalog
   row: EventRow
   character: Character | null
   live: boolean
   at?: Run
-  defaultOpen?: boolean
+  open: boolean
+  onToggle: () => void
 }) {
   const t = useT()
-  const [open, setOpen] = useState(defaultOpen)
   const offers = useMemo(() => offersOf(catalog, row, character), [catalog, row, character])
   // A run on now reads as usual; another one by its dates.
   const other = at && !(at.startMs <= Date.now() && Date.now() < at.endMs) ? at : null
@@ -277,33 +267,59 @@ function EventItem({
     }
     return row.entry?.time ?? ''
   })()
+  const on = !other && !!(row.observer || row.run)
   return (
-    <li className={`card event-item${!other && (row.observer || row.run) ? ' on' : ''}`}>
-      <button type="button" className="event-head" aria-expanded={open} onClick={() => setOpen((o) => !o)} disabled={!offers.length}>
-        <span className="grow min-0">
-          <span className="event-name">
-            {!other && (row.observer || row.run) && <span className={row.observer ? 'live-dot' : 'live-dot off'} aria-hidden />}
+    <li className="stack gap-4">
+      <Tile
+        as="button"
+        type="button"
+        title={
+          <>
+            {on && <span className={row.observer ? 'live-dot' : 'live-dot off'} aria-hidden />}
             {row.name}
-          </span>
-          <span className="muted small event-when">{when}</span>
-        </span>
-        {offers.length > 0 && <OfferCount offers={offers} />}
-        {offers.length > 0 && (
-          <span className="event-chev" aria-hidden>
-            <IconChevronDown />
-          </span>
-        )}
-      </button>
+          </>
+        }
+        sub={when}
+        tone={on ? 'accent' : undefined}
+        expanded={offers.length ? open : undefined}
+        aside={offers.length > 0 && <OfferCount offers={offers} />}
+        disabled={!offers.length}
+        onClick={onToggle}
+      />
       {!other && row.observer?.sharedBy && (
-        <p className="small event-stamp shared-line">
+        <p className="small shared-line">
           <SharedStampLabel stamp={row.observer.sharedBy} />
         </p>
       )}
-      {open && (
-        <div className="event-offers">
-          <OfferGrid catalog={catalog} offers={offers} name={character?.name ?? t('events.you')} />
-        </div>
-      )}
     </li>
+  )
+}
+
+/** Events as tiles, three to a row; the opened one's offers under them. `at`: a run other than the one on now. */
+function EventTiles({
+  catalog,
+  rows,
+  character,
+  live,
+  at,
+  defaultOpen,
+}: {
+  catalog: Catalog
+  rows: EventRow[]
+  character: Character | null
+  live: boolean
+  at?: Run
+  defaultOpen?: boolean
+}) {
+  const t = useT()
+  const [shown, setShown] = useState<string | null>(defaultOpen ? (rows[0]?.key ?? null) : null)
+  const open = rows.find((r) => r.key === shown)
+  const offers = useMemo(() => (open ? offersOf(catalog, open, character) : []), [catalog, open, character])
+  return (
+    <Tiles as="ul" panel={offers.length > 0 && <OfferGrid catalog={catalog} offers={offers} name={character?.name ?? t('events.you')} />}>
+      {rows.map((r) => (
+        <EventItem key={r.key} catalog={catalog} row={r} character={character} live={live} at={at} open={r === open} onToggle={() => setShown((k) => (k === r.key ? null : r.key))} />
+      ))}
+    </Tiles>
   )
 }

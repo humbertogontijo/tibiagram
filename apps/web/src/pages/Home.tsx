@@ -4,7 +4,7 @@ import { CharacterCard, CharacterSummary, RareTile } from '../components/Charact
 import { EntryDetailsProvider } from '../components/OpenEntry'
 import { CharacterLink } from '../components/OpenCharacter'
 import { Radar, type RadarShares } from '../components/Completion'
-import { Grid, Page, PageHeader, Section, Stat } from '../components/ds'
+import { Grid, Page, PageHeader, Section, Stat, Tiles } from '../components/ds'
 import { IconArrowRight, IconPlus, IconSearch } from '../components/icons'
 import { UpdateDigestList } from '../components/UpdateDigest'
 import { holderPct, type AnyEntry, type Catalog, type Metric } from '../data/catalog'
@@ -81,7 +81,7 @@ function Welcome() {
         .filter((x) => x.pct != null && x.pct > 0)
         .sort((a, b) => a.pct! - b.pct!)
         .slice(0, n)
-    return [...pick('achievement', 4), ...pick('bosstiary', 2), ...pick('bestiary', 2)]
+    return [...pick('achievement', 3), ...pick('bosstiary', 3), ...pick('bestiary', 3)]
   }, [catalog])
 
   return (
@@ -196,11 +196,11 @@ function Welcome() {
               </Link>
             }
           >
-            <Grid cols={4}>
+            <Tiles>
               {showcase.map((item) => (
                 <RareTile key={`${item.metric}:${item.entry.key}`} item={item} />
               ))}
-            </Grid>
+            </Tiles>
           </Section>
         </EntryDetailsProvider>
       )}

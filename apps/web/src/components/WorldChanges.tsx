@@ -67,7 +67,7 @@ export function WorldChangesToday({ catalog, character }: { catalog: Catalog; ch
   const rows = useMemo(() => all.filter((r) => said[r.change.name]), [all, said])
   const tiles = useTiles(rows, said)
   return (
-    <section className="card world-now">
+    <section className="stack gap-16">
       {tiles.length > 0 && <TileGrid catalog={catalog} tiles={tiles} name={character?.name ?? t('events.you')} />}
       {character && (
         <ReadFoot character={character}>

@@ -4,7 +4,7 @@
  * he isn't there otherwise, or a hint to link Observer). Each opens the NPC's details (with the map).
  */
 import { useMemo, type ReactNode } from 'react'
-import { Grid, Tile } from '../ds'
+import { Tile, Tiles } from '../ds'
 import { LookSprite } from '../LookSprite'
 import { useAreas } from '../../data/areas'
 import { serverWeekday } from '../../data/mapNpcs'
@@ -22,7 +22,7 @@ export function Traders({ world }: { world: string }) {
   const today = rashid?.spots.find((s) => s.day === serverWeekday())
   if (!rashid || !today) return null
   return (
-    <Grid cols={2} aria-label={t('map.tradersTitle')}>
+    <Tiles feature aria-label={t('map.tradersTitle')}>
       <TraderCard look={rashid.look} name={rashid.name} eyebrow={t('map.rashidEyebrow')}>
         {t('map.rashidToday', { town: today.town })}
       </TraderCard>
@@ -31,7 +31,7 @@ export function Traders({ world }: { world: string }) {
           {yasirText(t, yasirAt, world)}
         </TraderCard>
       )}
-    </Grid>
+    </Tiles>
   )
 }
 

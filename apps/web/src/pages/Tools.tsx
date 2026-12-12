@@ -147,7 +147,7 @@ function MonsterChecker() {
         </Section>
       </Grid>
 
-      <Grid cols={4} as="ul">
+      <Grid cols={3} as="ul">
         {orderChecks(c.plan.checks, c.alarms).map(({ check, nextMs, upcoming }) => (
           <CheckCard
             key={check.id}

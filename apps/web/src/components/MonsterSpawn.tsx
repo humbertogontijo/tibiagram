@@ -10,6 +10,7 @@ import { acrossWorlds, forecast, gapShares, worldChances, type SpawnChance } fro
 import { useRecentKills, useServerDay, useSpawnChances } from '../data/spawnChances'
 import { useWorlds } from '../data/worlds'
 import { fmt, fmtDate, useT } from '../i18n'
+import { Grid, Stat } from './ds'
 
 export const pct = (x: number) => (x <= 0 ? '0%' : x < 0.01 ? '<1%' : x > 0.99 && x < 1 ? '>99%' : `${fmt(Math.round(x * 100))}%`)
 
@@ -54,16 +55,15 @@ function Today({ c }: { c: SpawnChance }) {
   const since =
     c.daysSince == null ? t('spawnCh.notInYear') : t('spawnCh.daysAgo', { n: c.daysSince, date: dateText(c.lastKill!) })
   return (
-    <div className="spawn-stats">
+    <Grid cols={4} min={2}>
       <Stat label={t('spawnCh.chance')} value={pct(c.chance)} note={t(`spawnCh.phase.${c.phase}`)} />
       <Stat label={t('spawnCh.within7')} value={pct(within)} />
-      <Stat label={t('spawnCh.lastKill')} value={since} small />
+      <Stat label={t('spawnCh.lastKill')} value={since} />
       <Stat
         label={t('spawnCh.respawn')}
         value={lo === hi ? t('spawnCh.every', { n: mid }) : t('spawnCh.everyRange', { lo, hi, mid })}
-        small
       />
-    </div>
+    </Grid>
   )
 }
 
@@ -98,16 +98,6 @@ function NextDays({ c, today }: { c: SpawnChance; today: string }) {
       </table>
       <p className="muted small">{t('spawnCh.nextHint')}</p>
     </section>
-  )
-}
-
-function Stat({ label, value, note, small }: { label: string; value: string; note?: string; small?: boolean }) {
-  return (
-    <div className="spawn-stat">
-      <span className="spawn-stat-label">{label}</span>
-      <span className={small ? 'spawn-stat-value small' : 'spawn-stat-value'}>{value}</span>
-      {note && <span className="muted small">{note}</span>}
-    </div>
   )
 }
 

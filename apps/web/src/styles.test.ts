@@ -152,7 +152,10 @@ describe('the system stays closed', () => {
   // A page is laid out with the primitives of components/ds.tsx (ds.css). styles.css holds what
   // features still draw themselves, and only shrinks: a new box, heading or grid is a primitive, not
   // a new class. Lower this number when you remove classes; don't raise it.
-  const CLASS_BUDGET = 880
+  const CLASS_BUDGET = 833
+  const FLUID_GRIDS = 11
+  const files = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith('.tsx') ? [join(dir, e.name)] : []))
 
   test('styles.css gets no new classes', () => {
     const css = readFileSync(join(SRC, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
@@ -164,9 +167,24 @@ describe('the system stays closed', () => {
     expect(classes.size).toBeLessThanOrEqual(CLASS_BUDGET)
   })
 
+  // Columns are counted, not fitted: `auto-fill` grids give each section its own column count.
+  // The ones left are feature internals (icon walls, charts); a new grid is `Grid` or `Tiles`.
+  test('styles.css gets no new fluid grids', () => {
+    const css = readFileSync(join(SRC, 'styles.css'), 'utf8')
+    expect([...css.matchAll(/auto-fi(ll|t)/g)].length).toBeLessThanOrEqual(FLUID_GRIDS)
+    expect(readFileSync(join(SRC, 'ds.css'), 'utf8')).not.toMatch(/auto-fi(ll|t)/)
+  })
+
+  // Tiles are three to a row (two for feature tiles): `Tiles` counts them, never a `Grid` of the page's choosing.
+  test('tiles sit in Tiles, not in a Grid', () => {
+    const own = files(SRC)
+      .filter((f) => !f.endsWith('components/ds.tsx'))
+      .filter((f) => /<Grid\b[^>]*>\s*(\{[^<]*)?<(Tile|RareTile)\b/.test(readFileSync(f, 'utf8')))
+      .map((f) => f.slice(SRC.length + 1))
+    expect(own).toEqual([])
+  })
+
   test('pages use PageHeader, not their own page head', () => {
-    const files = (dir: string): string[] =>
-      readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith('.tsx') ? [join(dir, e.name)] : []))
     const own = files(SRC)
       .filter((f) => !f.endsWith('components/ds.tsx') && !f.endsWith('pages/Styleguide.tsx'))
       .filter((f) => /className="page-head\b/.test(readFileSync(f, 'utf8')))

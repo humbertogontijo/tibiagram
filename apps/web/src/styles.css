@@ -591,9 +591,7 @@ main {
   font-weight: var(--fw-semibold);
   color: var(--text-2);
 }
-.field-sm {
-  max-width: 220px;
-}
+
 .field-md {
   max-width: 320px;
 }
@@ -1838,16 +1836,7 @@ html:has(dialog.dialog[open]) {
   border: 1px solid var(--accent-border);
   background: var(--surface);
 }
-.found-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-2);
-}
-@media (min-width: 560px) {
-  .found-stats {
-    grid-template-columns: repeat(6, 1fr);
-  }
-}
+
 .toggle {
   display: flex;
   gap: var(--space-2-5);
@@ -2166,6 +2155,13 @@ details.method ul {
   z-index: var(--z-toast);
   left: 50%;
   bottom: 24px;
+  /* A popover (top layer): none of its default box. */
+  inset: auto auto 24px 50%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -2942,17 +2938,6 @@ a > svg,
   color: var(--text-2);
 }
 
-.checker-alarm-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-  flex-wrap: wrap;
-}
-.checker-alarm-foot .field-hint {
-  flex: 1 1 220px;
-  margin: 0;
-}
 .alarm-live {
   border-color: var(--ok-border);
   color: var(--ok);
@@ -4299,126 +4284,14 @@ button.showcase-badge {
 }
 
 /* ---- "Now on <world>" (Observer, character page) ---- */
-.world-now {
-  margin-bottom: var(--space-5);
-  padding: var(--space-3) var(--space-4) var(--space-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.world-now-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1-5);
-}
-.world-now-kind {
-  color: var(--text-2);
-  font-size: var(--fs-2xs);
-  font-weight: var(--fw-semibold);
-  letter-spacing: var(--ls-wide);
-  text-transform: uppercase;
-}
-.world-now-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--space-1-5);
-}
-.world-now-tile {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  min-height: 38px;
-  padding: var(--space-1-5) var(--space-2) var(--space-1-5) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text-2);
-  font: inherit;
-  font-size: var(--fs-sm);
-  text-align: left;
-  cursor: pointer;
-}
-.world-now-tile.has {
-  color: var(--text);
-}
-.world-now-tile:hover {
-  border-color: var(--border-strong);
-}
-.world-now-tile[aria-expanded='true'] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.world-now-tile-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: var(--fw-medium);
-}
+
 .world-now-time {
   font-size: var(--fs-xs);
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* Two rows: what it is and what it brings; then where and when. */
-.world-now-tile-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0-5);
-}
-.world-now-tile-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-.world-now-tile-meta {
-  font-size: var(--fs-xs);
-  color: var(--text-2);
-}
-.world-now-tile-meta .world-now-time {
-  font-size: inherit;
-}
 
-/* A tile's second line (every kind): lead, main fact (kept whole), end (cut first, on the right). */
-.world-now-line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.world-now-line > svg {
-  flex: none;
-  width: 12px;
-  height: 12px;
-}
-.world-now-line-main {
-  flex: none;
-}
-.world-now-line-main b {
-  color: var(--text);
-  font-weight: var(--fw-semibold);
-}
-/* Text that can run long (a description, an event's note): it gives way instead. */
-.world-now-line-text .world-now-line-main {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.world-now-line-end {
-  margin-left: auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .world-now-steps {
   display: inline-flex;
   flex: none;
@@ -4454,18 +4327,7 @@ button.showcase-badge {
   color: var(--accent);
   opacity: 1;
 }
-/* Raid lists are short: wider tiles, so a raid's line fits. */
-.world-now-tiles:has(.world-now-line-raid) {
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-}
-.world-now-tile-where {
-  color: var(--text-2);
-  font-weight: var(--fw-regular);
-}
-/* A raid the alarm sounded for that nobody opened yet. */
-.world-now-tile.fresh {
-  border-color: var(--accent-border);
-}
+
 .world-now-new {
   flex: none;
   padding: 0 var(--space-1-5);
@@ -4478,28 +4340,7 @@ button.showcase-badge {
   text-transform: uppercase;
   letter-spacing: var(--ls-wide);
 }
-.world-now-chev {
-  display: inline-flex;
-  flex: none;
-  color: var(--text-2);
-  transition: transform var(--dur);
-}
-.world-now-chev svg {
-  width: 14px;
-  height: 14px;
-}
-.world-now-tile[aria-expanded='true'] .world-now-chev {
-  transform: rotate(180deg);
-}
-.world-now-panel {
-  padding: var(--space-2-5) var(--space-3);
-  border: 1px solid var(--border);
-  border-left: 2px solid var(--accent);
-  border-radius: var(--radius);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
+
 .world-now-panel-title {
   margin: 0;
   font-size: var(--fs-md);
@@ -4594,32 +4435,7 @@ button.showcase-badge {
   margin: var(--space-1) 0 0;
   font-size: var(--fs-xs);
 }
-/* A raid not known yet: what it lists is only what it could be. */
-.world-now-tile.guess {
-  border-style: dashed;
-}
-.world-now-unknown {
-  margin: 0;
-  padding: var(--space-1-5) var(--space-3);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius);
-  font-size: var(--fs-sm);
-}
-.world-now-possible {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1-5);
-}
-.world-now-possible-raid {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-/* Raids from earlier today: still listed, but quieter than what's on now. */
-.when-earlier .world-now-tile,
-.when-earlier .event-item {
-  opacity: 0.7;
-}
+
 .world-now-panel-label {
   font-size: var(--fs-xs);
   color: var(--text-2);
@@ -4746,12 +4562,9 @@ button.showcase-badge {
   color: var(--text-2);
   text-transform: capitalize;
 }
-.world-now-note {
-  margin: 0;
-  font-size: var(--fs-sm);
-}
+
 @media (max-width: 559px) {
-  .world-now-tiles,
+  
   .world-now-gains {
     grid-template-columns: 1fr;
   }
@@ -5826,32 +5639,7 @@ button.showcase-badge {
   letter-spacing: var(--ls-wide);
   margin: 0;
 }
-.spawn-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: var(--space-2);
-}
-.spawn-stat {
-  display: grid;
-  gap: var(--space-0-5);
-  align-content: start;
-  padding: var(--space-2-5) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-2);
-}
-.spawn-stat-label {
-  font-size: var(--fs-2xs);
-  color: var(--muted);
-}
-.spawn-stat-value {
-  font-size: var(--fs-xl);
-  font-weight: var(--fw-semibold);
-  font-variant-numeric: tabular-nums;
-}
-.spawn-stat-value.small {
-  font-size: var(--fs-md);
-}
+
 .spawn-chart {
   position: relative;
   padding-top: var(--space-4);
@@ -6183,9 +5971,6 @@ button.showcase-badge {
   margin: 0;
 }
 
-.tools-character {
-  min-width: 200px;
-}
 /* The map tools' list: one row per subarea, the selected one open on its monsters. */
 .sub-rows {
   display: grid;
@@ -6721,16 +6506,7 @@ button.showcase-badge {
   display: grid;
   gap: var(--space-4);
 }
-.scan-step + .scan-step {
-  border-top: 1px solid var(--border);
-  padding-top: var(--space-4);
-}
-.scan-step .section-title {
-  margin-top: 0;
-}
-.scan-step > .textarea {
-  margin-top: var(--space-2-5);
-}
+
 .scan-drop {
   display: flex;
   flex-wrap: wrap;
@@ -6741,30 +6517,7 @@ button.showcase-badge {
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius);
 }
-.scan-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-2-5);
-}
-.scan-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.scan-table th {
-  text-align: left;
-  font-size: var(--fs-2xs);
-  color: var(--muted);
-  font-weight: var(--fw-semibold);
-  text-transform: uppercase;
-  letter-spacing: var(--ls-wide);
-  padding: var(--space-2) var(--space-1-5);
-}
-.scan-table td {
-  padding: var(--space-1) var(--space-1-5);
-  border-top: 1px solid var(--border);
-}
+
 .scan-unchanged {
   margin-top: var(--space-2-5);
 }
@@ -7045,9 +6798,7 @@ button.showcase-badge {
   transition: border-color var(--dur), transform var(--dur), box-shadow var(--dur);
 }
 .coll-card:hover {
-  border-color: var(--accent);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-float);
+  border-color: var(--border-strong);
 }
 .coll-card-art {
   display: flex;
@@ -7383,13 +7134,6 @@ button.showcase-badge {
     display: none;
   }
 }
-.scan-badges {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin-left: var(--space-1-5);
-  vertical-align: middle;
-}
 
 /* Link or File, and the file format: the same picker on export and import. */
 .transfer-picker {
@@ -7399,14 +7143,7 @@ button.showcase-badge {
   gap: var(--space-2) var(--space-3);
   margin-bottom: var(--space-3);
 }
-.transfer-format {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.transfer-format .select {
-  width: auto;
-}
+
 .transfer-drop {
   display: flex;
   align-items: center;
@@ -7466,9 +7203,6 @@ button.showcase-badge {
   font-size: var(--fs-sm);
 }
 
-.world-now-empty {
-  margin-top: var(--space-2);
-}
 .live-dot.off {
   background: var(--muted);
   animation: none;
@@ -7969,41 +7703,7 @@ button.compact-axis {
 }
 
 /* ---- tools: events ------------------------------------------------------------------ */
-.event-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-2);
-}
-.event-item.on {
-  border-color: var(--accent);
-}
-.event-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  padding: var(--space-3) var(--space-4);
-  background: none;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.event-head:disabled {
-  cursor: default;
-}
-.event-name {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-weight: var(--fw-semibold);
-}
-.event-when {
-  display: block;
-}
+
 /* The offer counter (OfferCount) and category icons (CategoryIcon), everywhere. */
 .offer-count {
   display: inline-flex;
@@ -8046,18 +7746,6 @@ button.compact-axis {
 .slot > .category-icon,
 .import-ico .category-icon {
   zoom: 2;
-}
-.event-chev {
-  flex: none;
-  display: inline-flex;
-  color: var(--muted);
-  transition: transform var(--dur);
-}
-.event-head[aria-expanded='true'] .event-chev {
-  transform: rotate(180deg);
-}
-.event-offers {
-  padding: 0 var(--space-4) var(--space-3);
 }
 
 /* The events calendar (EventCalendar.tsx): Monday-first weeks of server days, each a 7-column
@@ -8263,13 +7951,38 @@ button.compact-axis {
   gap: var(--space-1-5);
   margin-top: var(--space-2);
 }
-.wr-keywords code {
+.wr-say {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   font: var(--fs-xs) / var(--lh-none) var(--mono);
-  padding: var(--space-1) var(--space-1-5);
+  padding: var(--space-1-5) var(--space-2);
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface-2);
-  user-select: all;
+  color: var(--text);
+  cursor: pointer;
+}
+.wr-say:hover {
+  border-color: var(--border-strong);
+}
+.wr-say:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* Copied before: a check, quieter. The last copied: selected. */
+.wr-say.done {
+  color: var(--text-2);
+}
+.wr-say.done svg,
+.wr-say.on svg {
+  width: 12px;
+  height: 12px;
+}
+.wr-say.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 .wr-file-row {
   display: flex;
@@ -8344,26 +8057,6 @@ button.compact-axis {
   margin-top: 0;
 }
 
-/* The foot of a Today card: what was read from the game, and the button to read it. */
-.read-foot {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.read-foot .world-now-note {
-  margin: 0;
-}
-
-.ti-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.ti-head .section-title {
-  margin: 0;
-}
 .ti-list {
   list-style: none;
   margin: 0;
@@ -8371,28 +8064,12 @@ button.compact-axis {
   display: grid;
   gap: var(--space-2);
 }
-.ti-item {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  cursor: pointer;
-  font-size: var(--fs-sm);
-}
-.ti-item input {
-  margin-top: var(--space-0-5);
-  flex: none;
-}
+
 .ti-quote {
   display: block;
   color: var(--muted);
   font-style: italic;
   margin-top: var(--space-0-5);
-}
-.ti-actions {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: var(--space-2);
 }
 
 /* ---- shared on Nostr: who read it (components/NostrAuthor.tsx) ---------------------------- */
@@ -8520,9 +8197,7 @@ button.compact-axis {
 }
 
 /* ---- Today's Network dialog (components/Network.tsx) ----------------------------------------- */
-.tabs .tab-wrap {
-  display: inline-flex;
-}
+
 .tabs button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -8544,10 +8219,6 @@ button.compact-axis {
 .world-now-shared svg {
   width: 1em;
   height: 1em;
-}
-.event-stamp {
-  margin: 0;
-  padding: 0 var(--space-4) var(--space-3);
 }
 
 /* Account → Network's Nostr subsection (components/NostrSettings.tsx). */

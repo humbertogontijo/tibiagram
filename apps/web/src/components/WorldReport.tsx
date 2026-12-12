@@ -28,7 +28,7 @@ import { listedOffers } from './EventCalendar'
 import { GameInputButton, GameInputDialog } from './GameInput'
 import { IconAlert, IconCheck, IconCopy, IconInfo, IconPaste, IconX } from './icons'
 import { AuthorName, SharedStampLabel } from './NostrAuthor'
-import { Dialog } from './ui'
+import { Dialog, useToast } from './ui'
 import { locale, tr, useT } from '../i18n'
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
@@ -95,11 +95,7 @@ function WorldReportDialog({ character, onClose }: { character: Character; onClo
       }
       input={
         <div className="stack gap-8">
-          <div className="wr-keywords">
-            {KEYWORDS.map((k) => (
-              <code key={k}>{k}</code>
-            ))}
-          </div>
+          <SayList />
           <div className={`paste-zone compact${found ? ' ok' : ''}`}>
             <textarea aria-label={t('wr.pasteHere')} value="" onChange={() => {}} onPaste={onPaste} />
             <div className="paste-zone-label" aria-hidden>
@@ -187,6 +183,44 @@ function SavedFileHint({ file }: { file: string }) {
           })}
         </p>
       )}
+    </div>
+  )
+}
+
+/**
+ * What to say to the Guide NPC, in order: each a button that copies it, to paste into the game's
+ * chat. The last one copied stays selected and the ones before keep a check, so after pasting it's
+ * clear where you are.
+ */
+function SayList() {
+  const t = useT()
+  const toast = useToast()
+  const [last, setLast] = useState<string | null>(null)
+  const [done, setDone] = useState<Set<string>>(new Set())
+  const copy = (word: string) =>
+    void navigator.clipboard.writeText(word).then(
+      () => {
+        setLast(word)
+        setDone((d) => new Set(d).add(word))
+        toast(t('wr.copiedWord', { word }))
+      },
+      () => toast(t('wr.copyFailed')),
+    )
+  return (
+    <div className="wr-keywords" role="group" aria-label={t('wr.sayLabel')}>
+      {['hi', ...KEYWORDS].map((k) => (
+        <button
+          key={k}
+          type="button"
+          className={`wr-say${last === k ? ' on' : done.has(k) ? ' done' : ''}`}
+          aria-pressed={last === k}
+          title={last === k ? t('wr.sayCopied') : t('wr.sayCopy')}
+          onClick={() => copy(k)}
+        >
+          {done.has(k) && <IconCheck />}
+          {k}
+        </button>
+      ))}
     </div>
   )
 }
@@ -364,8 +398,8 @@ export function ReadFoot({ character, children }: { character: Character; childr
   const has = !!status && Object.keys(status.guide).length > 0
   const clearLabel = t('wr.clearGuide', { world })
   return (
-    <div className="read-foot">
-      <span className="world-now-note muted grow">{children}</span>
+    <div className="tile">
+      <span className="tile-body tile-sub">{children}</span>
       {has && (
         <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmClear(true)} title={clearLabel}>
           <IconX /> {t('wr.clear')}

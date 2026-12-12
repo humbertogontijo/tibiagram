@@ -256,6 +256,15 @@ const ToastCtx = createContext<(text: string, action?: Toast['action']) => void>
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
+  // Toasts sit in the top layer, raised each time one comes, so an open dialog (also in the top
+  // layer, with its backdrop) doesn't cover them.
+  const layer = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = layer.current
+    if (!el?.showPopover) return
+    if (el.matches(':popover-open')) el.hidePopover()
+    if (toasts.length) el.showPopover()
+  }, [toasts])
   const push = useCallback((text: string, action?: Toast['action']) => {
     const id = Date.now() + Math.random()
     setToasts((t) => [...t.slice(-2), { id, text, action }])
@@ -264,7 +273,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="toasts" role="status" aria-live="polite">
+      <div ref={layer} className="toasts" role="status" aria-live="polite" popover="manual">
         {toasts.map((t) => (
           <div key={t.id} className="toast">
             {t.text}

@@ -4,7 +4,7 @@
  * It's a reference for people working on the site, so it isn't translated or linked from the nav.
  */
 import { useEffect, useState, type ReactNode } from 'react'
-import { EmptyState, Grid, PageHeader, Section as PageSection, Setting, SettingsList, Stat, Tile } from '../components/ds'
+import { EmptyState, Grid, Group, PageHeader, Section as PageSection, Setting, SettingsList, Stat, Tile, TileLine, Tiles } from '../components/ds'
 import { IconAlert, IconCheck, IconEdit, IconExport, IconInfo, IconMore, IconPlus, IconSearch, IconSliders, IconTrash, IconTrophy } from '../components/icons'
 import { InfoTip } from '../components/InfoTip'
 import { ListRow } from '../components/ListRow'
@@ -168,6 +168,7 @@ export function StyleguidePage() {
   const [combo, setCombo] = useState('')
   const [dialog, setDialog] = useState(false)
   const [tab, setTab] = useState('Achievements')
+  const [tile, setTile] = useState('raid')
 
   return (
     <div className="sg">
@@ -595,10 +596,10 @@ export function StyleguidePage() {
                 </button>
               }
             >
-              <Grid cols={2}>
+              <Tiles feature>
                 <Tile art={<Slot size={64} tier="common"><IconTrophy /></Slot>} eyebrow="Boosted monster" title="High Voltage Elemental" sub="Worth +25 charm points when you finish it." />
                 <Tile art={<Slot size={64} tier="rare"><IconTrophy /></Slot>} eyebrow="Boosted boss" title="Ghulosh" sub="Kills count triple." selected />
-              </Grid>
+              </Tiles>
             </PageSection>
           </Demo>
           <Demo
@@ -621,11 +622,38 @@ export function StyleguidePage() {
             </div>
           </Demo>
           <Demo title="Tile" code="<Tile art eyebrow title sub aside>" note="An item in a grid. On the page it's a surface with the large radius; on a card it steps to surface-2. As a button or a link, the whole tile is the target.">
-            <Grid cols={3}>
+            <Tiles>
               <Tile title="Now on your world" sub="Raids, mini world changes and events on your characters' worlds." />
               <Tile as="button" type="button" title="Opens something" sub="Hover steps the surface up one tone." />
               <Tile title="Done" sub="5 of 5" tone="ok" />
-            </Grid>
+            </Tiles>
+          </Demo>
+          <Demo
+            title="Tiles, groups and the panel"
+            code="<Group label><Tiles panel={…}><Tile expanded muted dashed><TileLine lead main end />"
+            note="Tiles are three to a row everywhere (two for feature tiles with art), whatever they hold: raids, world changes, events. The opened tile's content shows in the panel under its grid. Muted: nothing in it for you. Dashed: a guess."
+          >
+            <div className="stack gap-16">
+              <Group label="Now">
+                <Tiles panel={tile === 'raid' && <p className="muted small">What the opened tile brings: one panel under the grid.</p>}>
+                  <Tile as="button" type="button" title="Orc Backpack" expanded={tile === 'raid'} tone="accent" aside={<span className="tag accent">3</span>} onClick={() => setTile((v) => (v === 'raid' ? '' : 'raid'))}>
+                    <TileLine main="Ulderek's Rock" />
+                    <TileLine main={<b>14:05</b>} end="in 12 min" />
+                  </Tile>
+                  <Tile as="button" type="button" title="Nomads" muted expanded={false}>
+                    <TileLine main="Ankrahmun desert" />
+                  </Tile>
+                  <Tile as="button" type="button" title="Unknown raid" dashed expanded={false}>
+                    <TileLine main="Edron" end="announced 13:40" />
+                  </Tile>
+                </Tiles>
+              </Group>
+              <Group label="Earlier" faded>
+                <Tiles>
+                  <Tile title="Oriental Trader" sub="Left at server save." />
+                </Tiles>
+              </Group>
+            </div>
           </Demo>
           <Demo title="Settings" code="<SettingsList> · <Setting label hint>" note="One card, one row per setting: its name and a hint at the left, the control at the right.">
             <SettingsList>

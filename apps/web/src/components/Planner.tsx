@@ -6,7 +6,7 @@ import { normalizeLookup, STEP_LABEL, type Catalog } from '../data/catalog'
 import { useBoosted } from '../data/boosted'
 import type { Character } from '../data/characters'
 import { bestiaryPlan, bossPlan } from '../lib/planner'
-import { Grid, Tile } from './ds'
+import { Tile, Tiles } from './ds'
 import { MonsterArt } from './LookSprite'
 import { openRowProps, useOpenEntry } from './OpenEntry'
 import { useT } from '../i18n'
@@ -34,7 +34,7 @@ export function BoostedToday({
   const bossItem = character && boss ? bossPlan(catalog, character).find((i) => i.key === boss.key) : undefined
 
   return (
-    <Grid cols={2} aria-label={t('boosted.today')}>
+    <Tiles feature aria-label={t('boosted.today')}>
       {boosted.creature && (
         <Tile
           art={monster ? <MonsterArt metric="bestiary" entry={monster} /> : null}
@@ -69,6 +69,6 @@ export function BoostedToday({
           {...openRowProps(openEntry && boss ? () => openEntry({ metric: 'bosstiary', key: boss.key }) : null)}
         />
       )}
-    </Grid>
+    </Tiles>
   )
 }

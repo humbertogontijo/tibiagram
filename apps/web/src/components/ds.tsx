@@ -6,6 +6,7 @@
  * are in `ds.css`. A page that needs a new box, heading or grid uses these instead of a new class
  * (`styles.test.ts` keeps the count of classes from growing).
  */
+import { IconChevronDown } from './icons'
 import { useId, type ComponentPropsWithoutRef, type CSSProperties, type ElementType, type ReactNode } from 'react'
 
 const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ')
@@ -125,7 +126,10 @@ export function Tile<T extends ElementType = 'div'>({
   sub,
   aside,
   selected,
+  expanded,
   tone,
+  muted,
+  dashed,
   className,
   children,
   ...rest
@@ -137,24 +141,111 @@ export function Tile<T extends ElementType = 'div'>({
   sub?: ReactNode
   aside?: ReactNode
   selected?: boolean
+  /** The tile opens a panel (under its `Tiles`): draws the chevron, and marks it while open. */
+  expanded?: boolean
   /** `accent`: wants attention; `ok`: done. */
   tone?: 'accent' | 'ok'
+  /** Nothing in it for you: its text steps back. */
+  muted?: boolean
+  /** A guess, not a fact. */
+  dashed?: boolean
   className?: string
   children?: ReactNode
 } & Omit<ComponentPropsWithoutRef<T>, 'className' | 'children' | 'title'>) {
   const Tag: ElementType = as ?? 'div'
+  const opens = expanded != null
   return (
-    <Tag className={cx('tile', selected && 'selected', tone && `tile-${tone}`, className)} {...rest}>
+    <Tag
+      className={cx('tile', (selected || expanded) && 'selected', tone && `tile-${tone}`, muted && 'tile-muted', dashed && 'tile-dashed', className)}
+      aria-expanded={opens ? expanded : undefined}
+      {...rest}
+    >
       {art != null && <span className="tile-art">{art}</span>}
       <span className="tile-body">
         {eyebrow && <span className="tile-eyebrow">{eyebrow}</span>}
-        {title && <span className="tile-title">{title}</span>}
+        {title && (
+          <span className="tile-title" title={typeof title === 'string' ? title : undefined}>
+            {title}
+          </span>
+        )}
         {sub && <span className="tile-sub">{sub}</span>}
         {children}
       </span>
-      {aside && <span className="tile-aside">{aside}</span>}
+      {(aside || opens) && (
+        <span className="tile-aside">
+          {aside}
+          {opens && (
+            <span className="tile-chev" aria-hidden>
+              <IconChevronDown />
+            </span>
+          )}
+        </span>
+      )}
     </Tag>
   )
+}
+
+/**
+ * Tiles side by side: three to a row, always (two for `feature` tiles: art, an eyebrow and several
+ * lines). No section picks its own count. What the opened tile shows goes in `panel`, under them.
+ */
+export function Tiles<T extends ElementType = 'div'>({
+  feature,
+  panel,
+  as,
+  children,
+  ...rest
+}: { feature?: boolean; panel?: ReactNode; as?: T; children: ReactNode } & Omit<ComponentPropsWithoutRef<T>, 'className' | 'children'>) {
+  const grid = (
+    <Grid cols={feature ? 2 : 3} as={as as ElementType} {...rest}>
+      {children}
+    </Grid>
+  )
+  if (!panel) return grid
+  return (
+    <div className="tiles">
+      {grid}
+      <Panel>{panel}</Panel>
+    </div>
+  )
+}
+
+/**
+ * A small line in a tile, under its title: something leading (an icon, steps), the text (cut when
+ * it doesn't fit), and what ends the line at the right.
+ */
+export function TileLine({ lead, main, end, endTitle }: { lead?: ReactNode; main?: ReactNode; end?: ReactNode; endTitle?: string }) {
+  if (!lead && !main && !end) return null
+  return (
+    <span className="tile-line">
+      {lead}
+      {main && (
+        <span className="tile-line-main" title={typeof main === 'string' ? main : undefined}>
+          {main}
+        </span>
+      )}
+      {end && (
+        <span className="tile-line-end" title={endTitle}>
+          {end}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** Tiles under a small label ("Now", "Next"), within a section. `faded`: what's over. */
+export function Group({ label, faded, className, children }: { label?: ReactNode; faded?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <div className={cx('group', faded && 'group-faded', className)}>
+      {label && <div className="group-label">{label}</div>}
+      {children}
+    </div>
+  )
+}
+
+/** What an opened tile shows, under its grid. */
+export function Panel({ children }: { children: ReactNode }) {
+  return <div className="panel">{children}</div>
 }
 
 // ---- stat --------------------------------------------------------------------------------

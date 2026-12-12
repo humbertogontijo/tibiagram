@@ -21,10 +21,10 @@ import { DREAM_SCAR_BOSSES, dreamScarBoss, dreamScarOffset, dromeRotation, type 
 import { useDreamScarOffset } from '../data/dreamScar'
 import { OfferGrid } from '../observer/WorldNow'
 import { listedOffers } from './EventCalendar'
-import { Grid, Tile } from './ds'
+import { Tile, Tiles } from './ds'
 import { openRowProps } from './OpenEntry'
 import { CategoryIcon } from './CategoryIcon'
-import { IconCheck, IconChevronDown } from './icons'
+import { IconCheck } from './icons'
 import { IconInfo } from './icons'
 import { Popover } from './Popover'
 import { MonsterArt, MountArt, OutfitArt } from './LookSprite'
@@ -75,16 +75,14 @@ export function Rotations({ catalog, character }: { catalog: Catalog; character:
   const open = cards.find((c) => c.key === shown)
   return (
     <section className="rotations" aria-label={t('rot.title')}>
-      <Grid cols={2}>
+      <Tiles
+        feature
+        panel={open && <OfferGrid catalog={catalog} offers={open.offers} name={character.name} label={t('rot.offersOf', { name: open.offersOf, n: open.offers.length })} />}
+      >
         {cards.map(({ key, ...card }) => (
           <RotationCard key={key} {...card} open={key === shown} onToggle={() => setShown((k) => (k === key ? null : key))} />
         ))}
-      </Grid>
-      {open && (
-        <div className="world-now-panel">
-          <OfferGrid catalog={catalog} offers={open.offers} name={character.name} label={t('rot.offersOf', { name: open.offersOf, n: open.offers.length })} />
-        </div>
-      )}
+      </Tiles>
     </section>
   )
 }
@@ -272,7 +270,7 @@ function RotationCard({ art, eyebrow, tip, title, offers, action, children, open
   return (
     <Tile
       className="rotation-card"
-      selected={open}
+      expanded={openable ? open : undefined}
       art={art}
       eyebrow={
         <>
@@ -281,18 +279,8 @@ function RotationCard({ art, eyebrow, tip, title, offers, action, children, open
         </>
       }
       title={title}
-      aside={
-        openable && (
-          <>
-            <OfferCount offers={offers} />
-            <span className="event-chev" aria-hidden>
-              <IconChevronDown />
-            </span>
-          </>
-        )
-      }
+      aside={openable && <OfferCount offers={offers} />}
       {...openRowProps(openable ? onToggle : null)}
-      aria-expanded={openable ? open : undefined}
       aria-label={openable ? `${title} · ${t('rot.offers')}` : undefined}
     >
       {children}

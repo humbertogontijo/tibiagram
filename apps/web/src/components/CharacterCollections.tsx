@@ -9,7 +9,7 @@ import type { Character } from '../data/characters'
 import { itemDone, itemProgress, newCollection, useCollections, type Collection } from '../data/collections'
 import { ownedTitles } from '../lib/titles'
 import { useT } from '../i18n'
-import { Grid, Section, Tile } from './ds'
+import { Section, Tile, Tiles } from './ds'
 import { IconArrowRight, IconCheck, IconCollection, IconPlus } from './icons'
 
 function progress(catalog: Catalog, c: Character, coll: Collection, titles: Set<string>) {
@@ -73,7 +73,7 @@ export function CharacterCollections({
       {mine.length === 0 ? (
         <p className="muted small">{t('coll.emptyChar', { name: character.name })}</p>
       ) : (
-        <Grid cols={4}>
+        <Tiles>
           {mine.slice(0, max).map(({ c, done, total, share }) => {
             const full = total > 0 && done === total
             return (
@@ -99,7 +99,7 @@ export function CharacterCollections({
           {mine.length > max && (
             <Tile as={Link} to="/collections" title={`+${mine.length - max}`} sub={t('brief.allCollections')} />
           )}
-        </Grid>
+        </Tiles>
       )}
     </Section>
   )

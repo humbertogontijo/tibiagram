@@ -1,4 +1,4 @@
-import { Grid, Page, PageHeader } from '../components/ds'
+import { Grid, Page, PageHeader, Stat } from '../components/ds'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CharacterLink, useOpenCharacter } from '../components/OpenCharacter'
@@ -423,21 +423,15 @@ function SnapshotCard({
           {match.auctionId > 0 ? <Link to={auctionPath(match.auctionId)}>{t('add.viewSnap')}</Link> : null}
         </p>
       </div>
-      <div className="found-stats">
+      <Grid cols={4} min={2}>
         {METRICS.map((m) => {
           const n = m === 'outfit' ? Object.keys(match.outfit).length : match[m].length
           const unknown = match.unknown.includes(m)
           return (
-            <div key={m} className="mini-stat">
-              <div className="v">{unknown ? '—' : n}</div>
-              <div className="l">
-                {METRIC_LABEL[m]}
-                {unknown ? ` ${t('add.notCaptured')}` : ` / ${fmt(catalog[m].length)}`}
-              </div>
-            </div>
+            <Stat key={m} label={METRIC_LABEL[m]} value={unknown ? '—' : fmt(n)} note={unknown ? t('add.notCaptured') : `/ ${fmt(catalog[m].length)}`} />
           )
         })}
-      </div>
+      </Grid>
       <label className="toggle">
         <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
         <span>

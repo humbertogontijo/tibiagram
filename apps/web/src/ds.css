@@ -211,11 +211,20 @@ ul.grid {
   font-size: var(--fs-xs);
   color: var(--muted);
 }
+/* One line, always: a long title is cut, so every tile in a row is the same height. */
 .tile-title {
   font-size: var(--fs-md);
   font-weight: var(--fw-semibold);
   line-height: var(--lh-snug);
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tile-title > .live-dot,
+.tile-title > .world-now-new {
+  display: inline-block;
+  margin-right: var(--space-2);
+  vertical-align: middle;
 }
 .tile-sub {
   font-size: var(--fs-sm);
@@ -496,11 +505,101 @@ button.tile {
 }
 
 /* A tile that opens a panel under its grid turns its chevron while it's open. */
-.tile[aria-expanded='true'] .event-chev {
+.tile-chev {
+  display: inline-flex;
+  flex: none;
+  color: var(--muted);
+  transition: transform var(--dur);
+}
+.tile-chev svg {
+  width: var(--icon);
+  height: var(--icon);
+}
+.tile[aria-expanded='true'] .tile-chev {
   transform: rotate(180deg);
 }
-.tile-aside .event-chev {
-  align-self: center;
+button.tile:disabled {
+  cursor: default;
+}
+.tile-muted .tile-title {
+  color: var(--text-2);
+  font-weight: var(--fw-medium);
+}
+.tile-dashed {
+  border-style: dashed;
+}
+/* A small line under a tile's title: it never wraps; its text is cut. */
+.tile-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.tile-line > svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.tile-line-main {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tile-line-main b {
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+.tile-line-end {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- tiles and what the opened one shows ---- */
+.tiles {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--accent);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.card .panel,
+.panel .panel {
+  border-radius: var(--radius);
+  background: none;
+}
+
+/* ---- group: tiles under a small label, within a section ---- */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.group-label {
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+}
+.group-faded .tile {
+  opacity: 0.7;
 }
 
 /* The landing page's leading character: its card takes one column of the three, its day the rest. */
@@ -526,4 +625,14 @@ button.tile {
 }
 .part-section > .tabs-detail {
   margin-bottom: var(--space-3);
+}
+
+/* Inside a tile's line, a time takes the line's size. */
+.tile-line .world-now-time {
+  font-size: inherit;
+}
+@media (max-width: 559px) {
+  .world-now-gains {
+    grid-template-columns: 1fr;
+  }
 }

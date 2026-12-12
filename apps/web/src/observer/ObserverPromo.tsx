@@ -5,7 +5,7 @@
  */
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Grid, Section, Tile } from '../components/ds'
+import { Section, Tile, Tiles } from '../components/ds'
 import { IconArrowRight, IconX } from '../components/icons'
 import { useObserverLive } from './useObserver'
 import { useT, type MessageKey } from '../i18n'
@@ -37,11 +37,11 @@ export function ObserverPromo({ compact, className = '' }: { compact?: boolean; 
   if (status === 'loading' || status === 'linked') return null
   if (compact) {
     return (
-      <Grid cols={3} as="ul">
+      <Tiles as="ul">
         {BENEFITS.map(([title, text]) => (
           <Tile as="li" key={title} title={t(title)} sub={t(text)} />
         ))}
-      </Grid>
+      </Tiles>
     )
   }
   return (
@@ -56,11 +56,11 @@ export function ObserverPromo({ compact, className = '' }: { compact?: boolean; 
         </Link>
       }
     >
-      <Grid cols={3} as="ul">
+      <Tiles as="ul">
         {BENEFITS.map(([title, text]) => (
           <Tile as="li" key={title} title={t(title)} sub={t(text)} />
         ))}
-      </Grid>
+      </Tiles>
     </Section>
   )
 }
