@@ -27,10 +27,14 @@ export type MonsterCheck = {
   /** What its card opens when the creature is in neither the bestiary nor the bosstiary (a catalog
    * entry by list and key): the Mystic Jaguar, tamed, its mount. */
   opens?: { metric: Metric; key: string }
+  /** Where it spawns, for a creature the map has no spawns of: the tile [x, y, floor] the "show on
+   * map" in the `opens` entry's details centers on. The Mystic Jaguar roams Atab's floor in Iksupan
+   * (TibiaLight's spot for it). */
+  mapAt?: readonly [number, number, number]
 }
 
 export const MONSTER_CHECKS: readonly MonsterCheck[] = [
-  { id: 'mystic-jaguar', name: 'Mystic Jaguar', startOffsetMinutes: 10, intervalMinutes: 15, opens: { metric: 'mount', key: '1721' } },
+  { id: 'mystic-jaguar', name: 'Mystic Jaguar', startOffsetMinutes: 10, intervalMinutes: 15, opens: { metric: 'mount', key: '1721' }, mapAt: [34009, 31591, 10] },
   {
     id: 'hive',
     name: 'Hive',
@@ -185,8 +189,8 @@ export function lastServerSaveMs(nowMs: number): number {
  * The watcher only knows the boot fell in (lastOfflineAt, bootedAt], both TibiaData scrape
  * timestamps (it re-reads tibia.com about once a minute). We count checks from bootedAt: the
  * world was already up when TibiaData saw it online, so every listed check has happened by the
- * time its countdown ends. Arriving a little after the real spawn is harmless (the monster
- * stays), while standing on the spot too early can block it. We use TibiaData's timestamp rather
+ * time its countdown ends: a countdown that ended early would send you there before the spawn,
+ * which means missing it. We use TibiaData's timestamp rather
  * than our own fetch time, which can be up to a minute later because TibiaData caches.
  */
 export function detectedBoot(data: ServerSaveData | null, world: string, nowMs: number): DetectedBoot | null {
@@ -222,4 +226,10 @@ export function eventRunAt(windows: readonly EventWindow[], nowMs: number): { st
   const { year, month, day } = serverParts(lastServerSaveMs(nowMs))
   const run = occurrenceOn(windows, { year, month, day })
   return run ? { startMs: serverWallToMs(run.start, DEFAULT_BOOT), endMs: serverWallToMs(run.end, DEFAULT_BOOT) } : null
+}
+
+/** The tile to show on the map in an entry's details, when a check `opens` that entry with a
+ * `mapAt` (the Mystic Jaguar's mount shows where the jaguar spawns). */
+export function spawnMapFor(metric: Metric, key: string): readonly [number, number, number] | null {
+  return MONSTER_CHECKS.find((c) => c.opens?.metric === metric && c.opens.key === key)?.mapAt ?? null
 }

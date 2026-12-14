@@ -1348,6 +1348,7 @@ export const en = {
   'tools.bellOff': 'Click to turn the alarm off',
   'tools.bellOn': 'Click to sound an alarm at each check',
   'tools.nextAt': 'Next at {time}',
+  'tools.spawnArea': 'Where it spawns: Atab\'s floor in Iksupan',
   'tools.allChecks': 'All checks until server save ({n} more)',
   'tools.footer':
     'These monsters can only appear at set intervals after the server boots, so being there at the check time is what counts. Times are shown in your timezone; checks are listed until the next server save.',

@@ -47,7 +47,8 @@ import { MONSTER_ELEMENTS, useMonsterStats, type MonsterElement } from '../data/
 import { killThresholds } from '../data/characterFile'
 import { asBossClass, BOSS_STEP_POINTS, monsterCharmPoints, monsterEchoPoints } from '@tibia100/shared/completion'
 import { Dialog, Segmented, StepBar, TierBadge } from './ui'
-import { MonsterMapLink } from './map/MapDialog'
+import { MapLink, MonsterMapLink } from './map/MapDialog'
+import { spawnMapFor } from '../lib/monsterChecks'
 import { MonsterSpawn } from './MonsterSpawn'
 import { IconEdit } from './icons'
 import { EntryUpdateBar } from './EntryEditor'
@@ -256,6 +257,8 @@ function itemSections({ catalog, owners }: KindContext, metric: Exclude<Metric, 
   const ach = metric === 'achievement' ? (entry as AchievementEntry) : null
   const outfit = metric === 'outfit' ? (entry as OutfitEntry) : null
   const how = howToGet(catalog, metric, entry)
+  // A mount tamed from a checked creature (the Mystic Jaguar) shows where that creature spawns.
+  const spawnAt = spawnMapFor(metric, entry.key)
   // Outfits are ranked by how many have them complete (with their addons).
   const pct = outfit ? outfitFullPct(catalog, outfit) : holderPct(catalog, metric, entry)
   const holders = outfit ? outfitCompleteHolders(outfit) : entry.holders
@@ -298,6 +301,11 @@ function itemSections({ catalog, owners }: KindContext, metric: Exclude<Metric, 
           {how.map((line, i) => (
             <p key={i}>{line}</p>
           ))}
+          {spawnAt && (
+            <p>
+              <MapLink to={{ at: `${spawnAt[0]},${spawnAt[1]}`, z: spawnAt[2] }} title={t('tools.spawnArea')} />
+            </p>
+          )}
           {ach?.spoiler && (
             <details className="spoiler">
               <summary>{t('details.spoiler')}</summary>

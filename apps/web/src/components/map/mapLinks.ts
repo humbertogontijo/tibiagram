@@ -21,6 +21,7 @@ export function mapStateFrom(params: URLSearchParams): MapState {
     a: Number.isInteger(a) && a > 0 ? a : 0,
     n: params.get('n') ?? '',
     p: params.get('p') ?? '',
+    at: params.get('at') ?? '',
     // Anything else (the old Monsters, Hunting spots and Hunting tabs included) is Bestiary.
     tab: TABS.find((x) => x === params.get('tab')) ?? 'bestiary',
   }
@@ -33,6 +34,7 @@ export function mapStateParams(s: MapTarget): URLSearchParams {
   if (s.a) p.set('a', String(s.a))
   if (s.n) p.set('n', s.n)
   if (s.p) p.set('p', s.p)
+  if (s.at) p.set('at', s.at)
   if (s.tab && s.tab !== ('bestiary' satisfies MapTab)) p.set('tab', s.tab)
   return p
 }

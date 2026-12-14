@@ -68,12 +68,13 @@ const CLICK_SLOP = 5
 /**
  * What the map shows, as the page's URL keeps it: `c` monster key, `z` floor (null: not given, the
  * monster's busiest floor or the ground), `a` subarea id, `n` an NPC's name, `p` a place to find by
- * name (a subarea, else an area: a raid's), `ch` a saved character's id, `tab` the side panel's tool
+ * name (a subarea, else an area: a raid's), `at` a tile to center on, "x,y" on floor `z` (for what the
+ * map has no spawns of: the Mystic Jaguar's floor), `ch` a saved character's id, `tab` the side panel's tool
  * (one at a time, so each gets the panel's full height).
  */
-export type MapState = { c: string; z: number | null; a: number; n: string; p: string; tab: MapTab }
+export type MapState = { c: string; z: number | null; a: number; n: string; p: string; at: string; tab: MapTab }
 export type MapTab = 'bestiary' | 'bosses' | 'npcs' | 'echo' | 'exiva'
-export const NO_MAP_STATE: MapState = { c: '', z: null, a: 0, n: '', p: '', tab: 'bestiary' }
+export const NO_MAP_STATE: MapState = { c: '', z: null, a: 0, n: '', p: '', at: '', tab: 'bestiary' }
 
 type View = { x: number; y: number; s: number }
 /** The tiles in view and the scale, reported once the map stops moving. */
@@ -169,7 +170,7 @@ export function MapExplorer({
   }
 
   // Opening a link: its NPC, else its monster (on the floor where it spawns most), else its place,
-  // else its subarea, else Thais.
+  // else its tile, else its subarea, else Thais.
   const opened = useRef(false)
   useEffect(() => {
     if (opened.current || !spawns || !areas || !npcs) return
@@ -195,6 +196,11 @@ export function MapExplorer({
     if (place) {
       update({ p: '', a: place.subarea?.id ?? 0, z: GROUND })
       return place.subarea ? fitSubarea(place.subarea) : centerOn(place.at[0], place.at[1], 1)
+    }
+    const tile = state.at.match(/^(\d+),(\d+)$/)
+    if (tile) {
+      update({ at: '' })
+      return centerOn(Number(tile[1]) + 0.5, Number(tile[2]) + 0.5, Math.max(viewport?.s ?? 0, FOCUS_SCALE))
     }
     if (subarea) fitSubarea(subarea)
     else centerOn(THAIS.x, THAIS.y, 1)

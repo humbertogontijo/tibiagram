@@ -1347,6 +1347,7 @@ export const pt: Messages = {
   'tools.bellOff': 'Clique para desligar o alarme',
   'tools.bellOn': 'Clique para tocar um alarme em cada check',
   'tools.nextAt': 'Próximo às {time}',
+  'tools.spawnArea': 'Onde aparece: o andar do Atab em Iksupan',
   'tools.allChecks': 'Todos os checks até o server save (mais {n})',
   'tools.footer':
     'Esses monstros só podem aparecer em intervalos fixos depois do boot do servidor, então o que importa é estar lá na hora do check. Os horários aparecem no seu fuso; os checks são listados até o próximo server save.',
