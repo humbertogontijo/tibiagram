@@ -12,7 +12,7 @@
  *  - `kv` (default): the Workers KV namespace `tibia100-backups` (KV_NAMESPACE_ID below). Values up
  *    to 25 MiB (a day's auctions are a few MB); uploads go in bulk, ~40 MB per request.
  *  - `r2`: the R2 bucket DATA_BACKUP_BUCKET (default `tibia100-backups`), once R2 is enabled on the
- *    account (`bunx wrangler r2 bucket create tibia100-backups` from apps/server-save). One call per file.
+ *    account (`wrangler r2 bucket create tibia100-backups`). One call per file.
  *
  * Only `auctions/` and `state.json` are kept: `derived/`, `stats/` and `manifest.json` are rebuilt
  * from them (`bun run bazaar:derive`, `bun run bazaar:rebuild-stats`).
@@ -29,8 +29,6 @@ import { dirname, join } from 'node:path'
 
 const ROOT = join(import.meta.dir, '..')
 const DATA = join(ROOT, 'data', 'tibia-bazaar')
-/** Where wrangler is installed and logged in. */
-const WRANGLER_CWD = join(ROOT, 'apps', 'worker')
 const CACHE = join(ROOT, '.cache')
 const STORE = process.env.DATA_BACKUP_STORE === 'r2' ? 'r2' : 'kv'
 /** The `tibia100-backups` KV namespace (not bound to the Worker: only this script uses it). */
@@ -46,12 +44,12 @@ const KV_BATCH_BYTES = 40 * 1024 * 1024
 type Manifest = { createdAt: string; store: string; files: Record<string, string> }
 
 function wrangler(args: string[]): Buffer {
-  const cmd = ['bunx', 'wrangler', ...args, '--remote']
+  const cmd = ['wrangler', ...args, '--remote']
   if (DRY) {
     console.log(`[dry run] ${cmd.join(' ')}`)
     return Buffer.alloc(0)
   }
-  const res = Bun.spawnSync(cmd, { cwd: WRANGLER_CWD, stdout: 'pipe', stderr: 'pipe' })
+  const res = Bun.spawnSync(cmd, { stdout: 'pipe', stderr: 'pipe' })
   if (res.exitCode !== 0) throw new Error(`wrangler ${args.slice(0, 3).join(' ')} failed:\n${res.stderr.toString().trim()}`)
   return Buffer.from(res.stdout)
 }
