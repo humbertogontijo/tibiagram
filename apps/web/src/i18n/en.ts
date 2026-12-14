@@ -1685,7 +1685,7 @@ export const en = {
   'world.alerted': "Alerted {time}",
   'world.noAlarm': "No alarm sounded for it",
   'world.broadcastLater': "then",
-  'world.broadcastsNote': "Observer only reports the first broadcast; the others follow in the game, in this order.",
+  'world.broadcastsNote': "Observer only reports the first broadcast; the others follow in the game, at about these times (TibiaWiki's, which can be off by a few minutes).",
   'world.stages': "Stages",
   'world.stageArea': "Area revealed",
   'world.stageSubarea': "Subarea revealed",

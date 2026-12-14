@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { cleanSubarea, parseRaidPage, raidEvent } from './raids'
+import { cleanSubarea, parseRaidPage, raidEvent, raidMessages, raidTime } from './raids'
 
 const PAGE = `== Announced Raids ==
 
@@ -62,10 +62,12 @@ describe('parseRaidPage', () => {
         "Orshabaal's minions are working on his return to the World. LEAVE Edron at once, mortals.",
         'Orshabaal is about to make his way into the mortal realm. Run for your lives!',
       ],
+      messageAt: [0, 200],
       creatures: ['Orshabaal', 'Demon'],
       event: null,
     })
     expect(raids[1]!.messages).toEqual(['Goblins are converging west of Edron.'])
+    expect(raids[1]!.messageAt).toEqual([0])
     expect(raids[1]!.creatures).toEqual(['Goblin', 'Monk (Creature)'])
   })
 
@@ -88,4 +90,25 @@ test('cleanSubarea', () => {
 test('raidEvent', () => {
   expect(raidEvent("This raid happened during [[Tibia's 10th Anniversary]]. It may happen again.")).toBe("Tibia's 10th Anniversary")
   expect(raidEvent('{{Raid Message|00:00|Hunt for [[Ferumbras]]}} Just a raid.')).toBeNull()
+})
+
+describe('broadcast times', () => {
+  test('h:m:s; two parts as 00:m or m:s; unknown digits as 0', () => {
+    expect(raidTime('00:03:20')).toBe(200)
+    expect(raidTime('00:07')).toBe(420)
+    expect(raidTime('10:00')).toBe(600)
+    expect(raidTime('12:??')).toBe(720)
+    expect(raidTime('00:06:??')).toBe(360)
+  })
+
+  test('each time goes to the text after it; a wave without a broadcast is skipped', () => {
+    expect(
+      raidMessages(['00:00:00', 'Orcs assemble.', 'notes1=orcs spawn', '00:06:??', '', 'notes2=more orcs', '00:07:30', 'Orcs attack!', 'Every 15 minutes', 'Again!']),
+    ).toEqual([
+      { text: 'Orcs assemble.', at: 0 },
+      { text: 'Orcs attack!', at: 450 },
+      { text: 'Every 15 minutes', at: null },
+      { text: 'Again!', at: null },
+    ])
+  })
 })

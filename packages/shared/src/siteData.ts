@@ -256,6 +256,8 @@ export type RaidEntry = {
   subarea?: string
   /** Its broadcasts, in order; none for an unannounced raid. */
   messages?: string[]
+  /** When each broadcast comes, in seconds after the first (TibiaWiki's, can be off by minutes); null where the wiki gives none. */
+  messageAt?: (number | null)[]
   /**
    * The event it only happens during: `key` is the catalog's event (its windows say when), absent
    * for one the catalog doesn't list, like a past anniversary, so the raid isn't expected again.

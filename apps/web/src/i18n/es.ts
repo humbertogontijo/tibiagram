@@ -1684,7 +1684,7 @@ export const es: Messages = {
   'world.alerted': "Alerta a las {time}",
   'world.noAlarm': "No sonó ninguna alarma",
   'world.broadcastLater': "luego",
-  'world.broadcastsNote': "Observer solo informa el primer mensaje; los demás llegan en el juego, en este orden.",
+  'world.broadcastsNote': "Observer solo informa el primer mensaje; los demás llegan en el juego, hacia estas horas (de TibiaWiki, que pueden variar unos minutos).",
   'world.stages': "Etapas",
   'world.stageArea': "Área revelada",
   'world.stageSubarea': "Subárea revelada",

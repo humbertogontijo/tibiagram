@@ -131,6 +131,11 @@ test('a started raid offers exactly what its TibiaWiki raid brings, found by its
   expect(raidOf(cat, raid)).toBeNull()
 })
 
-test("a raid's broadcasts, without the wiki's timing lines", () => {
-  expect(raidBroadcasts(['Dark energy.', '00:05:??', 'Witches invade!', '00:??', 'Last.'])).toEqual(['Dark energy.', 'Witches invade!', 'Last.'])
+test("a raid's broadcasts with when each comes", () => {
+  expect(raidBroadcasts({ messages: ['Dark energy.', 'Witches invade!', 'Last.'], messageAt: [0, 300, null] })).toEqual([
+    { text: 'Dark energy.', at: 0 },
+    { text: 'Witches invade!', at: 300 },
+    { text: 'Last.', at: null },
+  ])
+  expect(raidBroadcasts({ messages: ['Only.'] })).toEqual([{ text: 'Only.', at: null }])
 })

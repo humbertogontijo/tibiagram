@@ -18,6 +18,11 @@ export type WikiRaid = {
   subarea: string | null
   /** The broadcasts, in order; empty for an unannounced raid. */
   messages: string[]
+  /**
+   * When each of `messages` comes, in seconds after the first (see {@link raidTime}). Null for one
+   * the wiki gives no time for. The wiki's timing can be off by minutes.
+   */
+  messageAt: (number | null)[]
   /** Wiki page names of the creatures it brings ("Orshabaal", "Monk (Creature)"). */
   creatures: string[]
   /**
@@ -85,7 +90,43 @@ function templates(text: string, name: RegExp): string[][] {
   return out
 }
 
-const TIME = /^\s*\d{1,2}:\d{2}(?::\d{2})?\s*$/
+const TIME = /^\s*[\d?]{1,2}:[\d?]{2}(?::[\d?]{2})?\s*$/
+
+/**
+ * A broadcast time in seconds from the raid's start; "??" counts as 0. Three parts are h:m:s
+ * ("00:03:20"). Two parts are written both ways: most pages give minutes after "00:" ("00:07"),
+ * Vandura's give minutes first ("10:00", even "00:09" then "10:00" in one raid). So "00:m" is
+ * minutes, and "m:s" with a leading count is minutes and seconds. No raid runs for hours.
+ */
+export function raidTime(s: string): number {
+  const parts = s
+    .trim()
+    .split(':')
+    .map((p) => Number(p.replace(/\?/g, '0')))
+  if (parts.length === 3) return parts[0]! * 3600 + parts[1]! * 60 + parts[2]!
+  const [a = 0, b = 0] = parts
+  return a === 0 ? b * 60 : a * 60 + b
+}
+
+/**
+ * A `Raid Message` template's broadcasts with their times: each time applies to the text after it
+ * (a time with no text is a wave without a broadcast, and is skipped).
+ */
+export function raidMessages(params: string[]): { text: string; at: number | null }[] {
+  const out: { text: string; at: number | null }[] = []
+  let at: number | null = null
+  for (const p of params) {
+    if (NAMED.test(p)) continue
+    if (TIME.test(p)) {
+      at = raidTime(p)
+      continue
+    }
+    const text = stripWikiMarkup(p)
+    if (text) out.push({ text, at })
+    at = null
+  }
+  return out
+}
 /** A named template parameter (`type=CompactBox2`, `notes2=…`): not a message or a creature. */
 const NAMED = /^\s*\w+\s*=/
 /** "for [[Halloween]]", "during [[Tibia's 15th Anniversary]]". */
@@ -105,11 +146,7 @@ export function parseRaidPage(title: string, wikitext: string): WikiRaid[] {
     const name = stripWikiMarkup(parts[i]!)
     const body = parts[i + 1] ?? ''
     const sub = /^Subarea:\s*(.+)$/m.exec(body)
-    const messages = templates(body, /Raid Message/)
-      .flatMap((p) => p)
-      .filter((p) => !TIME.test(p) && !NAMED.test(p))
-      .map((p) => stripWikiMarkup(p))
-      .filter(Boolean)
+    const broadcasts = templates(body, /Raid Message/).flatMap(raidMessages)
     const creatures = templates(body, /CreatureList/)
       .flatMap((p) => p)
       .filter((p) => !NAMED.test(p))
@@ -121,7 +158,8 @@ export function parseRaidPage(title: string, wikitext: string): WikiRaid[] {
       name,
       area,
       subarea: sub ? cleanSubarea(sub[1]!) : null,
-      messages,
+      messages: broadcasts.map((b) => b.text),
+      messageAt: broadcasts.map((b) => b.at),
       creatures: [...new Set(creatures)],
       event: raidEvent(body),
     })

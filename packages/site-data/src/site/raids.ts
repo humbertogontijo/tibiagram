@@ -16,7 +16,10 @@ export function siteRaids(c: Pick<SiteCatalog, 'bestiary' | 'bosstiary' | 'event
   for (const r of raidsWiki) {
     const entry: RaidEntry = { key: r.slug, name: r.name, area: r.area }
     if (r.subarea) entry.subarea = r.subarea
-    if (r.messages.length) entry.messages = r.messages
+    if (r.messages.length) {
+      entry.messages = r.messages
+      if (r.messageAt.some((s) => s != null)) entry.messageAt = r.messageAt
+    }
     if (r.event) {
       const key = eventKey.get(r.event.toLowerCase())
       entry.event = key ? { name: r.event, key } : { name: r.event }

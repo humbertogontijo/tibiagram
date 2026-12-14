@@ -218,13 +218,10 @@ export function relatedEntries(catalog: Catalog, item: Pick<WorldActivity, 'text
     .map(({ metric, key, name }) => ({ metric, key, name }))
 }
 
-/** A TibiaWiki timing line between broadcasts: "00:05:??", "00:??". */
-const DELAY = /^[\d?]{1,2}(?::[\d?]{1,2}){1,2}$/
-
 /**
- * A raid's broadcasts in order, from TibiaWiki's `messages`, without the wiki's timing lines (its
- * timing can be off by minutes, so nothing shows it).
+ * A raid's broadcasts in order, from TibiaWiki: each with when it comes, in seconds after the first
+ * (null where the wiki gives no time; the wiki's timing can be off by minutes).
  */
-export function raidBroadcasts(messages: string[]): string[] {
-  return messages.map((m) => m.trim()).filter((m) => m && !DELAY.test(m))
+export function raidBroadcasts(raid: Pick<RaidEntry, 'messages' | 'messageAt'>): { text: string; at: number | null }[] {
+  return (raid.messages ?? []).map((text, i) => ({ text, at: raid.messageAt?.[i] ?? null }))
 }

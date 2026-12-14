@@ -513,7 +513,14 @@ function RaidTimeline({ catalog, item, known }: { catalog: Catalog; item: WorldA
     const i = order.indexOf(stage)
     return i < current ? 'done' : i === current ? 'now' : 'next'
   }
-  const later = known ? raidBroadcasts(raidOf(catalog, item)?.messages ?? []).slice(1) : []
+  const raid = known ? raidOf(catalog, item) : null
+  // The broadcasts after the first, when the wiki says they come (null: it doesn't).
+  const later = (raid ? raidBroadcasts(raid).slice(1) : []).map((b) => ({ ...b, ms: hasStart && b.at != null ? start + b.at * 1000 : null }))
+  // While it's on, the latest broadcast due is where it is now (the start until the second is due).
+  const now = Date.now()
+  const reached = item.stage === 'started' ? later.reduce((last, b, i) => (b.ms != null && b.ms <= now ? i : last), -1) : -1
+  const laterState = (i: number): Moment['state'] =>
+    item.stage !== 'started' ? state('started') : i < reached ? 'done' : i === reached ? 'now' : 'next'
   const subAt = item.revealed?.subarea ? Date.parse(item.revealed.subarea) : hasStart ? start - RAID_SUBAREA_LEAD_MS : NaN
   const moments: Moment[] = [
     {
@@ -535,9 +542,10 @@ function RaidTimeline({ catalog, item, known }: { catalog: Catalog; item: WorldA
       at: hasStart ? at(start) : '',
       label: t('world.stageStarted'),
       quote: item.message,
-      state: state('started'),
+      state: reached >= 0 ? 'done' : state('started'),
     },
-    ...later.map((quote, i): Moment => ({ key: `then-${i}`, at: t('world.broadcastLater'), quote, state: state('started') })),
+    // The wiki's times can be off by minutes: "~".
+    ...later.map((b, i): Moment => ({ key: `then-${i}`, at: b.ms != null ? at(b.ms, true) : t('world.broadcastLater'), quote: b.text, state: laterState(i) })),
     ...(hasStart
       ? [{ key: 'over', at: at(start + RAID_ON_MS, true), label: t('world.stageOver'), state: state('over') } satisfies Moment]
       : []),
