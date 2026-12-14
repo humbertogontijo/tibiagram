@@ -275,6 +275,25 @@ async function withBearer<T>(fn: (bearerToken: string) => Promise<T>): Promise<T
   }
 }
 
+/** How long one answer for the account's characters serves every caller (the page, the rule sync). */
+const CHARACTERS_FRESH_MS = 60_000
+const fetchCharacters = (bearerToken: string) => call('accountCharacters', { bearerToken })
+let characters: { token: string; at: number; job: ReturnType<typeof fetchCharacters> } | null = null
+
+/**
+ * The linked accounts' characters, one request for everyone who asks within a minute: a page load
+ * asks for them from the page and from the rule sync at once. A failed answer isn't kept.
+ */
+function accountCharacters(bearerToken: string): ReturnType<typeof fetchCharacters> {
+  if (characters?.token === bearerToken && Date.now() - characters.at < CHARACTERS_FRESH_MS) return characters.job
+  const entry = { token: bearerToken, at: Date.now(), job: fetchCharacters(bearerToken) }
+  characters = entry
+  entry.job.catch(() => {
+    if (characters === entry) characters = null
+  })
+  return entry.job
+}
+
 async function fetchLimits(): Promise<DynamicClientSettings | null> {
   try {
     return (await call('status')).dynamicClientSettings ?? null
@@ -326,7 +345,7 @@ function syncManaged(base?: UserSettings): Promise<void> {
       const s = store.get()
       await withBearer(async (bearerToken) => {
         const [account, catalog, explored] = await Promise.all([
-          call('accountCharacters', { bearerToken }),
+          accountCharacters(bearerToken),
           call('miniWorldChangesGet', { bearerToken }),
           call('areaExploredAreas', { bearerToken }).then(parseExploredAreas),
         ])
@@ -583,7 +602,7 @@ async function getResource(resource: keyof ObserverResource, params: unknown): P
       case 'notifications':
         return call('accountAllNotifications', { bearerToken })
       case 'characters':
-        return call('accountCharacters', { bearerToken })
+        return accountCharacters(bearerToken)
       case 'worlds':
         return call('worlds', { bearerToken })
       case 'mwcCatalog':
@@ -632,6 +651,8 @@ async function handle(req: BridgeRequest): Promise<unknown> {
       const value = normalizeAppToken(req.appToken)
       const res = await withBearer((bearerToken) => call('accountAddAccountLink', { bearerToken, body: { value } }))
       if (res?.status !== 'success') throw new BridgeError(loginStatusMessage(res?.status ?? 'unknown'), 'loginFailed')
+      // Its characters join the list.
+      characters = null
       await refresh()
       await syncManaged()
       return state()

@@ -35,6 +35,9 @@ import { useNotifications } from '../data/notifications'
 import { raidKey } from '../lib/raidAlarm'
 import type { NotificationEntry } from '../lib/notificationLog'
 import { locale, useT, type MessageKey } from '../i18n'
+import { worldChances, type SpawnChance } from '../lib/spawnChances'
+import { useRecentKills, useServerDay, useSpawnChances } from '../data/spawnChances'
+import { pct } from '../components/MonsterSpawn'
 
 const STAGE_LABEL: Record<RaidStage, MessageKey> = {
   area: 'world.stageArea',
@@ -158,7 +161,7 @@ export function WorldNow({
     const open = list.find((r) => r.item.key === shown)
     return (
       <WhenGroup key={key} {...head}>
-        <Tiles panel={open && <PanelBody catalog={catalog} row={open} name={character.name} />}>
+        <Tiles panel={open && <PanelBody catalog={catalog} row={open} name={character.name} world={world} />}>
           {list.map((r) => (
             <ActivityTile
               key={r.item.key}
@@ -406,11 +409,14 @@ function PanelBody({
   catalog,
   row: { item, offers, name: raidName, guess, possible },
   name,
+  world,
   hideTitle,
 }: {
   catalog: Catalog
   row: Row
   name: string
+  /** The character's world, for the possible raids' boss chances today. */
+  world: string
   /** The host already shows the raid's name (e.g. `RaidDialog`'s title). */
   hideTitle?: boolean
 }) {
@@ -439,7 +445,7 @@ function PanelBody({
         </p>
       )}
       {guess && possible?.length ? (
-        <PossibleRaids catalog={catalog} raids={possible} offers={offers} name={name} />
+        <PossibleRaids catalog={catalog} raids={possible} offers={offers} name={name} world={world} />
       ) : offers.length ? (
         <OfferGrid catalog={catalog} offers={offers} name={name} label={guess ? t('world.couldBring', { n: offers.length }) : undefined} />
       ) : (
@@ -472,7 +478,7 @@ export function RaidDialog({ raid, onClose }: { raid: NotificationEntry; onClose
         <p className="world-now-about muted">{t('notif.raidGone')}</p>
       ) : row && catalog && character ? (
         <div className="stack gap-8">
-          <PanelBody catalog={catalog} row={row} name={character.name} hideTitle />
+          <PanelBody catalog={catalog} row={row} name={character.name} world={character.world.trim()} hideTitle />
         </div>
       ) : null}
     </Dialog>
@@ -572,17 +578,25 @@ function RaidUnknown() {
  * Each raid a raid not yet known could be, one line each (the ones with most missing first);
  * selecting one opens what it would bring.
  */
-function PossibleRaids({ catalog, raids, offers, name }: { catalog: Catalog; raids: RaidEntry[]; offers: Offer[]; name: string }) {
+function PossibleRaids({ catalog, raids, offers, name, world }: { catalog: Catalog; raids: RaidEntry[]; offers: Offer[]; name: string; world: string }) {
   const t = useT()
   const [open, setOpen] = useState<string | null>(null)
+  const chances = useBossChances(world)
   const groups = raids
     .map((r) => {
       const keys = new Set([...(r.bosstiary ?? []).map((k) => `bosstiary:${k}`), ...(r.bestiary ?? []).map((k) => `bestiary:${k}`)])
       const own = offers.filter((o) => keys.has(`${o.metric}:${o.key}`))
-      return { raid: r, offers: own, missing: own.filter((o) => !o.owned).length }
+      // The likeliest of its bosses the kill statistics track: a boss raid happens about when its boss is killed.
+      const boss = (r.bosstiary ?? [])
+        .map((k) => chances?.get(k))
+        .filter((c): c is SpawnChance => !!c)
+        .sort((a, b) => b.chance - a.chance)[0]
+      // Its boss came too recently to be back: this raid is all but ruled out today.
+      const unlikely = !!boss && boss.phase === 'early' && boss.chance < 0.01
+      return { raid: r, offers: own, missing: own.filter((o) => !o.owned).length, boss, unlikely }
     })
     .filter((g) => g.offers.length)
-    .sort((a, b) => b.missing - a.missing)
+    .sort((a, b) => +a.unlikely - +b.unlikely || b.missing - a.missing || (b.boss?.chance ?? 0) - (a.boss?.chance ?? 0))
   const shown = groups.find((g) => g.raid.key === open)
   return (
     <Group label={t('world.possibleRaids', { n: groups.length })}>
@@ -593,14 +607,56 @@ function PossibleRaids({ catalog, raids, offers, name }: { catalog: Catalog; rai
             as="button"
             type="button"
             title={g.raid.name}
-            muted={!g.missing}
+            sub={g.raid.subarea || g.raid.area}
+            muted={!g.missing || g.unlikely}
             expanded={g === shown}
             aside={<OfferCount offers={g.offers} />}
             onClick={() => setOpen((k) => (k === g.raid.key ? null : g.raid.key))}
-          />
+          >
+            {g.boss && <SpawnChanceLine chance={g.boss} />}
+          </Tile>
         ))}
       </Tiles>
     </Group>
+  )
+}
+
+/**
+ * A possible raid's boss today: the chance it is killed (in effect, that the raid comes), and where
+ * that stands in its respawn as a badge: too soon, due (in its usual window), overdue (past it: as
+ * likely as it gets, though the last kill may have gone unrecorded) or no recent kill.
+ */
+const PHASE_TONE: Record<SpawnChance['phase'], string> = { early: 'badge-muted', window: 'badge-ok', late: 'badge-warn', unknown: 'badge-muted' }
+
+function SpawnChanceLine({ chance }: { chance: SpawnChance }) {
+  const t = useT()
+  return (
+    <TileLine
+      main={
+        <>
+          {t('world.raidSpawnChance')} <b>{pct(chance.chance)}</b>
+        </>
+      }
+      end={<span className={`badge ${PHASE_TONE[chance.phase]}`}>{t(`world.spawnPhase.${chance.phase}`)}</span>}
+      endTitle={t(`spawnCh.phase.${chance.phase}`)}
+    />
+  )
+}
+
+/**
+ * Today's chance each world-spawning boss is killed on `world` (`spawn-chances.json` and the kill
+ * statistics since), by bosstiary key; null until loaded or without a world.
+ */
+function useBossChances(world: string): Map<string, SpawnChance> | null {
+  const { file } = useSpawnChances()
+  const today = useServerDay()
+  const recent = useRecentKills(world, file)
+  return useMemo(
+    () =>
+      file && world
+        ? new Map(worldChances(file, world, today, recent, (race) => file.races[race]).chances.map((c) => [c.key, c]))
+        : null,
+    [file, world, today, recent],
   )
 }
 

@@ -16,7 +16,20 @@ const REFRESH_MS = 15_000
 /** Stop looking after this long past SS: the watcher has given up by then. */
 const WATCH_WINDOW_MS = 3 * 3600_000
 
-async function fetchLatest(): Promise<ServerSaveData | null> {
+/**
+ * The request in flight, if any: whoever asks meanwhile shares it. React's StrictMode mounts the
+ * provider twice in development, and both mounts ask at once; they get one request.
+ */
+let inFlight: Promise<ServerSaveData | null> | null = null
+
+function fetchLatest(): Promise<ServerSaveData | null> {
+  inFlight ??= requestLatest().finally(() => {
+    inFlight = null
+  })
+  return inFlight
+}
+
+async function requestLatest(): Promise<ServerSaveData | null> {
   const res = await fetch(LATEST_URL)
   if (!res.ok) return null
   const body = (await res.json()) as ServerSaveData
