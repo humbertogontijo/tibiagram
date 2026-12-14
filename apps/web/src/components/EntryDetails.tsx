@@ -33,6 +33,7 @@ import { warmBazaar } from '../data/bazaarFiles'
 import { allHolderRows, holderPage, loadHolderSet, type AuctionRow, type HolderList, type HolderSet } from '../data/holders'
 import { auctionPath } from '../data/lookup'
 import { howToGet } from '../lib/howToGet'
+import { achievementGoal, goalProgress } from '../lib/achievementProgress'
 import { completeAddons, outfitCompleteHolders, outfitFullPct } from '../lib/insights'
 import { hasEcho } from '../lib/progress'
 import { ownedTitles, titleName } from '../lib/titles'
@@ -520,6 +521,9 @@ function OwnerList({
               ) : (
                 <span className="step-unknown">{t('details.ownerStepUnknown')}</span>
               ))}
+            {o.goal && !done && (
+              <span>{t('details.goalProgress', { done: fmt(Math.min(o.goal.done, o.goal.need)), need: fmt(o.goal.need) })}</span>
+            )}
             {flags.length > 0 && (
               <span className="details-flags">
                 {flags.map(([label, on]) => (
@@ -752,6 +756,8 @@ export type EntryOwner = {
   /** Bestiary: the Animus Mastery, and the Echo Warden (unset when the monster has none). */
   animus?: boolean
   echo?: boolean
+  /** Cyclopedia achievements: how far the character's bestiary data has got toward it. */
+  goal?: { done: number; need: number }
 }
 
 /** Has it outright: monsters and bosses only at their last step. */
@@ -765,6 +771,10 @@ function ownerOf(catalog: Catalog, c: Character, kind: EntryKind, entry: Details
   if (kind === 'title') return { name, owned: ownedTitles(catalog, c).has(key) }
   if (kind === 'outfit') return { name, owned: key in c.outfit, addons: c.outfit[key] }
   const owned = c[kind].includes(key)
+  if (kind === 'achievement') {
+    const goal = achievementGoal(key)
+    return goal ? { name, owned, goal: goalProgress(catalog, goal, c) } : { name, owned }
+  }
   if (!isMonsterMetric(kind)) return { name, owned }
   const o: EntryOwner = { name, owned, step: owned ? (c.steps?.[kind]?.[key] ?? -1) : undefined, kills: c.kills?.[kind]?.[key] }
   if (kind === 'bestiary') {

@@ -17,7 +17,6 @@ import { ReceiveBrowserDialog, SendBrowserDialog } from '../components/BrowserTr
 import { ExportCharacterDialog, ImportCharacterDialog } from '../components/CharacterTransfer'
 import { EmptyState, Grid, Page, PageHeader, Section, Setting, SettingsList } from '../components/ds'
 import { IconDownload, IconExport, IconPlus, IconUser } from '../components/icons'
-import { InfoTip } from '../components/InfoTip'
 import { useCatalogState } from '../data/CatalogProvider'
 import { exportSettings } from '../data/accountSettings'
 import { setMainCharacter, useCharacters, useMainCharacter } from '../data/characters'
