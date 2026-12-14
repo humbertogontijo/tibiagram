@@ -468,6 +468,12 @@ export function ScreenshotImport({
             </button>
           )}
           {error && <span className="small text-danger">{error}</span>}
+          {scanLog() && (
+            // Developer tool, there only with ?scanDebug: plain, untranslated.
+            <button className="btn btn-ghost" onClick={() => void scanLog()?.download()}>
+              Download diagnostics
+            </button>
+          )}
         </>
       }
       apply={{ label: t('scan.apply', { n: picked.size }), disabled: !picked.size, onClick: () => onApply(draft, picked.size) }}

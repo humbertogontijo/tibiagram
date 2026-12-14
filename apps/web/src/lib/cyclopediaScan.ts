@@ -321,7 +321,21 @@ function badgeAt(img: Pixels, x0: number, y0: number, side: 'left' | 'right', le
       band++
       if (at(dx, dy)) beyond++
     }
-  return top >= leg * 0.7 && outer >= leg * 0.5 && beyond <= band * 0.2
+  // Half of each leg: the badge's emblem (a blue disc) can cover its corner.
+  if (top < leg * 0.5 || outer < leg * 0.5) return false
+  if (beyond <= band * 0.2) return true
+  // A warm sprite crowding the diagonal (a Demon): the emblem's blue disc, in the corner, says badge.
+  let disc = 0
+  const reach = Math.round(leg * 0.6)
+  for (let dy = 1; dy <= reach; dy++)
+    for (let dx = 1; dx <= reach; dx++) {
+      const x = Math.round(side === 'left' ? x0 + dx : x0 - dx)
+      const y = Math.round(y0 + dy)
+      if (x < 0 || y < 0 || x >= img.width || y >= img.height) continue
+      const [r, g, b] = rgb(img, x, y)
+      if (b > 100 && b > r + 40) disc++
+    }
+  return disc >= reach * 1.5
 }
 
 type PixelKind = 'fill' | 'empty' | 'other'
@@ -664,21 +678,27 @@ function gridClassPage(catalog: Catalog, words: OcrWord[], img: Pixels, grid: Sp
     return { x0: mid - 63 * s, x1: mid + 63 * s, y0: b.y - 20 * s, y1: b.y - 1 }
   }
   const wordsIn = (r: Rect) => words.filter((w) => inside(w, r) && /[A-Za-z]{2}/.test(w.text))
+  const labelOf = (b: { x0: number; x1: number; y: number }) => {
+    const mid = (b.x0 + b.x1) / 2
+    return { x0: mid - 30 * s, x1: mid + 30 * s, y0: b.y + 69 * s, y1: b.y + 85 * s }
+  }
+  const checked = (label: Rect) => greenPixels(img, label) >= Math.max(4, 12 * s * s)
   // Buttons not seen (a badge on the corner breaks the edge): placed by the grid, when a later
-  // button was seen or a caption is there.
+  // button was seen, or a caption or the check is there (a page's last cell, its short caption
+  // like "Cat" missed by OCR).
   const last = Math.max(...grid.buttons.map((b) => b.slot))
   const buttons = [...grid.buttons]
   for (let slot = 0; slot < MONSTER_GRID.cols * MONSTER_GRID.rows; slot++) {
     if (buttons.some((b) => b.slot === slot)) continue
     const x0 = grid.x0 + (slot % MONSTER_GRID.cols) * grid.pitch
     const b = { slot, x0, x1: x0 + grid.len - 1, y: grid.y0 + Math.floor(slot / MONSTER_GRID.cols) * MONSTER_GRID.pitchY * s }
-    if (slot < last || wordsIn(captionOf(b)).length) buttons.push(b)
+    if (slot < last || wordsIn(captionOf(b)).length || checked(labelOf(b)) || words.some((w) => inside(w, labelOf(b)) && PROGRESS.test(w.text)))
+      buttons.push(b)
   }
   buttons.sort((a, b) => a.slot - b.slot)
   const cells = buttons.map((b) => {
-    const mid = (b.x0 + b.x1) / 2
     const caption = captionOf(b)
-    const label = { x0: mid - 30 * s, x1: mid + 30 * s, y0: b.y + 69 * s, y1: b.y + 85 * s }
+    const label = labelOf(b)
     const text = wordsIn(caption)
       .sort((a, b) => a.x0 - b.x0)
       .map((w) => w.text)
@@ -719,7 +739,7 @@ function gridClassPage(catalog: Catalog, words: OcrWord[], img: Pixels, grid: Sp
     if (cornerBadge(img, c, 'right')) finding.echo = true
     if (c.progress) scan.findings.push({ ...finding, step: Number(PROGRESS.exec(c.progress.text)![1]) + 1 })
     // The check (12x9) takes the label's place.
-    else if (greenPixels(img, c.label) >= Math.max(4, 12 * s * s)) scan.findings.push({ ...finding, step: 4 })
+    else if (checked(c.label)) scan.findings.push({ ...finding, step: 4 })
     else scan.pendingSteps!.push({ finding, rect: c.label })
   }
   return scan

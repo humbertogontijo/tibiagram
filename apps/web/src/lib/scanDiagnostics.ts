@@ -4,7 +4,7 @@
  * as one zip to hand back to whoever is tuning the reader.
  *
  * A developer tool, off unless a page is opened with `?scanDebug` (remembered for the tab;
- * `?scanDebug=0` turns it off). It has no UI: while on, the console has `scanDiagnostics.download()`
+ * `?scanDebug=0` turns it off). While on, the screenshot dialog has a plain download button, and the console has `scanDiagnostics.download()`
  * and `scanDiagnostics.note("what looks wrong")`. The record lives for the whole tab, across
  * openings of the dialog, until it's downloaded. Its steps
  * (not its pictures) outlive a reload, which is marked: a reload is how a live session gets lost.

@@ -42,6 +42,19 @@ export const ECHO_WARDEN_POINTS: Record<BestiaryDifficulty, number> = {
   Challenging: 30,
 }
 
+/**
+ * Soulseals that open a solo Soulpit challenge for a creature, unlocking its Animus Mastery
+ * (TibiaWiki, Soulseal). Only Common and Uncommon creatures can be challenged this way.
+ */
+export const SOULSEAL_COST: Record<BestiaryDifficulty, number> = {
+  Harmless: 10,
+  Trivial: 20,
+  Easy: 30,
+  Medium: 40,
+  Hard: 50,
+  Challenging: 60,
+}
+
 /** Kills to reach the first, second and final detail stage. */
 export const BESTIARY_KILLS: Record<BestiaryDifficulty, [number, number, number]> = {
   Harmless: [5, 10, 25],
@@ -103,6 +116,13 @@ export function monsterCharmPoints(e: CharmMonster): number {
 /** Charm points for this monster's Echo Warden: none for monsters that can't be one (Rare and Very Rare). */
 export function monsterEchoPoints(e: CharmMonster): number {
   return e.noEcho ? 0 : echoPointsFor(e.difficulty)
+}
+
+/** Soulseals for this monster's Animus Mastery; null when only a Soul Core opens it (Rare and Very
+ * Rare, the same monsters that can't be Echo Wardens) or the difficulty is unknown. */
+export function monsterSoulseals(e: CharmMonster): number | null {
+  const d = asDifficulty(e.difficulty)
+  return e.noEcho || !d ? null : SOULSEAL_COST[d]
 }
 
 /** Only Common and Uncommon monsters spawn as Echo Wardens. */

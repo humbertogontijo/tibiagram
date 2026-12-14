@@ -78,11 +78,8 @@ export const PART_RULE: Record<PartKey, string> = labels({
 /** Display order: by area, so Echo Wardens and Animus Masteries sit next to the bestiary. */
 export const PARTS: PartKey[] = AXES.flatMap((a) => AXIS_PARTS[a])
 
-/**
- * The category tabs. Echo Wardens and Animus Masteries live in the bestiary one, whose list shows
- * all three.
- */
-export const TABS: PartKey[] = PARTS.filter((k) => k !== 'animus' && k !== 'echo')
+/** The category tabs: one per category (Echo Wardens and Animus Masteries have their own). */
+export const TABS: PartKey[] = PARTS
 
 
 /** The score area a category belongs to. */
@@ -343,18 +340,12 @@ export function axisShare(c: Completion, a: Axis): number | null {
   return ks.length ? completionRatio(c.have, c.max, ks) : null
 }
 
-/**
- * A tab's share (0..1): the category's, or for the bestiary tab the bestiary area's (entries, Echo
- * Wardens and Animus Masteries averaged over what counts, all three when none does).
- */
-export function tileShare(c: Completion, k: PartKey): number {
-  if (k !== 'charm') return partShare(c, k)
-  return axisShare(c, 'bestiary') ?? completionRatio(c.have, c.max, AXIS_PARTS.bestiary)
-}
+/** A tab's share (0..1): its category's. */
+export const tileShare = partShare
 
-/** Whether a tab counts towards the score (the bestiary one: any of its parts). */
+/** Whether a tab counts towards the score. */
 export function tileCounted(c: Completion, k: PartKey): boolean {
-  return k === 'charm' ? AXIS_PARTS.bestiary.some((p) => c.parts.includes(p)) : c.parts.includes(k)
+  return c.parts.includes(k)
 }
 
 /** "47%": the score as shown (a whole percent; see `completionPercent`). */

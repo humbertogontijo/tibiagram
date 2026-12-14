@@ -28,12 +28,13 @@ import { CompletionCard, SourceBanner } from "./Completion";
 import { IconCheck, IconEdit, IconImage, IconPaste, IconPlus, IconTrophy } from "./icons";
 import { AchievementImportDialog } from "./AchievementImportDialog";
 import { AddItemsDialog } from "./AddItemsDialog";
-import { AXIS_TABS, axisOfTab, CategoryNav, PART_METRIC, parsePart } from "./PartTabs";
+import { AXIS_TABS, axisOfTab, CategoryNav, PART_METRIC, parsePart, partSlug } from "./PartTabs";
 import { TitlesPanel } from "./TitlesPanel";
 import { OutfitEditor } from "./OutfitEditor";
 import { ExtrasPanel } from "./ExtrasPanel";
 import { QuestsPanel } from "./QuestsPanel";
 import { CharmsPanel } from "./CharmsPanel";
+import { MonsterExtraPanel } from "./MonsterExtraPanel";
 import { useToast } from "./ui";
 import { ScreenshotImport } from "./ScreenshotImport";
 import { HuntLogImport } from "./HuntLogImport";
@@ -83,6 +84,19 @@ export function CharacterView({
     parsePart(null, parts.find((k): k is PartKey => k !== "echo") ?? "charm"),
   );
   const part = parsePart(params.get("tab"), lastTab);
+  // A tab the page doesn't know (a typo, an old name) is shown as the one opened instead.
+  const rawTab = params.get("tab");
+  useEffect(() => {
+    if (rawTab == null || rawTab === partSlug(part)) return;
+    setParams(
+      (p) => {
+        const next = new URLSearchParams(p);
+        next.set("tab", partSlug(part));
+        return next;
+      },
+      { replace: true },
+    );
+  }, [rawTab, part, setParams]);
   // The score card: the full card, or a strip that leaves the room to the lists.
   const [cardPref, setCardPref] = useStoredChoice<"auto" | "full" | "compact">(
     "tibia100.card",
@@ -92,11 +106,9 @@ export function CharacterView({
   const tabsRef = useRef<HTMLDivElement>(null);
   const go = (next: PartKey, scroll = false) => {
     const p = new URLSearchParams(params);
-    // Echo Wardens and Animus Masteries show on the bestiary tab's rows.
-    const tab = next === "animus" || next === "echo" ? "charm" : next;
-    p.set("tab", tab);
-    setLastTab(tab);
-    // Older links opened Echo Wardens or Animus Masteries as their own list.
+    p.set("tab", partSlug(next));
+    setLastTab(next);
+    // Older links carried a sub-list of the bestiary tab.
     p.delete("sub");
     // Older links carried the To do / All view, now one list.
     p.delete("list");
@@ -113,6 +125,10 @@ export function CharacterView({
       });
   };
   const metric = PART_METRIC[part];
+  // Input from the game: the bestiary's for Echo Wardens and Animus Masteries too (the Cyclopedia
+  // scan reads their corner marks on the bestiary pages).
+  const gameMetric =
+    part === "echo" || part === "animus" ? "bestiary" : metric && isMonsterMetric(metric) ? metric : null;
   const toast = useToast();
   const saveWithUndo = useSaveCharacter(onChange ?? noSave);
   const [dialog, setDialog] = useState<"achievements" | "add" | "game" | "scan" | "hunt" | null>(null);
@@ -368,9 +384,6 @@ export function CharacterView({
             onSelect={(k) => go(k)}
           />
           {sources && <SourceBanner source={sources[part]} />}
-          {sources && part === "charm" && completion.parts.includes("animus") && (
-            <SourceBanner source={sources.animus} />
-          )}
 
           {part === "titles" ? (
             <TitlesPanel
@@ -380,6 +393,16 @@ export function CharacterView({
               saved={editing ? saved : undefined}
               editable={editing}
               onEdit={(key, e) => commit(edit.applyEdit(catalog, character, "title", key, e))}
+            />
+          ) : part === "echo" || part === "animus" ? (
+            <MonsterExtraPanel
+              key={part}
+              catalog={catalog}
+              kind={part}
+              character={character}
+              saved={editing ? saved : undefined}
+              editable={editing}
+              onEdit={(key, e) => commit(edit.applyEdit(catalog, character, "bestiary", key, e))}
             />
           ) : (
             metric && (
@@ -478,7 +501,7 @@ export function CharacterView({
               </button>
             )}
             {/* Bestiary and bosstiary progress from the game: Cyclopedia pages, or a hunting session. */}
-            {metric && isMonsterMetric(metric) && (
+            {gameMetric && (
               <GameInputButton className="btn btn-accent edit-bar-import" onClick={() => setDialog("game")} />
             )}
             <button
@@ -542,7 +565,7 @@ export function CharacterView({
                 }}
               />
             )}
-            {metric && isMonsterMetric(metric) && (
+            {gameMetric && (
               <GameInputChooser
                 open={dialog === "game"}
                 onClose={() => setDialog(null)}
@@ -564,12 +587,12 @@ export function CharacterView({
                 ]}
               />
             )}
-            {metric && isMonsterMetric(metric) && dialog === "scan" && (
+            {gameMetric && dialog === "scan" && (
               <ScreenshotImport
-                key={metric}
+                key={gameMetric}
                 catalog={catalog}
                 character={character}
-                metric={metric}
+                metric={gameMetric}
                 onClose={() => setDialog(null)}
                 onBack={() => setDialog("game")}
                 onApply={(next, n) => {
@@ -578,7 +601,7 @@ export function CharacterView({
                 }}
               />
             )}
-            {metric && isMonsterMetric(metric) && dialog === "hunt" && (
+            {gameMetric && dialog === "hunt" && (
               <HuntLogImport
                 catalog={catalog}
                 character={character}

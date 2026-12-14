@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  monsterSoulseals,
   outfitItems,
   outfitMaxItems,
   bossMaxPoints,
@@ -72,5 +73,16 @@ describe('completion rules', () => {
     expect(outfitItems(0, undefined, true)).toBe(0)
     expect(outfitItems(3, undefined, true)).toBe(2)
     expect(outfitMaxItems('none', true)).toBe(0)
+  })
+})
+
+describe('monsterSoulseals', () => {
+  test('costs by difficulty for common and uncommon creatures', () => {
+    expect(monsterSoulseals({ key: 'a', difficulty: 'Harmless' })).toBe(10)
+    expect(monsterSoulseals({ key: 'b', difficulty: 'Challenging' })).toBe(60)
+  })
+  test('rare creatures and unknown difficulty need a Soul Core', () => {
+    expect(monsterSoulseals({ key: 'c', difficulty: 'Hard', noEcho: true })).toBeNull()
+    expect(monsterSoulseals({ key: 'd', difficulty: null })).toBeNull()
   })
 })

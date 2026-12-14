@@ -41,8 +41,7 @@ const PAGE = 120
 
 /**
  * Titles: a list the player ticks by hand (titles their data already proves are flagged). Rarity
- * comes from Char Bazaar characters. Without a character (Explore) it's a rarity ranking. (Echo
- * Wardens and Animus Masteries show on the bestiary's rows.)
+ * comes from Char Bazaar characters. Without a character (Explore) it's a rarity ranking.
  */
 export function TitlesPanel({
   catalog,

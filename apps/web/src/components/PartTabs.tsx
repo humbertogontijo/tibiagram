@@ -26,11 +26,13 @@ export const PART_METRIC: Partial<Record<PartKey, Metric>> = {
   mounts: 'mount',
 }
 
-/** Reads a `?tab=` / `?cat=` value: a tab's category key, else the fallback. Animus Masteries
- * (older links) open the bestiary tab, where their list is. */
+/** Each tab's name in `?tab=` / `?cat=`: its label's (the bestiary tab's key is `charm`). */
+const PART_SLUG: Partial<Record<PartKey, string>> = { charm: 'bestiary', boss: 'bosstiary' }
+export const partSlug = (k: PartKey): string => PART_SLUG[k] ?? k
+
+/** Reads a `?tab=` / `?cat=` value: the tab it names, else the fallback. */
 export function parsePart(v: string | null, fallback: PartKey): PartKey {
-  if (v === 'animus' || v === 'echo') return 'charm'
-  return v && (TABS as string[]).includes(v) ? (v as PartKey) : fallback
+  return TABS.find((k) => partSlug(k) === v) ?? fallback
 }
 
 /** How many entries in the category are held by under 1% of characters (or nobody seen). */
@@ -130,7 +132,7 @@ function PartTab({
   )
 }
 
-/** The tabs in each score area (Animus Masteries live in the bestiary tab). */
+/** The tabs in each score area. */
 export const AXIS_TABS: Record<Axis, PartKey[]> = Object.fromEntries(
   AXES.map((a) => [a, AXIS_PARTS[a].filter((k) => TABS.includes(k))]),
 ) as Record<Axis, PartKey[]>
