@@ -34,7 +34,7 @@ export type WikiRaid = {
 
 const CATEGORY_URL =
   'https://tibia.fandom.com/api.php?action=query&list=categorymembers&cmtitle=Category:Raids&cmnamespace=0&cmlimit=500&format=json'
-const HEADERS = { Accept: 'application/json', 'User-Agent': 'tibia100-catalog-builder' }
+const HEADERS = { Accept: 'application/json', 'User-Agent': 'tibiagram-catalog-builder' }
 
 /** "Edron Surroundings (not announced)", "Venore Southern Swamp.", "[[Ashta'daramai]] …" → the name. */
 export function cleanSubarea(raw: string): string | null {

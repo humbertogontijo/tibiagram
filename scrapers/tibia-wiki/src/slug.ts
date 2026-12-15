@@ -1,4 +1,4 @@
-import { creatureDisplayNameToSlug } from '@tibia100/shared/creatureSlug'
+import { creatureDisplayNameToSlug } from '@tibiagram/shared/creatureSlug'
 
 export { achievementSlugForStorage } from './achievementSlug'
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { ProxyVersion } from '@tibia100/tibia-observer'
+import type { ProxyVersion } from '@tibiagram/tibia-observer'
 import worker, { type Env } from './index'
 import { isAllowedOrigin, isAllowedRoute } from './proxy'
 
@@ -69,10 +69,10 @@ describe('version', () => {
 
   test('a workflow deploy names its commit and its run', async () => {
     const v = await read({ ...env, COMMIT: commit, DEPLOY_RUN: '123' })
-    expect(v.service).toBe('tibia100-observer-proxy')
+    expect(v.service).toBe('tibiagram-observer-proxy')
     expect(v.commit).toBe(commit)
-    expect(v.source).toBe(`https://github.com/humbertogontijo/tibia100/tree/${commit}/apps/proxy`)
-    expect(v.deploy).toBe('https://github.com/humbertogontijo/tibia100/actions/runs/123')
+    expect(v.source).toBe(`https://github.com/humbertogontijo/tibiagram/tree/${commit}/apps/proxy`)
+    expect(v.deploy).toBe('https://github.com/humbertogontijo/tibiagram/actions/runs/123')
   })
 
   test('a deploy by hand claims no commit', async () => {

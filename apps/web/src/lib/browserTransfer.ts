@@ -1,5 +1,5 @@
 /**
- * The account export: everything that is the visitor's on Tibia100 (saved characters, Tibia
+ * The account export: everything that is the visitor's on Tibiagram (saved characters, Tibia
  * Observer and every account setting, `data/accountSettings.ts`), moved to another browser with
  * end-to-end encryption through per-browser keypair pairing. (One character on its own moves as a
  * character file or share link instead, `lib/transfer.ts`.)
@@ -17,13 +17,13 @@ import { exportObserverData, importObserverData, type ObserverExportData } from 
 import { fromBase64Url, toBase64Url } from './base64url'
 
 const KEY_PREFIX = 'T100-KEY-'
-const INFO = new TextEncoder().encode('tibia100-browser-transfer-v1')
-const DB_NAME = 'tibia100:browser-keys'
+const INFO = new TextEncoder().encode('tibiagram-browser-transfer-v1')
+const DB_NAME = 'tibiagram:browser-keys'
 const STORE_NAME = 'keys'
 const KEY_ID = 'pairing'
 
 type BrowserTransferEnvelope = {
-  app: 'Tibia100'
+  app: 'Tibiagram'
   kind: 'browser-transfer'
   version: 1
   epk: string
@@ -181,7 +181,7 @@ export async function encryptPayloadForKey(
   const epkRaw = await subtle().exportKey('raw', ephemeral.publicKey)
 
   return {
-    app: 'Tibia100',
+    app: 'Tibiagram',
     kind: 'browser-transfer',
     version: 1,
     epk: toBase64Url(new Uint8Array(epkRaw)),
@@ -195,7 +195,7 @@ function isBrowserTransferEnvelope(v: unknown): v is BrowserTransferEnvelope {
   const o = v as Partial<BrowserTransferEnvelope> | null
   return (
     !!o &&
-    o.app === 'Tibia100' &&
+    o.app === 'Tibiagram' &&
     o.kind === 'browser-transfer' &&
     o.version === 1 &&
     typeof o.epk === 'string' &&
@@ -214,10 +214,10 @@ export async function decryptEnvelopeWithKey(
   try {
     parsed = JSON.parse(text.trim())
   } catch {
-    throw new BrowserTransferError('invalidFile', 'Not a valid Tibia100 encrypted browser transfer file')
+    throw new BrowserTransferError('invalidFile', 'Not a valid Tibiagram encrypted browser transfer file')
   }
   if (!isBrowserTransferEnvelope(parsed)) {
-    throw new BrowserTransferError('invalidFile', 'Not a valid Tibia100 encrypted browser transfer file')
+    throw new BrowserTransferError('invalidFile', 'Not a valid Tibiagram encrypted browser transfer file')
   }
   try {
     const epkRaw = fromBase64Url(parsed.epk)
@@ -256,7 +256,7 @@ export async function exportBrowserTransfer(
   const envelope = await encryptPayloadForKey(payload, targetKeyText)
   return {
     text: JSON.stringify(envelope, null, 1),
-    fileName: `Tibia100-account-${new Date().toISOString().slice(0, 10)}.json`,
+    fileName: `Tibiagram-account-${new Date().toISOString().slice(0, 10)}.json`,
     characterCount: characters.length,
     hasObserver: observer !== null,
   }

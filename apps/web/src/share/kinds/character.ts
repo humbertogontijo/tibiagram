@@ -18,7 +18,7 @@ export const characterCodec: ShareCodec<Character> = {
         ['d', `character:${normalizeName(c.name)}`],
         ['name', c.name],
         ...(c.world ? [['world', c.world]] : []),
-        ['alt', `Tibia100 character snapshot: ${c.name}`],
+        ['alt', `Tibiagram character snapshot: ${c.name}`],
       ],
       content: JSON.stringify(characterPayload(c)),
     }

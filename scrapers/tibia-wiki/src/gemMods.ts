@@ -59,7 +59,7 @@ export async function fetchGemMods(): Promise<GemModEntry[]> {
   const out: GemModEntry[] = []
   for (const [kind, page] of Object.entries(PAGES) as [GemModEntry['kind'], string][]) {
     const res = await fetch(`https://tibia.fandom.com/api.php?action=parse&page=${page}&prop=wikitext&format=json&redirects=1`, {
-      headers: { Accept: 'application/json', 'User-Agent': 'tibia100-catalog-builder' },
+      headers: { Accept: 'application/json', 'User-Agent': 'tibiagram-catalog-builder' },
       signal: AbortSignal.timeout(60_000),
     })
     if (!res.ok) throw new Error(`${page}: HTTP ${res.status}`)

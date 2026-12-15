@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { GUIDE_ANSWERS } from '@tibia100/shared/worldStatus'
+import { GUIDE_ANSWERS } from '@tibiagram/shared/worldStatus'
 import { en } from '../i18n/en'
 import { t } from '../i18n'
 import { GUIDE_STATES, guideState, guideStateAt, guideStateLine } from './guideStates'

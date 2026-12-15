@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react'
 import { assetUrl } from '../lib/paths'
 
-import type { AreasFile, MapArea, MapNpc, MapSubarea, MapTile, MapTraveler, SubareaBasis } from '@tibia100/shared/siteData'
+import type { AreasFile, MapArea, MapNpc, MapSubarea, MapTile, MapTraveler, SubareaBasis } from '@tibiagram/shared/siteData'
 
 export type { AreasFile, MapArea, MapNpc, MapSubarea, MapTile, MapTraveler, SubareaBasis }
 

@@ -232,7 +232,7 @@ export function AchievementImportDialog({
       }
     >
       {!result ? (
-        <div className="stack gap-16">
+        <div className="stack gap-4">
           <ol className="howto">
             <li>
               <div>
@@ -240,7 +240,7 @@ export function AchievementImportDialog({
                 <p>
                   {tr('imp.step1Text', { am: <i>Account Management</i>, edit: <i>Edit</i>, name: character.name })}
                 </p>
-                <a className="btn btn-sm mt-8" href={tibiaEditUrl(character.name)} target="_blank" rel="noreferrer">
+                <a className="btn btn-sm mt-2" href={tibiaEditUrl(character.name)} target="_blank" rel="noreferrer">
                   {t('imp.openTibia')} <IconExternal />
                 </a>
               </div>
@@ -252,7 +252,7 @@ export function AchievementImportDialog({
               </div>
             </li>
             <li>
-              <div className="stack gap-8">
+              <div className="stack gap-2">
                 <b>{t('imp.step3')}</b>
                 {pasteZone(false)}
               </div>
@@ -343,7 +343,7 @@ export function AchievementImportDialog({
       )}
 
       {error === 'plain' && (
-        <div className="banner banner-danger mt-16">
+        <div className="banner banner-danger mt-4">
           <IconAlert />
           <span>
             {tr('imp.plainText', { keys: <><kbd>{MOD}</kbd> + <kbd>U</kbd></> })}
@@ -351,7 +351,7 @@ export function AchievementImportDialog({
         </div>
       )}
       {error === 'empty' && (
-        <div className="banner banner-danger mt-16">
+        <div className="banner banner-danger mt-4">
           <IconAlert />
           <span>
             {t('imp.notEditPage')}

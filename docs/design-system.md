@@ -1,4 +1,4 @@
-# Tibia100 design system
+# Tibiagram design system
 
 How the site looks and why, so a new page or component comes out looking like the rest.
 
@@ -35,8 +35,8 @@ grid is one of these, not a new class.
 | Need | Use |
 |---|---|
 | The page's column | `<Page>`: header and sections 32px apart. `narrow` (680px) for a single form |
-| The page's title | `<PageHeader title sub meta actions>`, one per page, 28px. A character's page leads with `<CharacterHeader>` instead |
-| A part of the page | `<Section title sub actions>`: 18px title, 12px above its body. `level={3}` + `card` for a part on its own card |
+| The page's title | `<PageHeader title sub meta actions>`, one per page, 28px, with the breadcrumbs above it (from the route; `crumbs` overrides) and a copy-link button beside it. A character's page leads with `<CharacterHeader>` instead |
+| A part of the page | `<Section title sub actions>`: 18px title, 12px above its body. `card` puts it on a card with a header bar: the title and actions over a hairline, the body under it (Today's widgets, the tools' panels) |
 | What sits at a section's right | `.btn.btn-sm.btn-ghost` or a plain link ("All events"); `.btn.btn-sm` when it changes something. Never a full-size button |
 | Tiles side by side | `<Tiles>`: three to a row, always; `<Tiles feature>` two, for tiles with art and several lines. Nobody picks a tile's column count. `panel={…}` shows what the opened tile holds, under the grid |
 | Tiles under a small label | `<Group label faded>` ("Now", "Next", "Earlier") |
@@ -51,13 +51,31 @@ grid is one of these, not a new class.
   they're `--surface`; on a card they step to `--surface-2` with the 4px radius.
 - Nothing sets its own distance to its neighbours on a page: the `Page` and `Section` gaps do.
 
-### Why not Tailwind
+### Tailwind and shadcn/ui
 
-The values were never the problem (the lint already keeps them to the tokens); the 900 one-off
-classes were: every feature drew its own head, title, tile and grid. Utilities would move those
-choices into `className` strings without making them agree. The fix is fewer things to choose
-from, which is what the primitives and the class budget do. The tokens map one-to-one onto a
-Tailwind `@theme` if utilities are wanted later for one-off geometry.
+New UI is written with Tailwind v4 utilities and shadcn/ui parts (Radix underneath), the structure
+borrowed from intibia.com, in our theme:
+
+- **Theme**: [`apps/web/src/index.css`](../apps/web/src/index.css) maps shadcn's colour slots and
+  Tailwind's scales onto our tokens in `@theme inline`. Our orange is `primary`; shadcn's `accent`
+  and `muted` are quiet fills (`--surface-2`), and our `--muted` text is `muted-foreground`. Ours
+  are there by name too (`bg-surface-2`, `text-text-2`, `border-line-strong`, `text-ok`…). Spacing
+  is Tailwind's 4px scale (`gap-3` = 12px = `--space-3`); breakpoints are our four (`sm` 560,
+  `md` 720, `lg` 900, `xl` 1100). Light theme is `:root[data-theme='light']`, so the tokens switch
+  by themselves; `dark:` is keyed on it too.
+- **Layers**: Tailwind's theme, a small `base` for shadcn parts, then `legacy` (styles.css and
+  ds.css), then components and utilities. A utility always beats a legacy rule. Tailwind's
+  preflight is left out so legacy pages keep their look.
+- **Parts**: `apps/web/src/components/shadcn/` (added with `bunx shadcn add <name>`; they're ours
+  to edit: the sidebar docks at `lg`, `CommandDialog` takes `commandProps`). `cn()` is in
+  `lib/utils.ts`.
+- **The shell** (`Layout.tsx`): a 48px top bar (brand, ⌘K search, alarms, language, theme,
+  account) over shadcn's `Sidebar` (pages, Explore's categories and the tools from
+  `lib/siteNav.ts`; a drawer below `lg`). The search is `SearchPalette.tsx`.
+- **Legacy**: styles.css still holds what features draw themselves and only shrinks (the class
+  budget in `styles.test.ts`). When you touch a feature, move it to utilities and delete its
+  classes. Its old pixel-named helpers (`mt-16`, `gap-8`) are gone: those names are Tailwind's
+  now, on its scale (`mt-4`, `gap-2`).
 
 ## Colour
 

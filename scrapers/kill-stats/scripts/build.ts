@@ -1,6 +1,6 @@
 /**
  * `data/kill-stats/bosses.json`: how each world-spawning creature spawns (its spawn interval, in days or
- * months, and how often each world kills a spawn: `@tibia100/kill-stats`' spawn model), and the day each
+ * months, and how often each world kills a spawn: `@tibiagram/kill-stats`' spawn model), and the day each
  * world last killed it, from every day in github.com/tibiamaps/tibia-kill-stats (see `src/stats.ts`): about a year since it
  * started over on 2025-12-06, more as it grows (the days before are in an archive repository we don't read). Any creature the statistics count,
  * bosstiary or not (a rare bestiary creature such as Midnight Panther is a world spawn too); the site matches them to the wiki.
@@ -13,7 +13,7 @@
  */
 import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { dayFromNextWeek, fitSpawns, intervalCap, parseTibiamapsDay, publishedBefore, sameKills, segmentsOf, TIBIAMAPS_REPO as REPO, windowOf, type SpawnModel, type StepSeen } from '@tibia100/kill-stats'
+import { dayFromNextWeek, fitSpawns, intervalCap, parseTibiamapsDay, publishedBefore, sameKills, segmentsOf, TIBIAMAPS_REPO as REPO, windowOf, type SpawnModel, type StepSeen } from '@tibiagram/kill-stats'
 import { daysBetween, gapsOf, isWorldSpawn } from '../src/stats'
 
 const CACHE = process.env.KILL_STATS_REPO ?? join(import.meta.dir, '..', '.cache', 'tibia-kill-stats.git')

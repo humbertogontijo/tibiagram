@@ -6,7 +6,7 @@
  */
 import { writeFileSync } from 'node:fs'
 import { parquetWriteBuffer, type ColumnSource } from 'hyparquet-writer'
-import type { ParquetFileInfo } from '@tibia100/shared/siteData'
+import type { ParquetFileInfo } from '@tibiagram/shared/siteData'
 
 /** Uncompressed bytes per page: smaller pages read less per row but grow each offset index. */
 const PAGE_SIZE = 8192

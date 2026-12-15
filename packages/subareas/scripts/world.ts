@@ -11,13 +11,13 @@
  * The world spans map.dat's bounds. The images are cached in `.cache/tibiamaps` (`bun run
  * scripts/world.ts` (re)downloads them) and the merged world in `.cache/world-<hash>.bin`. `TIBIA_MINIMAP=none` leaves the client out.
  */
-import mapdata from '@tibia100/data/tibia-client/mapdata'
+import mapdata from '@tibiagram/data/tibia-client/mapdata'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { decode } from 'fast-png'
-import { fetchBounds, floorImageUrl, type MapBounds } from '@tibia100/tibiamaps'
+import { fetchBounds, floorImageUrl, type MapBounds } from '@tibiagram/tibiamaps'
 import { CHANGE, WALK, WALL, type World } from '../src/grow'
 
 const DATA_CACHE = join(import.meta.dir, '..', '..', '..', 'data', 'tibiamaps')

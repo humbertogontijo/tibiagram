@@ -66,7 +66,7 @@ export function ObserverPromo({ compact, className = '' }: { compact?: boolean; 
 }
 
 function dismissedKey(id: string) {
-  return `tibia100:observer-hint:${id}`
+  return `tibiagram:observer-hint:${id}`
 }
 
 function readDismissed(id: string): boolean {

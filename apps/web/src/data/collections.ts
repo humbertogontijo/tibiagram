@@ -26,7 +26,7 @@ export type Collection = {
 
 export const COLLECTION_KINDS: CollectionKind[] = ['achievement', 'bestiary', 'bosstiary', 'quest', 'outfit', 'mount', 'title']
 
-const KEY = 'tibia100.collections.v1'
+const KEY = 'tibiagram.collections.v1'
 const EMPTY: Collection[] = []
 let snapshot: Collection[] = EMPTY
 let snapshotRaw: string | null | undefined

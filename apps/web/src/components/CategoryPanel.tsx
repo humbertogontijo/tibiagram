@@ -38,7 +38,7 @@ import {
 } from '../lib/planner'
 import { blockedAchievements, outfitExclusions } from '../lib/questChoices'
 import { rowChange } from '../lib/rowChange'
-import { BOSS_CLASSES, type BossClass } from '@tibia100/shared/completion'
+import { BOSS_CLASSES, type BossClass } from '@tibiagram/shared/completion'
 import { MONSTER_ELEMENTS, monsterStatsNow, useMonsterStats, type MonsterElement } from '../data/monsters'
 import { EntryDetailsDialog } from './EntryDetails'
 import { useOpenEntry } from './OpenEntry'
@@ -639,13 +639,13 @@ export function CategoryPanel({
           </button>
         </div>
       )}
-      <p className="muted small mt-10">
+      <p className="muted small mt-2.5">
         {sort === 'value' || sort === 'points' || sort === 'quick' || (planning && sort === 'common')
           ? `${isMonsterMetric(metric) ? t('planner.bestValueHelp') : (SORT_HELP[metric] ?? '')} `
           : ''}
         {editable ? t('cat.editHint') : t('cat.viewHint')}
       </p>
-      {store && origin === '' && <div className="mt-12">{store.render(false)}</div>}
+      {store && origin === '' && <div className="mt-3">{store.render(false)}</div>}
       <EntryDetailsDialog
         catalog={catalog}
         metric={metric}

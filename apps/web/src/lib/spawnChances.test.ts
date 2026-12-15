@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import type { SpawnChancesFile, SpawnRespawn } from '@tibia100/shared/siteData'
-import { spawnOutlook, uniformTo } from '@tibia100/kill-stats'
+import type { SpawnChancesFile, SpawnRespawn } from '@tibiagram/shared/siteData'
+import { spawnOutlook, uniformTo } from '@tibiagram/kill-stats'
 import { acrossWorlds, dueToday, forecast, worldBossesOf, worldChances, type SpawnChance } from './spawnChances'
 
 // Spawns every 6 or 7 days, half each.

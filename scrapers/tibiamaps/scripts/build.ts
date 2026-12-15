@@ -6,7 +6,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { fetchBounds, floorImageUrl } from '@tibia100/tibiamaps'
+import { fetchBounds, floorImageUrl } from '@tibiagram/tibiamaps'
 
 const OUT = join(import.meta.dir, '..', '..', '..', 'data', 'tibiamaps')
 

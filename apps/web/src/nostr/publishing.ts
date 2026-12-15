@@ -11,8 +11,8 @@
  * post goes out again (replacing the last) only when it changed. The player can delete it
  * ({@link deleteDay}); automatic sharing then leaves that world alone until they post by hand.
  */
-import type { GuideReport } from '@tibia100/shared/worldStatus'
-import type { AllNotifications, EventNotification, MiniWorldChangeNotification, RaidAnnouncementNotification, SharedRef } from '@tibia100/tibia-observer'
+import type { GuideReport } from '@tibiagram/shared/worldStatus'
+import type { AllNotifications, EventNotification, MiniWorldChangeNotification, RaidAnnouncementNotification, SharedRef } from '@tibiagram/tibia-observer'
 import { serverDay, worldDayTag, worldKey } from '../share/day'
 import { KIND, seconds } from '../share/event'
 import { addressOf, myVote, setMyVote, type Vote } from '../data/votes'
@@ -151,7 +151,7 @@ export function deleteDay(world: string): Promise<'deleted' | 'queued' | 'none'>
 }
 
 /** The `d` of the list of players this key followers (NIP-51 follow set): public, so followers rank sharers for everyone. */
-export const FOLLOWS_D = 'tibia100-follows'
+export const FOLLOWS_D = 'tibiagram-follows'
 
 let following: Promise<void> | null = null
 /** Publishes the players followed here, as they are now (the newest list replaces the last). Needs a key. */
@@ -162,7 +162,7 @@ export async function publishFollows(): Promise<void> {
     const signed = await signWithPow({
       kind: KIND.followSet,
       created_at: seconds(Date.now()),
-      tags: [['d', FOLLOWS_D], ['title', 'Tibia100 follows'], ...nostrSettings().followed.map((p) => ['p', p]), ['alt', 'Players followed on Tibia100']],
+      tags: [['d', FOLLOWS_D], ['title', 'Tibiagram follows'], ...nostrSettings().followed.map((p) => ['p', p]), ['alt', 'Players followed on Tibiagram']],
       content: '',
     })
     if (signed) await publish([signed])
@@ -197,7 +197,7 @@ export async function castVote(ref: SharedRef, vote: Vote | null): Promise<void>
   void publishRelayList()
 }
 
-const RELAY_LIST_SENT = 'tibia100.nostrRelayListSent'
+const RELAY_LIST_SENT = 'tibiagram.nostrRelayListSent'
 let listing: Promise<void> | null = null
 
 /**

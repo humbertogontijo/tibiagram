@@ -79,7 +79,7 @@ export function CharacterView({
   const lang = useLang();
   // Without `?tab=`, the page reopens on the category last looked at (first: the first one counted).
   const [lastTab, setLastTab] = useStoredChoice<PartKey>(
-    "tibia100.tab",
+    "tibiagram.tab",
     TABS,
     parsePart(null, parts.find((k): k is PartKey => k !== "echo") ?? "charm"),
   );
@@ -99,7 +99,7 @@ export function CharacterView({
   }, [rawTab, part, setParams]);
   // The score card: the full card, or a strip that leaves the room to the lists.
   const [cardPref, setCardPref] = useStoredChoice<"auto" | "full" | "compact">(
-    "tibia100.card",
+    "tibiagram.card",
     ["auto", "full", "compact"],
     "auto",
   );

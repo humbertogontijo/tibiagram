@@ -18,7 +18,7 @@ import {
   type HolderList,
   type ParquetFileInfo,
   type SiteCatalog,
-} from '@tibia100/shared/siteData'
+} from '@tibiagram/shared/siteData'
 import { INLINE_MAX } from './encode.ts'
 import { cleanStaleBuildDirs } from './lock.ts'
 import { writeSiteParquet } from './parquet.ts'

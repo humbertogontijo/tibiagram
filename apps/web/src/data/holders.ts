@@ -1,12 +1,12 @@
 /**
- * "Who had it" lists (see `HolderFile` in `@tibia100/shared/siteData`).
+ * "Who had it" lists (see `HolderFile` in `@tibiagram/shared/siteData`).
  *
  * Every auction is a row of `auctions.parquet`, newest first. An entry's row in `holders.parquet`
  * either inlines its rows (rare entries) or names table rows by index (deltas or a bitset), so a
  * page of results only reads the table pages it touches.
  */
-import type { Group } from '@tibia100/shared/parquetTable'
-import { holderKey, type AuctionRow, type HolderFile, type HolderList } from '@tibia100/shared/siteData'
+import type { Group } from '@tibiagram/shared/parquetTable'
+import { holderKey, type AuctionRow, type HolderFile, type HolderList } from '@tibiagram/shared/siteData'
 import { checkedTable } from './bazaarFiles'
 import type { Catalog } from './catalog'
 import { fromBase64Url } from '../lib/base64url'

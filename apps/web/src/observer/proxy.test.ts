@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { OBSERVER_REPOSITORY, PROXY_SERVICE } from '@tibia100/tibia-observer'
+import { OBSERVER_REPOSITORY, PROXY_SERVICE } from '@tibiagram/tibia-observer'
 import { fetchProxyVersion, normalizeProxyUrl } from './proxy'
 
 describe('normalizeProxyUrl', () => {

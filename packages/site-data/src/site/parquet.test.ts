@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { ParquetTable, type RangeFetch } from '@tibia100/shared/parquetTable'
+import { ParquetTable, type RangeFetch } from '@tibiagram/shared/parquetTable'
 import { writeSiteParquet } from './parquet.ts'
 
 /** A file read through byte ranges, counting the requests. */

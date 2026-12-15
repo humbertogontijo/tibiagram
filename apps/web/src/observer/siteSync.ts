@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { getResource } from '@tibia100/tibia-observer'
+import { getResource } from '@tibiagram/tibia-observer'
 import { getCharacters, saveCharacter } from '../data/characters'
 import { observerSend } from './engine'
 import { useObserverStatus } from './ObserverPromo'

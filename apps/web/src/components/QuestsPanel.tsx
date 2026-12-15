@@ -51,8 +51,8 @@ export function QuestsPanel({
       {shown.map((l) => {
         const quests = editable ? l.quests : l.quests.filter((k) => stage(k) > 0)
         return (
-          <div key={l.key} className="mt-10">
-            <div className="muted small mb-6">
+          <div key={l.key} className="mt-2.5">
+            <div className="muted small mb-1.5">
               {l.name}
             </div>
             <div className="chips">

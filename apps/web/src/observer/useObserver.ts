@@ -4,7 +4,7 @@
  * many tabs are open. Before an account is linked it holds what other players' polls saw today.
  */
 import { useEffect, useSyncExternalStore } from 'react'
-import type { AllNotifications, ObserverState } from '@tibia100/tibia-observer'
+import type { AllNotifications, ObserverState } from '@tibiagram/tibia-observer'
 import { observerSend as pageSend, onObserverChange } from './engine'
 
 type ObserverLive = {

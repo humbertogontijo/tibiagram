@@ -7,12 +7,12 @@
  *
  * Every range is server save to server save, the way CipSoft announces them: "June 21st–25th" is
  * Bewitched from the server save of June 21 until the server save of June 25 ("keep the cauldron
- * boiling until June 25, server save"). See `@tibia100/shared/events`.
+ * boiling until June 25, server save"). See `@tibiagram/shared/events`.
  */
-import { occurrencesInYear as runsInYear, type EventWindow } from '@tibia100/shared/events'
-import quests from '@tibia100/data/tibia-wiki/quests'
+import { occurrencesInYear as runsInYear, type EventWindow } from '@tibiagram/shared/events'
+import quests from '@tibiagram/data/tibia-wiki/quests'
 
-export type { EventWindow, MonthDay, Occurrence, ServerDate } from '@tibia100/shared/events'
+export type { EventWindow, MonthDay, Occurrence, ServerDate } from '@tibiagram/shared/events'
 
 export type WikiEvent = {
   /** Wiki page slug (the quest slug for world quests). */

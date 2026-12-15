@@ -84,7 +84,7 @@ export function CharacterCollections({
                 tone={full ? 'ok' : undefined}
                 title={c.name}
                 sub={
-                  <span className="row gap-4 num">
+                  <span className="row gap-1 num">
                     {full ? <IconCheck /> : null}
                     {total ? t('coll.done', { done, total }) : t('coll.noItemsYet')}
                   </span>

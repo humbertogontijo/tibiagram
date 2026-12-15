@@ -1,0 +1,134 @@
+/* ==========================================================================
+   Tailwind v4 + shadcn/ui, themed with our tokens (styles.css).
+
+   Layer order: Tailwind's theme, a small base for shadcn parts, then `legacy` (styles.css and
+   ds.css, the hand-written rules features still use), then shadcn's components and the utilities.
+   So a utility always wins over a legacy rule, and the legacy rules keep their look where no
+   utility is written. Tailwind's preflight is left out on purpose: it would restyle every legacy
+   heading, list and image. Its few rules shadcn parts rely on are in `base` below, scoped to them.
+   ========================================================================== */
+@layer theme, base, legacy, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import 'tw-animate-css';
+@import './styles.css' layer(legacy);
+@import './ds.css' layer(legacy);
+
+/* Light theme is `:root[data-theme='light']` (set before first paint), not a `.dark` class. */
+@custom-variant dark (&:where(:root:not([data-theme='light']) *));
+
+/* shadcn's colour slots, mapped onto our semantic tokens (both themes define them). Note the two
+   names that mean something else here: shadcn's `accent` is the quiet hover fill (our --surface-2)
+   and its `muted` is a fill too; our orange is shadcn's `primary`, and our --muted is
+   `muted-foreground`. */
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-ink);
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--surface-2);
+  --color-accent-foreground: var(--text);
+  --color-destructive: var(--danger);
+  --color-border: var(--border);
+  --color-input: var(--border-strong);
+  --color-ring: var(--accent);
+
+  --color-sidebar: var(--bg);
+  --color-sidebar-foreground: var(--text-2);
+  --color-sidebar-primary: var(--accent);
+  --color-sidebar-primary-foreground: var(--accent-ink);
+  --color-sidebar-accent: var(--surface-2);
+  --color-sidebar-accent-foreground: var(--text);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-ring: var(--accent);
+
+  /* Ours, by their own names. */
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-brand: var(--accent);
+  --color-brand-strong: var(--accent-strong);
+  --color-brand-soft: var(--accent-soft);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+
+  --font-sans: var(--font);
+  --font-mono: var(--mono);
+  --font-brand: var(--font-brand);
+
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius-lg);
+
+  --text-2xs: var(--fs-2xs);
+  --text-xs: var(--fs-xs);
+  --text-sm: var(--fs-sm);
+  --text-md: var(--fs-md);
+  --text-base: var(--fs-base);
+  --text-lg: var(--fs-lg);
+  --text-xl: var(--fs-xl);
+  --text-2xl: var(--fs-2xl);
+  --text-3xl: var(--fs-3xl);
+  --text-4xl: var(--fs-4xl);
+
+  --shadow-float: var(--shadow-float);
+
+  /* Our four breakpoints (styles.css): the sidebar docks from lg. */
+  --breakpoint-sm: 560px;
+  --breakpoint-md: 720px;
+  --breakpoint-lg: 900px;
+  --breakpoint-xl: 1100px;
+}
+
+/* The bit of preflight shadcn parts need (every shadcn part carries `data-slot`). */
+@layer base {
+  [data-slot],
+  [data-slot] *,
+  [data-slot]::before,
+  [data-slot]::after {
+    border: 0 solid var(--border);
+  }
+  button[data-slot],
+  [data-slot] button {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  [data-slot] :where(ul, ol) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  [data-slot] :where(svg, img) {
+    display: block;
+    flex-shrink: 0;
+  }
+  [data-slot] :where(input) {
+    margin: 0;
+    background: transparent;
+  }
+}
+
+/* shadcn links take their row's colour, not the legacy accent `a` rule. */
+@layer components {
+  a[data-slot] {
+    color: inherit;
+  }
+}

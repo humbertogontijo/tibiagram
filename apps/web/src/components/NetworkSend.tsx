@@ -10,8 +10,8 @@
  */
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { GuideReport } from '@tibia100/shared/worldStatus'
-import type { AllNotifications, EventNotification, MiniWorldChangeNotification, RaidAnnouncementNotification } from '@tibia100/tibia-observer'
+import type { GuideReport } from '@tibiagram/shared/worldStatus'
+import type { AllNotifications, EventNotification, MiniWorldChangeNotification, RaidAnnouncementNotification } from '@tibiagram/tibia-observer'
 import { useDreamScarOffset } from '../data/dreamScar'
 import { useImported } from '../data/imported'
 import { useWorldStatus } from '../data/worldStatus'
@@ -77,14 +77,14 @@ export function SendTab({ world, onDone }: { world: string; onDone: () => void }
   const mine = useMyDayPost(world)
   return (
     <div className="network-send">
-      <section className="stack gap-8">
+      <section className="stack gap-2">
         <h3 className="network-h">
           <IconLink /> {t('sd.tabLink')}
         </h3>
         <LinkPart world={world} day={day.link} />
       </section>
       <hr className="network-divider" />
-      <section className="stack gap-8">
+      <section className="stack gap-2">
         <h3 className="network-h">
           <IconNetwork /> {t('sd.tabNostr')}
         </h3>
@@ -118,7 +118,7 @@ function DayCounts({ day }: { day: DayShare }) {
     [day.events.length, t('sr.eventN', { n: day.events.length }), 'observer'],
   ]
   return (
-    <ul className="stack gap-4 nostr-kinds">
+    <ul className="stack gap-1 nostr-kinds">
       {rows
         .filter(([n]) => n > 0)
         .map(([, label, source]) => {
@@ -150,10 +150,10 @@ function LinkPart({ world, day }: { world: string; day: DayShare }) {
   const [copied, setCopied] = useState(false)
   if (!events) return <p className="muted small m-0">{t('sd.nothingLink', { world })}</p>
   return (
-    <div className="stack gap-12">
+    <div className="stack gap-3">
       <DayCounts day={day} />
       <p className="muted small m-0">{t('sd.linkNote')}</p>
-      <div className="row gap-4">
+      <div className="row gap-1">
         <input className="input grow" readOnly value={link ?? ''} aria-label={t('sd.tabLink')} onFocus={(e) => e.target.select()} />
         <button
           type="button"
@@ -186,7 +186,7 @@ function PostPart({ world, day, all, observer, onDone }: { world: string; day: D
   }
   if (isEmpty(day)) return <p className="muted small m-0">{t('sd.nothingLink', { world })}</p>
   return (
-    <div className="stack gap-12">
+    <div className="stack gap-3">
       <DayCounts day={day} />
       {!observer && <span className="muted small">{t('nostr.observerOnly')}</span>}
       <p className="muted small m-0">{t('sd.nostrNote')}</p>

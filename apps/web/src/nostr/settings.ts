@@ -9,8 +9,8 @@
  * - `share`: share automatically: the player's day on each of their worlds (guide answers they
  *   input, and their Observer's facts) goes out as it grows. Off, only by hand (Network → Send).
  * - `relays`: where to read and publish (public relays that keep NIP-40 expiration).
- * - `signer`: the key, made here or brought as an `nsec` (`tibia100.nostrKey`, hex), a NIP-07 browser
- *   extension, or a NIP-46 remote signer (`tibia100.nostrBunker`: the bunker and this browser's
+ * - `signer`: the key, made here or brought as an `nsec` (`tibiagram.nostrKey`, hex), a NIP-07 browser
+ *   extension, or a NIP-46 remote signer (`tibiagram.nostrBunker`: the bunker and this browser's
  *   session key with it). `madeHere`: the site made the key, so the site also publishes its NIP-65
  *   relay list; a key brought from elsewhere keeps the lists it has (they're read instead).
  * - `followed`, `mutes`: public keys (hex); followed players' shares come first, muted ones' never
@@ -18,9 +18,9 @@
  */
 import { useSyncExternalStore } from 'react'
 
-export const NOSTR_SETTINGS_KEY = 'tibia100.nostr'
-export const NOSTR_KEY = 'tibia100.nostrKey'
-export const NOSTR_BUNKER = 'tibia100.nostrBunker'
+export const NOSTR_SETTINGS_KEY = 'tibiagram.nostr'
+export const NOSTR_KEY = 'tibiagram.nostrKey'
+export const NOSTR_BUNKER = 'tibiagram.nostrBunker'
 
 /** Public relays that took our kinds, answered `#d`/`#w` filters and list NIP-40 (checked 2026-12-10). */
 export const DEFAULT_RELAYS = ['wss://nos.lol', 'wss://relay.primal.net', 'wss://offchain.pub', 'wss://nostr.mom']

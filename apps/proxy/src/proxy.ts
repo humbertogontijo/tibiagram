@@ -6,13 +6,13 @@
  * players who choose to share their Observer's world facts do it themselves, on Nostr (the site's
  * `nostr/`, docs/nostr.md).
  */
-import { OBSERVER_API_VERSION, OBSERVER_ENDPOINTS } from '@tibia100/tibia-observer'
+import { OBSERVER_API_VERSION, OBSERVER_ENDPOINTS } from '@tibiagram/tibia-observer'
 import { json } from './http'
 
 const UPSTREAM = 'https://observer.tibia.com'
 const PREFIX = `/api/v${OBSERVER_API_VERSION}`
 const MAX_BODY = 64 * 1024
-const USER_AGENT = 'Tibia100-observer-proxy/1.0'
+const USER_AGENT = 'Tibiagram-observer-proxy/1.0'
 
 export type ObserverEnv = { ALLOWED_ORIGINS?: string }
 

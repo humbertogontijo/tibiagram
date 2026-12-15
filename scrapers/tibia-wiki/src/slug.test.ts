@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { creatureDisplayNameToSlug } from '@tibia100/shared/creatureSlug'
+import { creatureDisplayNameToSlug } from '@tibiagram/shared/creatureSlug'
 
 import { creatureSlugFromWiki } from './slug'
 

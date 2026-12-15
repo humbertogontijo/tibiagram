@@ -70,7 +70,7 @@ async function main(argv: string[]): Promise<number> {
       else {
         // Day files written with an older mapping are rewritten first; fingerprint them as rewritten
         // so the next run doesn't build again for that alone.
-        const { ensureDerived } = await import('@tibia100/tibia-bazaar/store')
+        const { ensureDerived } = await import('@tibiagram/tibia-bazaar/store')
         if ((await ensureDerived()).length) fps.bazaar = stageFingerprints().bazaar
         Object.assign(result, await buildSiteData({ outDir }))
       }

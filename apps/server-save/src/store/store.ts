@@ -5,7 +5,7 @@
  * read sees the latest write at once (KV could lag up to a minute between locations).
  */
 import { DurableObject } from 'cloudflare:workers'
-import { finishTick, planTick, watchDate, type ServerSaveCycle, type TickPlan, type WorldDetail, type WorldSnapshot } from '@tibia100/tibiadata'
+import { finishTick, planTick, watchDate, type ServerSaveCycle, type TickPlan, type WorldDetail, type WorldSnapshot } from '@tibiagram/tibiadata'
 
 const HISTORY_DAYS = 90
 const key = (date: string) => `cycle:${date}`

@@ -277,7 +277,7 @@ export type MiniWorldChangeNotification = {
   title: string
   body: string
   ruleIds: string[]
-  /** Not Observer's: another player's Observer saw it and shared it on Nostr (Tibia100's `nostr/`). */
+  /** Not Observer's: another player's Observer saw it and shared it on Nostr (Tibiagram's `nostr/`). */
   shared?: true
   /** Who shared it, when `shared`. */
   sharedBy?: SharedStamp
@@ -316,7 +316,7 @@ export type EventNotification = {
   eventCategory: EventCategory | (string & {})
   eventTitle: string
   eventSubtitle: string
-  /** Not Observer's: another player's Observer saw it and shared it on Nostr (Tibia100's `nostr/`). */
+  /** Not Observer's: another player's Observer saw it and shared it on Nostr (Tibiagram's `nostr/`). */
   shared?: true
   /** Who shared it, when `shared`. */
   sharedBy?: SharedStamp
@@ -348,9 +348,9 @@ export type RaidAnnouncementNotification = {
   areaName: string
   subareaName: string | null
   ruleIds: string[]
-  /** Not Observer's: the raid's first broadcast, which Tibia100's engine looks up by `raidTypeId`. */
+  /** Not Observer's: the raid's first broadcast, which Tibiagram's engine looks up by `raidTypeId`. */
   startMessage?: string
-  /** Not Observer's: another player's Observer saw it and shared it on Nostr (Tibia100's `nostr/`). */
+  /** Not Observer's: another player's Observer saw it and shared it on Nostr (Tibiagram's `nostr/`). */
   shared?: true
   /** Who shared it, when `shared`. */
   sharedBy?: SharedStamp
@@ -692,7 +692,7 @@ export type ObserverEndpointResponse<K extends keyof ObserverEndpointContracts> 
   ObserverEndpointContracts[K] extends { response: infer R } ? R : never
 
 /**
- * Who shared something with this player (Tibia100's `nostr/` and share links): their key, when
+ * Who shared something with this player (Tibiagram's `nostr/` and share links): their key, when
  * signed, and their verified character's name; `via` says whether it came from the network or a link.
  */
 export type SharedStamp = {
@@ -703,7 +703,7 @@ export type SharedStamp = {
   ref?: SharedRef
 }
 
-/** A player's post of a world's day on the network (Tibia100's `nostr/`), to vote on: its id, author, kind and `d`. */
+/** A player's post of a world's day on the network (Tibiagram's `nostr/`), to vote on: its id, author, kind and `d`. */
 export type SharedRef = { id: string; pubkey: string; kind: number; d: string }
 
 /** Players' votes on a shared day: "right" and "wrong" (NIP-25 `+` / `-`), weighted by who voted. */

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import type { EventNotification } from '@tibia100/tibia-observer'
-import type { EventEntry } from '@tibia100/shared/siteData'
+import type { EventNotification } from '@tibiagram/tibia-observer'
+import type { EventEntry } from '@tibiagram/shared/siteData'
 import { eventCalendar, eventMonth } from './eventCalendar'
 
 const ev = (key: string, name: string, from: [number, number], to: [number, number]): EventEntry => ({

@@ -7,7 +7,22 @@
  * (`styles.test.ts` keeps the count of classes from growing).
  */
 import { IconChevronDown } from './icons'
-import { useId, type ComponentPropsWithoutRef, type CSSProperties, type ElementType, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useState, type ComponentPropsWithoutRef, type CSSProperties, type ElementType, type ReactNode } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { Check, House, Link2 } from 'lucide-react'
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/shadcn/breadcrumb'
+import { Button } from '@/components/shadcn/button'
+import { cn } from '@/lib/utils'
+import { parsePart, TOOLS } from '../lib/siteNav'
+import { PART_LABEL } from '../lib/completion'
+import { useT } from '../i18n'
 
 const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ')
 
@@ -18,23 +33,120 @@ export function Page({ narrow, className, children }: { narrow?: boolean; classN
   return <div className={cx('page', narrow && 'page-narrow', className)}>{children}</div>
 }
 
-/** A page's title, the line under it and its actions. One per page. */
-export function PageHeader({ title, sub, meta, actions }: { title: ReactNode; sub?: ReactNode; /** Facts under the line ("113,192 characters sold"). */ meta?: ReactNode; actions?: ReactNode }) {
+export type Crumb = { label: ReactNode; to?: string }
+
+/**
+ * A page's title, the line under it and its actions. One per page. Above the title, the way here
+ * (Home › Explore › Bestiary), worked out from the route unless `crumbs` says otherwise; beside it,
+ * a button that copies the page's link.
+ */
+export function PageHeader({
+  title,
+  sub,
+  meta,
+  actions,
+  crumbs,
+}: {
+  title: ReactNode
+  sub?: ReactNode
+  /** Facts under the line ("113,192 characters sold"). */
+  meta?: ReactNode
+  actions?: ReactNode
+  /** The way here after Home, the last one being this page. `[]` for none. */
+  crumbs?: Crumb[]
+}) {
+  const t = useT()
+  const auto = useRouteCrumbs(title)
+  const trail = crumbs ?? auto
   return (
-    <header className="page-head">
-      <div className="page-head-text">
-        <h1>{title}</h1>
-        {sub && <p>{sub}</p>}
-        {meta && <div className="page-meta">{meta}</div>}
+    <header className="flex flex-col gap-5">
+      {trail.length > 0 && (
+        <Breadcrumb aria-label={t('layout.breadcrumb')}>
+          <BreadcrumbList className="gap-1 text-md sm:gap-1.5">
+            <BreadcrumbItem>
+              <BreadcrumbLink asChild className="flex h-7 items-center rounded-md px-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
+                <Link to="/" aria-label={t('nav.home')}>
+                  <House className="size-4" />
+                </Link>
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            {trail.map((c, i) => (
+              <Fragment key={i}>
+                <BreadcrumbSeparator className="[&>svg]:size-3" />
+                <BreadcrumbItem>
+                  {c.to && i < trail.length - 1 ? (
+                    <BreadcrumbLink asChild className="flex h-7 items-center rounded-md px-2 font-medium text-text-2 hover:bg-accent hover:text-foreground">
+                      <Link to={c.to}>{c.label}</Link>
+                    </BreadcrumbLink>
+                  ) : (
+                    <BreadcrumbPage className="flex h-7 items-center rounded-md bg-surface-3 px-2 font-medium">{c.label}</BreadcrumbPage>
+                  )}
+                </BreadcrumbItem>
+              </Fragment>
+            ))}
+          </BreadcrumbList>
+        </Breadcrumb>
+      )}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{title}</h1>
+            <CopyLinkButton />
+          </div>
+          {sub && <p className="mt-1.5 max-w-[72ch] text-base text-text-2 md:text-lg">{sub}</p>}
+          {meta && <div className="page-meta">{meta}</div>}
+        </div>
+        {actions && <div className="page-actions">{actions}</div>}
       </div>
-      {actions && <div className="page-actions">{actions}</div>}
     </header>
   )
 }
 
+/** Copies the page's address; a tick for a moment after. */
+function CopyLinkButton() {
+  const t = useT()
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const id = setTimeout(() => setCopied(false), 1500)
+    return () => clearTimeout(id)
+  }, [copied])
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="size-8 text-muted-foreground hover:text-foreground"
+      aria-label={copied ? t('layout.copied') : t('layout.copyLink')}
+      title={copied ? t('layout.copied') : t('layout.copyLink')}
+      onClick={() => void navigator.clipboard?.writeText(window.location.href).then(() => setCopied(true))}
+    >
+      {copied ? <Check className="text-ok" /> : <Link2 />}
+    </Button>
+  )
+}
+
+/** The way to the current page, from the route: a tool or an Explore category under its page. */
+function useRouteCrumbs(title: ReactNode): Crumb[] {
+  const t = useT()
+  const { pathname, search } = useLocation()
+  const [seg, sub] = pathname.split('/').filter(Boolean)
+  if (!seg) return []
+  if (seg === 'tools' && sub) {
+    const tool = TOOLS.find((x) => x.id === sub)
+    return [{ label: t('nav.tools'), to: '/tools' }, { label: tool ? t(tool.label) : title }]
+  }
+  if (seg === 'explore') {
+    const cat = new URLSearchParams(search).get('cat')
+    return [{ label: t('nav.explore'), to: '/explore' }, ...(cat ? [{ label: PART_LABEL[parsePart(cat, 'achievements')] }] : [])]
+  }
+  if (seg === 'collections' && sub) return [{ label: t('nav.collections'), to: '/collections' }, { label: title }]
+  return [{ label: title }]
+}
+
 /**
  * A titled part of a page. `actions` sit at the title's right: small ghost buttons or links
- * (`SectionLink`). `card` puts the body on a padded card.
+ * (`SectionLink`). `card` makes it a card with a header bar (title and actions over a hairline) and
+ * the body under it.
  */
 export function Section({
   id,
@@ -65,8 +177,31 @@ export function Section({
   const auto = useId()
   const titleId = `${id ?? auto}-title`
   const H = `h${level}` as 'h2' | 'h3'
+  if (card)
+    return (
+      <section
+        id={id}
+        data-slot="section-card"
+        className={cn('section card gap-0 overflow-hidden', className)}
+        aria-labelledby={titleId}
+        {...rest}
+      >
+        <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-3 py-2 md:px-4">
+          <div className="min-w-0">
+            <H id={titleId} className="flex items-center gap-2 text-md font-semibold tracking-normal text-text-2 [&>svg]:size-4 [&>svg]:text-primary">
+              {icon}
+              {title}
+              {count != null && <span className="section-count">{count}</span>}
+            </H>
+            {sub && <p className="mt-0.5 text-sm text-muted-foreground">{sub}</p>}
+          </div>
+          {actions && <div className="section-actions">{actions}</div>}
+        </div>
+        <div className="flex min-w-0 flex-col gap-3 p-3 md:p-4">{children}</div>
+      </section>
+    )
   return (
-    <section id={id} className={cx('section', card && 'card card-pad', className)} aria-labelledby={titleId} {...rest}>
+    <section id={id} className={cx('section', className)} aria-labelledby={titleId} {...rest}>
       <div className="section-head">
         <div className="section-head-text">
           <H id={titleId} className={level === 2 ? 'section-title' : 'section-title section-title-sm'}>

@@ -1,11 +1,11 @@
 /**
- * The bazaar's Parquet files (`auctions`, `names`, `holders`; see `@tibia100/shared/siteData`), read
+ * The bazaar's Parquet files (`auctions`, `names`, `holders`; see `@tibiagram/shared/siteData`), read
  * a few byte ranges at a time. One table per file and catalog version, so footers, key columns and
  * pages already fetched serve every later lookup. The reader is loaded on first use, not with the
  * app.
  */
-import type { ParquetTable, RangeFetch } from '@tibia100/shared/parquetTable'
-import { BAZAAR_FILES, bazaarFileName, type BazaarFile } from '@tibia100/shared/siteData'
+import type { ParquetTable, RangeFetch } from '@tibiagram/shared/parquetTable'
+import { BAZAAR_FILES, bazaarFileName, type BazaarFile } from '@tibiagram/shared/siteData'
 import { assetUrl } from '../lib/paths'
 import { t } from '../i18n'
 import type { Catalog } from './catalog'
@@ -31,7 +31,7 @@ function bazaarTable(catalog: Catalog, file: BazaarFile): Promise<ParquetTable> 
   let table = tables.get(id)
   if (!table) {
     const info = catalog.files[file]
-    table = import('@tibia100/shared/parquetTable').then(
+    table = import('@tibiagram/shared/parquetTable').then(
       ({ ParquetTable }) => new ParquetTable(rangeFetch(assetUrl(`data/${bazaarFileName(file)}?v=${catalog.version}`), info.bytes), info),
     )
     table.catch(() => tables.delete(id))

@@ -134,7 +134,7 @@ export function TitlesPanel({
   const ranked = !character && (list.sort.value === 'rarest' || list.sort.value === 'common')
 
   return (
-    <div className="stack gap-12">
+    <div className="stack gap-3">
       <ListBar
         list={list}
         search={{ label: t('titles.searchTitles', { n: rows.length }), placeholder: t('titles.searchTitles', { n: rows.length }) }}

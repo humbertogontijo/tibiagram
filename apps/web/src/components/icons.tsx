@@ -261,7 +261,7 @@ export const IconCompare = () => (
  * full diamond means done.
  */
 export const BrandMark = () => (
-  <svg className="brand-mark" viewBox="0 0 48 48" aria-hidden>
+  <svg className="size-7 shrink-0" viewBox="0 0 48 48" aria-hidden>
     <path d="M24 3L45 24L24 45L3 24Z" fill="none" stroke="currentColor" strokeOpacity=".5" strokeWidth="2.4" strokeLinejoin="round" />
     <path d="M24 3V45M3 24H45" stroke="currentColor" strokeOpacity=".2" strokeWidth="1.4" />
     <path d="M24 5.1L36.6 24L24 40.8L9.3 24Z" fill="var(--accent)" stroke="var(--accent)" strokeWidth="2.4" strokeLinejoin="round" />

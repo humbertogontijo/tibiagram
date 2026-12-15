@@ -12,9 +12,9 @@
  *
  * Usage: `bun run scripts/wiki.ts`
  */
-import mapdata from '@tibia100/data/tibia-client/mapdata'
-import bestiary from '@tibia100/data/tibia-wiki/bestiary'
-import bosstiary from '@tibia100/data/tibia-wiki/bosstiary'
+import mapdata from '@tibiagram/data/tibia-client/mapdata'
+import bestiary from '@tibiagram/data/tibia-wiki/bestiary'
+import bosstiary from '@tibiagram/data/tibia-wiki/bosstiary'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { canonical, linkTargets, mapperCoords, pages } from '../src/fetch/wikiPages'

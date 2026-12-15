@@ -12,17 +12,18 @@ answer format, so moving to another source meant finding them all.
 ## Decision
 
 - An outside source read by more than one of **the site, the Worker, a scraper** lives in
-  `packages/<source>` (`@tibia100/<source>`): where it is, how its answers read, and fetch helpers
+  `packages/<source>` (`@tibiagram/<source>`): where it is, how its answers read, and fetch helpers
   that take the caller's `get` (each brings its own headers and timeouts). Browser-safe: no Node APIs,
   so the same code runs in the site, the Worker and Bun.
 - When a source can be swapped, the package puts it behind an interface (`KillStatsSource`).
 - `scrapers/<source>` stays the job that reads a source into `data/`. It imports the source package;
-  when that package has the name, the scraper is `@tibia100/<source>-scraper`.
+  when that package has the name, the scraper is `@tibiagram/<source>-scraper`.
 - A source only one place reads stays there (TibiaWiki, tibia.com's bazaar, Crystal Server: scrapers only).
 - The site may depend on source packages, as well as `shared`; still never on a scraper (0002).
 
 Today: `tibia-observer` (site, Worker), `tibiadata` (site, Worker), `kill-stats` (site, `scrapers/kill-stats`),
-`tibiamaps`, TibiaMaps' map images (site, `scrapers/tibiamaps`, `packages/subareas`).
+`tibiamaps`, TibiaMaps' map images (site, `scrapers/tibiamaps`, `packages/subareas`), `tibiamarket`,
+TibiaMarket's Market prices and items (site, `scrapers/tibiamarket`).
 
 ## Consequences
 

@@ -9,8 +9,8 @@
  * the sleigh); a quest when it is named like the event. Quest "dangers" would add more, but they also list what you meet on the way
  * there (Rotworms and Snakes for Bewitched).
  */
-import type { EventWindow } from '@tibia100/shared/events'
-import type { EventEntry } from '@tibia100/shared/siteData'
+import type { EventWindow } from '@tibiagram/shared/events'
+import type { EventEntry } from '@tibiagram/shared/siteData'
 
 type WikiEventRow = { slug: string; name: string; time: string; windows: EventWindow[]; rewardDays: number | null }
 type Linked = {

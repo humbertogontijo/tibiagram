@@ -8,7 +8,7 @@
  *   them unless the message names just one.
  */
 import { useMemo } from 'react'
-import type { AllNotifications } from '@tibia100/tibia-observer'
+import type { AllNotifications } from '@tibiagram/tibia-observer'
 import { useObserverLive } from '../observer/useObserver'
 import { lastServerSaveMs, serverParts } from '../lib/monsterChecks'
 import { findPlace, gridOf, subareaAt, useAreas, type AreasFile, type MapTraveler } from './areas'

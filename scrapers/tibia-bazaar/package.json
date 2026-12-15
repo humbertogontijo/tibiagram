@@ -1,5 +1,5 @@
 {
-  "name": "@tibia100/tibia-bazaar",
+  "name": "@tibiagram/tibia-bazaar",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -19,8 +19,8 @@
   },
   "dependencies": {
     "@duckdb/node-api": "1.4.3-r.1",
-    "@tibia100/data": "workspace:*",
-    "@tibia100/shared": "workspace:*",
+    "@tibiagram/data": "workspace:*",
+    "@tibiagram/shared": "workspace:*",
     "cheerio": "^1.1.2",
     "domhandler": "^5.0.3"
   },

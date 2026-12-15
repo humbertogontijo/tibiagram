@@ -2,9 +2,9 @@
  * What each entry's holder count is a share *of*: entries released after the sample began count only
  * the characters captured since (see `releases.ts`), and what the recent updates added.
  */
-import titlesWiki from '@tibia100/data/tibia-wiki/titles'
-import updatesWiki from '@tibia100/data/tibia-wiki/updates'
-import { METRICS, type EntryBase as Base, type Metric, type SiteCatalog, type UpdateDigest } from '@tibia100/shared/siteData'
+import titlesWiki from '@tibiagram/data/tibia-wiki/titles'
+import updatesWiki from '@tibiagram/data/tibia-wiki/updates'
+import { METRICS, type EntryBase as Base, type Metric, type SiteCatalog, type UpdateDigest } from '@tibiagram/shared/siteData'
 import { countSince, versionDates } from '../releases.ts'
 import { trackedLists, type Tracked } from './catalog.ts'
 import type { PerDay, Tally } from './tally.ts'

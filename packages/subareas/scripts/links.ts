@@ -1,9 +1,9 @@
 /**
- * Crystal Server's ways around the map (`@tibia100/data/crystal-server/links`) as growth links: each kind
+ * Crystal Server's ways around the map (`@tibiagram/data/crystal-server/links`) as growth links: each kind
  * on request, its ends snapped to walkable tiles; and its door tiles made walkable.
  */
-import linksFile from '@tibia100/data/crystal-server/links'
-import type { Kind, LinksFile } from '@tibia100/crystal-server'
+import linksFile from '@tibiagram/data/crystal-server/links'
+import type { Kind, LinksFile } from '@tibiagram/crystal-server'
 import { WALK, WALL, indexOf, snap, type World } from '../src/grow'
 
 const file = linksFile as unknown as LinksFile

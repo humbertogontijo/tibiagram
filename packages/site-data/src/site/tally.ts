@@ -4,10 +4,10 @@
  * behind the distributions and the score sample, holder bitsets, and each auction's snapshot.
  * Mutates the catalog entries' counts in place.
  */
-import mountsWiki from '@tibia100/data/tibia-wiki/mounts'
-import outfitsWiki from '@tibia100/data/tibia-wiki/outfits'
-import { COMPLETION_PARTS, monsterEchoPoints, outfitComplete, type CompletionParts } from '@tibia100/shared/completion'
-import type { ScoreRow } from '@tibia100/shared/scoreTable'
+import mountsWiki from '@tibiagram/data/tibia-wiki/mounts'
+import outfitsWiki from '@tibiagram/data/tibia-wiki/outfits'
+import { COMPLETION_PARTS, monsterEchoPoints, outfitComplete, type CompletionParts } from '@tibiagram/shared/completion'
+import type { ScoreRow } from '@tibiagram/shared/scoreTable'
 import {
   HOLDER_LISTS,
   METRICS,
@@ -19,8 +19,8 @@ import {
   type HolderList,
   type Metric,
   type SiteCatalog,
-} from '@tibia100/shared/siteData'
-import type { DerivedAuction } from '@tibia100/tibia-bazaar/store'
+} from '@tibiagram/shared/siteData'
+import type { DerivedAuction } from '@tibiagram/tibia-bazaar/store'
 import { ECHO_WARDEN_RELEASE } from '../releases.ts'
 import type { CatalogIndex, QuestProof, Tracked } from './catalog.ts'
 import { encodeBits, stepString } from './encode.ts'

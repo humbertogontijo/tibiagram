@@ -11,7 +11,7 @@ drifted: the reader made fields optional "for older data files" that the writer 
 
 ## Decision
 
-- `packages/shared/src/siteData.ts` (`@tibia100/shared/siteData`) is the only definition of the
+- `packages/shared/src/siteData.ts` (`@tibiagram/shared/siteData`) is the only definition of the
   bundle: every file's shape, the Parquet layouts, `METRICS` / `STEP_MAX`, `holderKey`. The
   builder and the site both import it.
 - Data and code ship together (Pages builds the site with its data; `catalog.json` is revalidated on

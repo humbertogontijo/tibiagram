@@ -9,10 +9,10 @@
  *   tibia-bazaar/manifests/latest.json      the newest manifest
  *
  * Where (DATA_BACKUP_STORE):
- *  - `kv` (default): the Workers KV namespace `tibia100-backups` (KV_NAMESPACE_ID below). Values up
+ *  - `kv` (default): the Workers KV namespace `tibiagram-backups` (KV_NAMESPACE_ID below). Values up
  *    to 25 MiB (a day's auctions are a few MB); uploads go in bulk, ~40 MB per request.
- *  - `r2`: the R2 bucket DATA_BACKUP_BUCKET (default `tibia100-backups`), once R2 is enabled on the
- *    account (`wrangler r2 bucket create tibia100-backups`). One call per file.
+ *  - `r2`: the R2 bucket DATA_BACKUP_BUCKET (default `tibiagram-backups`), once R2 is enabled on the
+ *    account (`wrangler r2 bucket create tibiagram-backups`). One call per file.
  *
  * Only `auctions/` and `state.json` are kept: `derived/`, `stats/` and `manifest.json` are rebuilt
  * from them (`bun run bazaar:derive`, `bun run bazaar:rebuild-stats`).
@@ -31,9 +31,9 @@ const ROOT = join(import.meta.dir, '..')
 const DATA = join(ROOT, 'data', 'tibia-bazaar')
 const CACHE = join(ROOT, '.cache')
 const STORE = process.env.DATA_BACKUP_STORE === 'r2' ? 'r2' : 'kv'
-/** The `tibia100-backups` KV namespace (not bound to the Worker: only this script uses it). */
+/** The `tibiagram-backups` KV namespace (not bound to the Worker: only this script uses it). */
 const KV_NAMESPACE_ID = process.env.DATA_BACKUP_KV_NAMESPACE || '5656f84a0f1d4920baf43b364e705a62'
-const BUCKET = process.env.DATA_BACKUP_BUCKET || 'tibia100-backups'
+const BUCKET = process.env.DATA_BACKUP_BUCKET || 'tibiagram-backups'
 const PREFIX = 'tibia-bazaar'
 /** Blobs this machine already uploaded (per store), so a backup only sends what changed. */
 const UPLOADED = join(CACHE, `data-backup-uploaded-${STORE}.json`)

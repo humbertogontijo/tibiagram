@@ -4,9 +4,9 @@
  * merged away show up the same day. Offline, the saved list stands.
  */
 import { useEffect, useState } from 'react'
-import { fetchWorldNames } from '@tibia100/tibiadata'
+import { fetchWorldNames } from '@tibiagram/tibiadata'
 
-const KEY = 'tibia100.worlds.v1'
+const KEY = 'tibiagram.worlds.v1'
 /** Read the list again after this long. */
 const REFRESH_MS = 24 * 3600_000
 

@@ -282,7 +282,7 @@ function SideCards({
         {sides.map((s) => (
           <label key={s.side} className={`reset-col${s.on ? ' on' : ''}`}>
             <input type={multi ? 'checkbox' : 'radio'} name={name} checked={s.on} onChange={s.onToggle} />
-            <span className="stack gap-4">{s.body}</span>
+            <span className="stack gap-1">{s.body}</span>
           </label>
         ))}
       </div>

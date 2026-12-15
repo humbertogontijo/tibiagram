@@ -13,7 +13,7 @@ import {
   monsterCharmPoints,
   type BestiaryDifficulty,
   type BossClass,
-} from '@tibia100/shared/completion'
+} from '@tibiagram/shared/completion'
 import { STEP_MAX, holderPct, titlePct, type Catalog } from '../data/catalog'
 import type { Character } from '../data/characters'
 import { fmt, t as msg } from '../i18n'

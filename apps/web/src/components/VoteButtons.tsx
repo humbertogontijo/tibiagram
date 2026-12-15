@@ -5,7 +5,7 @@
  * it again takes it back.
  */
 import { useRef } from 'react'
-import type { SharedRef, Votes } from '@tibia100/tibia-observer'
+import type { SharedRef, Votes } from '@tibiagram/tibia-observer'
 import { addressOf, useChangedSinceVote, useMyVote, type Vote } from '../data/votes'
 import { voteOn } from '../nostr/hooks'
 import { nostrSettings } from '../nostr/settings'

@@ -9,7 +9,7 @@
 import { Page, PageHeader } from '../components/ds'
 import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import type { SharedStamp } from '@tibia100/tibia-observer'
+import type { SharedStamp } from '@tibiagram/tibia-observer'
 import { SharerList, type SharerOffer } from '../components/SharerList'
 import { setDreamScarOffset } from '../data/dreamScar'
 import { importShared } from '../nostr/hooks'
@@ -38,7 +38,7 @@ export function SharedDayView({ shared, from }: { shared: DayShare; from: Shared
     <Page className="today-import">
       <PageHeader title={t('ti.title')} sub={t('ti.sub', { world: shared.world })} />
 
-      <div className="stack gap-16">
+      <div className="stack gap-4">
         <section className="card card-pad">
           <SharerList
             world={shared.world}

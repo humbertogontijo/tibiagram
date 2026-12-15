@@ -8,7 +8,7 @@
  * - Hell Demonosaur (mount): "Use a Demon in a Red Box.", free account.
  * - Polished Predator (title): bounty talisman upgrades.
  */
-import type { SiteCatalog } from '@tibia100/shared/siteData'
+import type { SiteCatalog } from '@tibiagram/shared/siteData'
 
 type Lists = Pick<SiteCatalog, 'outfit' | 'mount' | 'title' | 'storeOutfit' | 'storeMount'>
 

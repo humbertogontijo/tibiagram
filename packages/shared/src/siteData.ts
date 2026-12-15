@@ -10,6 +10,7 @@
  *   monsters.json            monster combat numbers and loot (`MonstersFile`)
  *   spawns.json               where monsters spawn (`SpawnsFile`)
  *   areas.json                the Cyclopedia map's areas, subareas and NPCs (`AreasFile`)
+ *   market.json               the items the Market tool prices, with their TibiaMarket ids (`MarketFile`)
  *
  * Data and code ship together (the site is built with its data), so the reader takes the shapes
  * below as they are: no fallbacks for files written by older builders.
@@ -449,7 +450,7 @@ export type BossPin = [number, number, number]
 
 /**
  * How a boss that spawns in the world spawns, apart from whether anyone kills it: its spawn interval
- * and the share of spawns killed, fitted to the kills on every world (`@tibia100/kill-stats`' spawn
+ * and the share of spawns killed, fitted to the kills on every world (`@tibiagram/kill-stats`' spawn
  * model, built by `scrapers/kill-stats`).
  */
 export type SpawnRespawn = {
@@ -492,6 +493,27 @@ export type SpawnChancesFile = {
   /** The world bosses (catalog keys): the world spawns that take a team (see the site data's `world.ts`). */
   worldBosses: string[]
 }
+
+// ---- market.json ---------------------------------------------------------------------------------
+
+/** Why the Market tool prices an item: a valuable (Tibia Coins, tokens, forge materials) or an imbuement material. */
+export type MarketGroup = 'valuable' | 'imbuement'
+
+export type MarketFileItem = {
+  /** TibiaMarket's id, the game's object type. */
+  id: number
+  /** TibiaWiki's name. */
+  name: string
+  group: MarketGroup
+  /** The most an NPC pays and the least an NPC charges, in gold (null: no NPC does). */
+  npcBuy: number | null
+  npcSell: number | null
+  /** For a material: the imbuements that take it (TibiaWiki's `type`, "Vampirism"), sorted. */
+  imbuements?: string[]
+}
+
+/** `market.json`: the items the Market tool prices. Their prices are read by the browser, per world. */
+export type MarketFile = { source: string; items: MarketFileItem[] }
 
 // ---- areas.json ----------------------------------------------------------------------------------
 

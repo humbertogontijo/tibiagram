@@ -1,5 +1,5 @@
 {
-  "name": "@tibia100/site-data",
+  "name": "@tibiagram/site-data",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,11 +13,11 @@
     "test": "bun test src"
   },
   "dependencies": {
-    "@tibia100/data": "workspace:*",
-    "@tibia100/shared": "workspace:*",
-    "@tibia100/subareas": "workspace:*",
-    "@tibia100/tibia-bazaar": "workspace:*",
-    "@tibia100/tibia-wiki": "workspace:*",
+    "@tibiagram/data": "workspace:*",
+    "@tibiagram/shared": "workspace:*",
+    "@tibiagram/subareas": "workspace:*",
+    "@tibiagram/tibia-bazaar": "workspace:*",
+    "@tibiagram/tibia-wiki": "workspace:*",
     "hyparquet-writer": "0.18.0"
   },
   "devDependencies": {

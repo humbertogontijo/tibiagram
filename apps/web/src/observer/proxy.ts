@@ -1,10 +1,10 @@
 /**
  * Which Observer proxy the site calls, and what that proxy says it runs. Observer accepts no calls
- * from websites, so every one goes through a proxy (apps/proxy): Tibia100's, or a copy of it the
+ * from websites, so every one goes through a proxy (apps/proxy): Tibiagram's, or a copy of it the
  * player deployed and entered here. A proxy sees the session token, so an address is only taken
  * from what the player types, never from a link.
  */
-import { parseProxyVersion, type ProxyVersion } from '@tibia100/tibia-observer'
+import { parseProxyVersion, type ProxyVersion } from '@tibiagram/tibia-observer'
 
 /** A typed proxy address as its origin, or null: https only (http for this machine, for `wrangler dev`). */
 export function normalizeProxyUrl(input: string): string | null {

@@ -6,7 +6,7 @@
  * corner marks (`MonsterBadge`). Every change is an `EntryEdit` (see `applyEdit`).
  */
 import { useState } from 'react'
-import { monsterEchoPoints } from '@tibia100/shared/completion'
+import { monsterEchoPoints } from '@tibiagram/shared/completion'
 import { isMonsterKind, type AnyEntry, type BestiaryEntry, type EntryKind, type OutfitEntry, type TitleEntry } from '../data/catalog'
 import type { Sex } from '../data/characters'
 import type { EntryProgress } from '../lib/entryRow'

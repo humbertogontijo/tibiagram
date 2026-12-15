@@ -1,21 +1,21 @@
 /**
- * The map's files: `monsters.json`, `spawns.json`, `areas.json` and `spawn-chances.json`. They come
- * from Crystal Server, the client's map data, the grown subareas, the kill statistics and the wiki's
- * monsters, never from auctions, so the build writes them as their own stage (see `lock.ts`):
+ * The map's files: `monsters.json`, `spawns.json`, `areas.json` and `spawn-chances.json`, and the
+ * Market tool's items (`market.json`, see `market.ts`). They come from Crystal Server, the client's
+ * map data, the grown subareas, the kill statistics, the wiki and TibiaMarket, never from auctions, so the build writes them as their own stage (see `lock.ts`):
  * changing one of them doesn't redo the auction pass.
  */
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import bestiaryWiki from '@tibia100/data/tibia-wiki/bestiary'
-import bosstiaryWiki from '@tibia100/data/tibia-wiki/bosstiary'
-import crystalSpawns from '@tibia100/data/crystal-server/spawns'
-import crystalBosses from '@tibia100/data/crystal-server/bosses'
-import wikiBosses from '@tibia100/data/tibia-wiki/boss-positions'
-import mapdata from '@tibia100/data/tibia-client/mapdata'
-import npcLooks from '@tibia100/data/crystal-server/npcs'
-import killStats from '@tibia100/data/kill-stats/bosses'
-import grownSubareas from '@tibia100/data/subareas'
-import type { SubareasFile } from '@tibia100/subareas'
+import bestiaryWiki from '@tibiagram/data/tibia-wiki/bestiary'
+import bosstiaryWiki from '@tibiagram/data/tibia-wiki/bosstiary'
+import crystalSpawns from '@tibiagram/data/crystal-server/spawns'
+import crystalBosses from '@tibiagram/data/crystal-server/bosses'
+import wikiBosses from '@tibiagram/data/tibia-wiki/boss-positions'
+import mapdata from '@tibiagram/data/tibia-client/mapdata'
+import npcLooks from '@tibiagram/data/crystal-server/npcs'
+import killStats from '@tibiagram/data/kill-stats/bosses'
+import grownSubareas from '@tibiagram/data/subareas'
+import type { SubareasFile } from '@tibiagram/subareas'
 import type {
   AreasFile,
   MonsterStats,
@@ -24,10 +24,11 @@ import type {
   SpawnChancesFile,
   SpawnSquare,
   SpawnsFile,
-} from '@tibia100/shared/siteData'
-import { creatureKey } from '@tibia100/tibia-bazaar/canon'
+} from '@tibiagram/shared/siteData'
+import { creatureKey } from '@tibiagram/tibia-bazaar/canon'
 import { wikiPlaces } from './wikiText.ts'
 import { bossPins, type CrystalPoint, type WikiPoint } from './bossPins.ts'
+import { marketFile } from './market.ts'
 
 /** `monsters.json`: each bestiary and bosstiary monster's stats, by catalog key. */
 function monsterStatsFile(): MonstersFile {
@@ -232,7 +233,7 @@ function areasFile(): AreasFile {
 }
 
 /** The map's files, each written beside its final name first and renamed over it. */
-export const WORLD_FILES = ['monsters.json', 'spawns.json', 'areas.json', 'spawn-chances.json'] as const
+export const WORLD_FILES = ['monsters.json', 'spawns.json', 'areas.json', 'spawn-chances.json', 'market.json'] as const
 
 /** Write the map's files to `outDir`. */
 export function writeWorld(outDir: string): void {
@@ -242,6 +243,7 @@ export function writeWorld(outDir: string): void {
     'spawns.json': spawnsFile(),
     'areas.json': areasFile(),
     'spawn-chances.json': spawnChancesFile(),
+    'market.json': marketFile(),
   }
   const tag = `.${process.pid}-${Date.now()}.tmp`
   for (const [name, body] of Object.entries(files)) writeFileSync(join(outDir, name + tag), JSON.stringify(body))

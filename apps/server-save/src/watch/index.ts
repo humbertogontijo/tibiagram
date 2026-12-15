@@ -2,7 +2,7 @@
  * One server-save shard Worker: a cron and nothing else (no routes, no workers.dev URL).
  * `SHARD` says which share of the worlds it watches; see wrangler.watch.jsonc.
  */
-import { SERVER_SAVE_STORE } from '@tibia100/tibiadata'
+import { SERVER_SAVE_STORE } from '@tibiagram/tibiadata'
 import { tick, type Store } from './tick'
 
 export type ShardEnv = { SHARD: string; SERVER_SAVE_STORE: DurableObjectNamespace }

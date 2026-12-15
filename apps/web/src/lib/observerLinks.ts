@@ -10,9 +10,9 @@
  * (`catalog.mwc`, from TibiaWiki) says, and nothing when it isn't one we know. Guessing from names
  * offered unrelated things (the Nightmare outfit for "Nightmare River", desert monsters for "Nomads").
  */
-import type { WorldActivity } from '@tibia100/tibia-observer'
+import type { WorldActivity } from '@tibiagram/tibia-observer'
 import { METRICS, type AnyEntry, type Catalog, type Metric } from '../data/catalog'
-import type { MiniWorldChangeEntry, RaidEntry } from '@tibia100/shared/siteData'
+import type { MiniWorldChangeEntry, RaidEntry } from '@tibiagram/shared/siteData'
 import { hasComplete, type Character } from '../data/characters'
 import { eventRuns } from './eventCalendar'
 

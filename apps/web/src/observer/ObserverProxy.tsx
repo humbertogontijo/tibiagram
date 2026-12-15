@@ -4,7 +4,7 @@
  * run), and how to use a copy of their own instead.
  */
 import { useEffect, useState } from 'react'
-import { OBSERVER_REPOSITORY, type BridgeSend, type ObserverState, type ProxyVersion } from '@tibia100/tibia-observer'
+import { OBSERVER_REPOSITORY, type BridgeSend, type ObserverState, type ProxyVersion } from '@tibiagram/tibia-observer'
 import { IconExternal } from '../components/icons'
 import { t, tr } from '../i18n'
 import { ErrorBanner, message } from './observerUi'
@@ -82,7 +82,7 @@ export function ProxyNote({ send, proxy, onChange }: { send: BridgeSend; proxy: 
   }
 
   return (
-    <div className="stack gap-8">
+    <div className="stack gap-2">
       <p className="field-hint">{t('obs.privacySite')}</p>
       <p className="field-hint">
         <Running url={proxy.url} check={check} />
@@ -90,7 +90,7 @@ export function ProxyNote({ send, proxy, onChange }: { send: BridgeSend; proxy: 
       <details className="obs-own-proxy">
         <summary className="field-hint">{t('obs.proxyOwn')}</summary>
         <form
-          className="stack gap-8"
+          className="stack gap-2"
           onSubmit={(e) => {
             e.preventDefault()
             const url = normalizeProxyUrl(address)
@@ -104,7 +104,7 @@ export function ProxyNote({ send, proxy, onChange }: { send: BridgeSend; proxy: 
               {t('obs.proxyHowTo')} <IconExternal />
             </a>
           </p>
-          <div className="row gap-8 wrap">
+          <div className="row gap-2 wrap">
             <input
               className="input grow"
               type="url"

@@ -15,10 +15,10 @@
  * Also sets the free-account flag TibiaWiki lacks (`kept/freeAccount.ts`), and builds the charm
  * list and the quests inside quest lines from the hand-kept lists in `kept/`.
  */
-import crystal from '@tibia100/data/crystal-server/crystal'
-import staticdata from '@tibia100/data/tibia-client/staticdata'
-import type { CharmEntry, QuestLineEntry, SubquestEntry } from '@tibia100/shared/siteData'
-import { questKey } from '@tibia100/tibia-bazaar/canon'
+import crystal from '@tibiagram/data/crystal-server/crystal'
+import staticdata from '@tibiagram/data/tibia-client/staticdata'
+import type { CharmEntry, QuestLineEntry, SubquestEntry } from '@tibiagram/shared/siteData'
+import { questKey } from '@tibiagram/tibia-bazaar/canon'
 import { CHARMS } from './kept/charms.ts'
 import { FREE_ACCOUNT } from './kept/freeAccount.ts'
 import { SUBQUESTS } from './kept/subquests.ts'

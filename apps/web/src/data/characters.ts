@@ -218,7 +218,7 @@ function getCharacter(id: string): Character | undefined {
 // character page, Today, Explore, Tools and the map all show it. It lives in localStorage, so it
 // follows to every tab (a `storage` event switches the open ones too).
 
-const ACTIVE_KEY = 'tibia100.activeChar'
+const ACTIVE_KEY = 'tibiagram.activeChar'
 const activeListeners = new Set<() => void>()
 
 function readActiveId(): string {
@@ -272,7 +272,7 @@ export function useActiveCharacter(): Character | null {
 // The player's own character that speaks for them (Nostr shows and verifies it): the one picked on
 // the account page, else the first one added. Shared characters (someone else's) never are.
 
-const MAIN_KEY = 'tibia100.mainChar'
+const MAIN_KEY = 'tibiagram.mainChar'
 const mainListeners = new Set<() => void>()
 let memoryMain = ''
 

@@ -4,10 +4,10 @@
  * page doesn't show (a null count) leaves that auction out of its average and of every ranking
  * that counts it.
  */
-import { COMPLETION_PARTS, type PartKey } from '@tibia100/shared/completion'
-import { maxParts, type MaxCatalog } from '@tibia100/shared/scoreMax'
-import { percentileThresholds, scoreTableKeys, type ScoreRow } from '@tibia100/shared/scoreTable'
-import type { SiteCatalog } from '@tibia100/shared/siteData'
+import { COMPLETION_PARTS, type PartKey } from '@tibiagram/shared/completion'
+import { maxParts, type MaxCatalog } from '@tibiagram/shared/scoreMax'
+import { percentileThresholds, scoreTableKeys, type ScoreRow } from '@tibiagram/shared/scoreTable'
+import type { SiteCatalog } from '@tibiagram/shared/siteData'
 
 /** Per category, each row's capped share of `max` (NaN where the row has no count). */
 function shares(rows: readonly ScoreRow[], max: Record<PartKey, number>): Float64Array[] {

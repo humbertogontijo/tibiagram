@@ -9,7 +9,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { reportFor, trainingEstimate, worldActivity, type CharacterData, type OfflineTrainingData, type WorldActivity } from '@tibia100/tibia-observer'
+import { reportFor, trainingEstimate, worldActivity, type CharacterData, type OfflineTrainingData, type WorldActivity } from '@tibiagram/tibia-observer'
 import { CharacterHeader } from '../components/CharacterHeader'
 import { EmptyState, Grid, Page, Section, Stat } from '../components/ds'
 import { EntryDetailsProvider } from '../components/OpenEntry'
@@ -178,30 +178,30 @@ function Brief({ catalog, character }: { catalog: Catalog; character: Character 
 
       {onObserver && <StatusStrip c={onObserver} training={training} trainingShared={trainingShared} />}
 
-      <Section title={t('boosted.today')}>
+      <Section card title={t('boosted.today')}>
         <BoostedToday catalog={catalog} character={character} />
       </Section>
 
-      <Section title={t('map.tradersTitle')}>
+      <Section card title={t('map.tradersTitle')}>
         <Traders world={world} />
       </Section>
 
-      <Section title={t('rot.title')}>
+      <Section card title={t('rot.title')}>
         <Rotations catalog={catalog} character={character} />
       </Section>
 
       {world && (
-        <Section title={t('due.title', { world })} actions={<SpawnsDueLink />}>
+        <Section card title={t('due.title', { world })} actions={<SpawnsDueLink />}>
           <SpawnsDue catalog={catalog} character={character} />
         </Section>
       )}
 
-      <Section title={t('events.title')} actions={<EventCalendarLink catalog={catalog} character={character} />}>
+      <Section card title={t('events.title')} actions={<EventCalendarLink catalog={catalog} character={character} />}>
         <EventsToday catalog={catalog} character={character} />
       </Section>
 
       {catalog.wc?.length > 0 && (
-        <Section
+        <Section card
           title={t('wc.title')}
           actions={<WorldChangesLink catalog={catalog} character={character} />}
         >
@@ -210,7 +210,7 @@ function Brief({ catalog, character }: { catalog: Catalog; character: Character 
       )}
 
       {world && (
-        <Section
+        <Section card
           title={t('world.mwc')}
           actions={<MiniWorldChangesLink catalog={catalog} character={character} />}
         >
@@ -222,7 +222,7 @@ function Brief({ catalog, character }: { catalog: Catalog; character: Character 
         <p className="muted">{t('brief.noWorld')}</p>
       ) : (
         (linked || sharedRaids) && (
-          <Section title={t('brief.raidsOn', { world })}>
+          <Section card title={t('brief.raidsOn', { world })}>
             <WorldNow catalog={catalog} character={character} kinds={['raid']} empty={<NoRaid world={world} />} />
           </Section>
         )

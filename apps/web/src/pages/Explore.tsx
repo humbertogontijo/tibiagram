@@ -25,7 +25,7 @@ export function ExplorePage() {
   const { catalog } = useCatalogState();
   const character = useActiveCharacter() ?? undefined;
   const [params, setParams] = useSearchParams();
-  const [lastTab, setLastTab] = useStoredChoice<PartKey>("tibia100.explore.tab", PARTS, "achievements");
+  const [lastTab, setLastTab] = useStoredChoice<PartKey>("tibiagram.explore.tab", PARTS, "achievements");
   const rawCat = params.get("cat");
   const part = parsePart(rawCat, lastTab);
   const metric = PART_METRIC[part];
@@ -78,7 +78,7 @@ export function ExplorePage() {
           }
         />
 
-        <div className="stack gap-16">
+        <div className="stack gap-4">
         <PartTabs
           catalog={catalog}
           tabs={PARTS}

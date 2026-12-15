@@ -166,7 +166,7 @@ function History({ now, onOpen }: { now: number; onOpen: (e: NotificationEntry) 
     <section className="alarm-pop-section" aria-label={t('notif.recent')}>
       <div className="alarm-pop-head">
         <h4 className="alarm-pop-sub">{t('notif.recent')}</h4>
-        <span className="row gap-4">
+        <span className="row gap-1">
           {n.unread > 0 && (
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => n.markRead()}>
               {t('notif.markAllRead')}

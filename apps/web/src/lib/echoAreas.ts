@@ -13,7 +13,7 @@
 import type { BestiaryEntry, Catalog } from '../data/catalog'
 import type { Character } from '../data/characters'
 import type { AreasFile, MapSubarea, SubareaBasis } from '../data/areas'
-import { monsterEchoPoints } from '@tibia100/shared/completion'
+import { monsterEchoPoints } from '@tibiagram/shared/completion'
 import { bestiaryDone } from './progress'
 
 export type EchoMonster = {

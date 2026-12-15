@@ -13,7 +13,7 @@
 import { EmptyState } from '../components/ds'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import type { SharedStamp } from '@tibia100/tibia-observer'
+import type { SharedStamp } from '@tibiagram/tibia-observer'
 import { AuthorName } from '../components/NostrAuthor'
 import { useNostrSettings } from '../nostr/settings'
 import { serverDay } from '../share/day'

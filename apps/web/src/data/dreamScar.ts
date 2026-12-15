@@ -5,7 +5,7 @@
  */
 import { useSyncExternalStore } from 'react'
 
-const KEY = 'tibia100.dreamScar'
+const KEY = 'tibiagram.dreamScar'
 const listeners = new Set<() => void>()
 
 function read(): Record<string, number> {

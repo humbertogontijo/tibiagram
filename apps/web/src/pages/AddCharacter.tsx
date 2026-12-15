@@ -200,11 +200,11 @@ export function AddCharacterPage() {
     <Page narrow>
       <PageHeader title={t('add.title')} sub={t('add.sub')} />
 
-      <form className="card card-pad stack gap-12" onSubmit={search} role="search">
+      <form className="card card-pad stack gap-3" onSubmit={search} role="search">
         <label className="field-label" htmlFor="lookup-name">
           {t('home.charName')}
         </label>
-        <div className="row gap-8">
+        <div className="row gap-2">
           <input
             id="lookup-name"
             className="input"
@@ -266,7 +266,7 @@ export function AddCharacterPage() {
       </form>
 
       {lookupDone && (
-        <form className="stack gap-16 mt-20" onSubmit={create}>
+        <form className="stack gap-4 mt-5" onSubmit={create}>
           {bazaar.state === 'found' && catalog && (
             <SnapshotCard catalog={catalog} match={bazaar.value} checked={useSnapshot} onChange={setUseSnapshot} />
           )}
@@ -274,10 +274,10 @@ export function AddCharacterPage() {
             <VariantPicker catalog={catalog} groups={variants} picked={picked} onChange={setPicked} />
           )}
 
-          <div className="card card-pad stack gap-16">
+          <div className="card card-pad stack gap-4">
             <div>
               <h2 className="section-title">{t('add.details')}</h2>
-              <p className="muted small mt-4">
+              <p className="muted small mt-1">
                 {tibia.state === 'found' || bazaar.state === 'found'
                   ? t('add.filled')
                   : t('add.notFilled')}
@@ -356,7 +356,7 @@ export function AddCharacterPage() {
             </div>
           )}
 
-          <div className="row gap-8 justify-end">
+          <div className="row gap-2 justify-end">
             <Link to="/" className="btn btn-ghost">
               {t('common.cancel')}
             </Link>
@@ -415,10 +415,10 @@ function SnapshotCard({
     <div className="found">
       <div>
         <span className="eyebrow">{t('src.snapshot')}</span>
-        <h2 className="section-title mt-4">
+        <h2 className="section-title mt-1">
           {t('add.soldOn', { name: match.name, date: formatDate(match.auctionDate) })}
         </h2>
-        <p className="muted small mt-4">
+        <p className="muted small mt-1">
           {t('add.snapText', { level: match.level ?? '', vocation: match.vocation, world: match.world })}{' '}
           {match.auctionId > 0 ? <Link to={auctionPath(match.auctionId)}>{t('add.viewSnap')}</Link> : null}
         </p>

@@ -1,11 +1,11 @@
 /**
- * Rules Tibia100 keeps on the user's Observer account without asking: one mini world change rule
- * and one raid rule per world the user's own Tibia100 characters play on, the event notifications,
+ * Rules Tibiagram keeps on the user's Observer account without asking: one mini world change rule
+ * and one raid rule per world the user's own Tibiagram characters play on, the event notifications,
  * and an offline training rule for each of those characters that is on the linked account (for
  * the training estimate; see `training.ts`).
  *
  * The user may still edit those rules (in the Observer app or the advanced editor) as long as the
- * edit doesn't take away what Tibia100 relies on: every reconcile re-enables the rule, re-adds every
+ * edit doesn't take away what Tibiagram relies on: every reconcile re-enables the rule, re-adds every
  * mini world change and sets the raid rule to the world's explored regions and lifts "Off" to "In app". Names and app-vs-push are theirs.
  */
 import { EVENT_FIELDS, RAID_FIELDS, ruleNameProblem, TRAINING_FIELDS, type RuleLimits, type TrainingField } from './rules'
@@ -20,7 +20,7 @@ import type {
   UserSettings,
 } from './types'
 
-/** A character saved on the Tibia100 site (the site sends these to the engine). */
+/** A character saved on the Tibiagram site (the site sends these to the engine). */
 export type SiteCharacter = { name: string; world: string }
 
 export type WatchSource = 'site' | 'account'
@@ -46,7 +46,7 @@ export type WatchStatus = {
   error: string | null
 }
 
-export const MANAGED_RULE_PREFIX = 'Tibia100'
+export const MANAGED_RULE_PREFIX = 'Tibiagram'
 const EMPTY_GUID = '00000000-0000-0000-0000-000000000000'
 
 const ON: NotificationSettings = 'appNotifications'
@@ -58,7 +58,7 @@ const strongest = (a: NotificationSettings | undefined, b: NotificationSettings 
 const union = (a: number[] | undefined, b: number[]) => [...new Set([...(a ?? []), ...b])].sort((x, y) => x - y)
 
 /**
- * Worlds to watch, most important first: the worlds of the user's own Tibia100 characters, in the
+ * Worlds to watch, most important first: the worlds of the user's own Tibiagram characters, in the
  * order given (the site sends the most recently updated first). Characters only on the linked
  * account don't add worlds; they only lend Observer's spelling and mark the world as on the account.
  */
@@ -90,7 +90,7 @@ export type ReconcileInput = {
   settings: UserSettings
   /** Worlds to watch, most important first. */
   worlds: string[]
-  /** Rule ids Tibia100 created earlier; only these are removed when their world stops being watched. */
+  /** Rule ids Tibiagram created earlier; only these are removed when their world stops being watched. */
   created: string[]
   /** Every mini world change id (`/MiniWorldChanges/GetMiniWorldChanges`). */
   mwcIds: number[]
@@ -317,7 +317,7 @@ function reconcileTraining(
   return { rules: list, watching, skipped, made }
 }
 
-/** Whether a rule for `world` is one Tibia100 keeps (its watched fields are locked in the editor). */
+/** Whether a rule for `world` is one Tibiagram keeps (its watched fields are locked in the editor). */
 export function isManagedWorld(watch: WatchStatus | null | undefined, kind: 'mwc' | 'raid', world: string | undefined): boolean {
   return !!watch?.[kind].some((w) => key(w) === key(world))
 }

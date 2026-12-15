@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import type { WorldActivity } from '@tibia100/tibia-observer'
+import type { WorldActivity } from '@tibiagram/tibia-observer'
 import { markSeen, qualifyingRaids, raidKey, type RaidRow } from './raidAlarm'
 
 const raid = (raidId: string, missing: number): RaidRow => ({

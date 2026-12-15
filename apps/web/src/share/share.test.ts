@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools/pure'
-import { GUIDE_ANSWERS } from '@tibia100/shared/worldStatus'
+import { GUIDE_ANSWERS } from '@tibiagram/shared/worldStatus'
 import { newCharacter } from '../data/characters'
 import { mergeDay, ownFacts } from '../nostr/publishing'
 import { pickFacts, pickGuide, type TrustContext } from '../nostr/trust'
@@ -12,7 +12,7 @@ import { dayCodec, type DayShare } from './kinds/day'
 import { decodeBundle, encodeBundle, fragmentOf, linkFor, readLink } from './link'
 
 // Links are absolute: the page's origin.
-;(globalThis as { location?: unknown }).location ??= { origin: 'https://tibia100.test' }
+;(globalThis as { location?: unknown }).location ??= { origin: 'https://tibiagram.test' }
 
 // 2026-12-10, winter: server save at 09:00 UTC. Readings at 14:00, "now" at 15:00.
 const NOW = Date.UTC(2026, 11, 10, 15, 0)

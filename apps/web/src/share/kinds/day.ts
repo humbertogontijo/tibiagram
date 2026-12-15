@@ -17,8 +17,8 @@
  * Reading checks everything again: a guide answer counts only with a sentence the game says for
  * that change, read on that day; facts are cleaned field by field and must be on that world.
  */
-import type { EventNotification, MiniWorldChangeNotification, RaidAnnouncementNotification } from '@tibia100/tibia-observer'
-import { GUIDE_ANSWERS, type GuideReport } from '@tibia100/shared/worldStatus'
+import type { EventNotification, MiniWorldChangeNotification, RaidAnnouncementNotification } from '@tibiagram/tibia-observer'
+import { GUIDE_ANSWERS, type GuideReport } from '@tibiagram/shared/worldStatus'
 import { serverDay, worldDayTag } from '../day'
 import { KIND, seconds, tagValue, type ShareCodec } from '../event'
 import { cleanEvent, cleanMwc, cleanRaid, eventKey, idOf } from './observer'

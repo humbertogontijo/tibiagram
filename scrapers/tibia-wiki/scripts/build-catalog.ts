@@ -4,6 +4,7 @@ import { moduleBody, writeGeneratedV1Modules } from '../src/generate/writeGenera
 import { fetchTitles } from '../src/titles'
 import { fetchGemMods } from '../src/gemMods'
 import { fetchRaids } from '../src/raids'
+import { fetchImbuements } from '../src/imbuements'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -30,6 +31,12 @@ async function main(): Promise<void> {
     await writeFile(join(import.meta.dir, '..', '..', '..', 'data', 'tibia-wiki', 'v1', 'raids.ts'), moduleBody(raids))
   } catch (err) {
     console.warn(`[tibia-wiki] raids unavailable, keeping the previous list: ${String(err)}`)
+  }
+  try {
+    const imbuements = await fetchImbuements()
+    await writeFile(join(import.meta.dir, '..', '..', '..', 'data', 'tibia-wiki', 'v1', 'imbuements.ts'), moduleBody(imbuements))
+  } catch (err) {
+    console.warn(`[tibia-wiki] imbuements unavailable, keeping the previous list: ${String(err)}`)
   }
 
   console.log('[tibia-wiki] catalog ready', {

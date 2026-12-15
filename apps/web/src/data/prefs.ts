@@ -3,9 +3,9 @@
  * data) just falls back to the defaults.
  */
 import { useCallback, useReducer, useSyncExternalStore } from 'react'
-import { SCORE_PARTS, type ScorePart } from '@tibia100/shared/completion'
+import { SCORE_PARTS, type ScorePart } from '@tibiagram/shared/completion'
 
-const PARTS_KEY = 'tibia100.score'
+const PARTS_KEY = 'tibiagram.score'
 const listeners = new Set<() => void>()
 
 function pick(list: unknown): ScorePart[] | null {
@@ -64,7 +64,7 @@ export function useScoreParts(): [ScorePart[], (k: ScorePart) => void, () => voi
   return [parts, toggle, () => setParts(SCORE_PARTS)]
 }
 
-const RESETS_KEY = 'tibia100.resets'
+const RESETS_KEY = 'tibiagram.resets'
 const resetListeners = new Set<() => void>()
 
 function readResets(): boolean {

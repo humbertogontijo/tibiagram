@@ -1,5 +1,5 @@
 /**
- * What Tibia100 shares, in one shape: a Nostr event (NIP-01). A share link carries one or more of
+ * What Tibiagram shares, in one shape: a Nostr event (NIP-01). A share link carries one or more of
  * them in its fragment (`link.ts`), and Nostr relays carry the same events (`../nostr`). So
  * everything that goes through Nostr can also go as a link, and a link signed by a player's key
  * says who sent it just like an event from a relay does.
@@ -42,7 +42,7 @@ export const KIND = {
   day: 36107,
   /** NIP-39: identities on other platforms (our `tibia:<name>` character claims, `nostr/verify.ts`). */
   identities: 10011,
-  /** NIP-51 follow set: the players a key follows (`d` `tibia100-follows`, public: it ranks players). */
+  /** NIP-51 follow set: the players a key follows (`d` `tibiagram-follows`, public: it ranks players). */
   followSet: 30000,
   /** NIP-09 deletion: a player takes back their day's post (`a` its address, `k` its kind). */
   deletion: 5,

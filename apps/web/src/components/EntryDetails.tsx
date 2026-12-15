@@ -46,7 +46,7 @@ import { CategoryIcon } from './CategoryIcon'
 import { assetUrl } from '../lib/paths'
 import { MONSTER_ELEMENTS, useMonsterStats, type MonsterElement } from '../data/monsters'
 import { killThresholds } from '../data/characterFile'
-import { asBossClass, BOSS_STEP_POINTS, monsterCharmPoints, monsterEchoPoints } from '@tibia100/shared/completion'
+import { asBossClass, BOSS_STEP_POINTS, monsterCharmPoints, monsterEchoPoints } from '@tibiagram/shared/completion'
 import { Dialog, Segmented, StepBar, TierBadge } from './ui'
 import { MapLink, MonsterMapLink } from './map/MapDialog'
 import { spawnMapFor } from '../lib/monsterChecks'
@@ -474,7 +474,7 @@ function RarityLine({
         <span className={`details-pct tier-${tier}`}>{pct == null ? t('ui.noneSeen') : formatPct(pct)}</span>
         <TierBadge tier={tier} />
       </div>
-      <p className="muted small mt-4">
+      <p className="muted small mt-1">
         {holders == null ? t(noneKey) : `${t(holdersKey, { n: holders })}${odds ? ` · ${odds}` : ''}`}
       </p>
     </div>

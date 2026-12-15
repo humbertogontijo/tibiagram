@@ -1,7 +1,7 @@
 /**
  * The chance a world-spawning boss spawns today on a world, from how it spawns (`spawn-chances.json`:
  * its spawn interval, in days or months, and how often each world kills a spawn) and what the kill
- * statistics showed on the world since its last kill (`@tibia100/kill-stats`' spawn model).
+ * statistics showed on the world since its last kill (`@tibiagram/kill-stats`' spawn model).
  *
  * No kill since the usual interval means a spawn nobody killed, more likely on a world that often
  * leaves it: the chance moves on to the next interval rather than sitting "overdue". Where the count
@@ -10,10 +10,10 @@
  *
  * Days: the kill statistics file of day D counts the kills of the day before, so a boss in file D
  * was killed on D − 1. The site bakes in the last kills as of its build; the browser reads the days
- * since (`@tibia100/kill-stats`), used when it has every day since the build.
+ * since (`@tibiagram/kill-stats`), used when it has every day since the build.
  */
-import type { SpawnChancesFile, SpawnRespawn } from '@tibia100/shared/siteData'
-import { equilibrium, spawnOutlook, uniformTo, type RecentKills } from '@tibia100/kill-stats'
+import type { SpawnChancesFile, SpawnRespawn } from '@tibiagram/shared/siteData'
+import { equilibrium, spawnOutlook, uniformTo, type RecentKills } from '@tibiagram/kill-stats'
 
 const DAY = 86_400_000
 const dayNo = (d: string) => Math.round(Date.parse(`${d}T00:00:00Z`) / DAY)

@@ -29,7 +29,7 @@ export type ObserverState = {
   settings: UserSettings | null
   limits: DynamicClientSettings | null
   lastPoll: { at: string; error: string | null } | null
-  /** Worlds Tibia100 watches and the rules it keeps for them. */
+  /** Worlds Tibiagram watches and the rules it keeps for them. */
   watch: WatchStatus
   /** Show the full rule editor and accounts. */
   advanced: boolean
@@ -71,7 +71,7 @@ export type BridgeRequest =
   /** Re-run the managed-rule sync now. */
   | { type: 'syncWatch' }
   | { type: 'setAdvanced'; advanced: boolean }
-  /** Send Observer calls through this proxy (an origin); null goes back to Tibia100's. */
+  /** Send Observer calls through this proxy (an origin); null goes back to Tibiagram's. */
   | { type: 'setProxy'; url: string | null }
   /** What the background's last poll got from Observer (no Observer call unless it has nothing yet). */
   | { type: 'live' }

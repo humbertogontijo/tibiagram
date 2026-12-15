@@ -50,7 +50,7 @@ export function ServerBootSettings() {
 
   return (
     <>
-      <div className="row gap-8 wrap items-end">
+      <div className="row gap-2 wrap items-end">
         <label className="field field-grow" title={worldLocked ? t('tools.worldLocked') : undefined}>
           <span className="field-label">{t('char.world')}</span>
           <select className="select" value={world} disabled={worldLocked} onChange={(e) => update({ world: e.target.value, bootMode: 'auto' })}>
@@ -91,7 +91,7 @@ export function ServerBootSettings() {
         </label>
       </div>
       {!auto && (
-        <div className="row gap-8 wrap">
+        <div className="row gap-2 wrap">
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => update({ bootMode: 'auto' })}>
             {t('tools.useDetected')}
           </button>

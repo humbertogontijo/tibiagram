@@ -1,15 +1,15 @@
 /**
  * Boss respawns and each world's last kills as of the build (`spawn-chances.json`, from the kill
  * statistics; see the data pipeline's `site/write.ts`), and the days since, read by this browser from
- * the kill statistics and kept in localStorage (`@tibia100/kill-stats`). Loaded by the spawn chances tool
+ * the kill statistics and kept in localStorage (`@tibiagram/kill-stats`). Loaded by the spawn chances tool
  * and by the details of a monster that spawns in the world.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { assetUrl } from '../lib/paths'
 import { worldChances, type SpawnChance } from '../lib/spawnChances'
 import { lastServerSaveMs, serverParts } from '../lib/monsterChecks'
-import { catchUp, RECHECK_MS, tibiamapsSource, type RecentKills, type SavedKills } from '@tibia100/kill-stats'
-import type { SpawnChancesFile } from '@tibia100/shared/siteData'
+import { catchUp, RECHECK_MS, tibiamapsSource, type RecentKills, type SavedKills } from '@tibiagram/kill-stats'
+import type { SpawnChancesFile } from '@tibiagram/shared/siteData'
 
 /** Where the tool keeps its world and sort, and the Tools tab it was last on. */
 export const PREFS_KEY = 'ttf.spawnChances.v1'
@@ -59,7 +59,7 @@ export function useSpawnChances(): { file: SpawnChancesFile | null; failed: bool
   return state
 }
 
-const KILLS_KEY = 'tibia100.spawnKills.v1'
+const KILLS_KEY = 'tibiagram.spawnKills.v1'
 const source = tibiamapsSource()
 
 function readSaved(): Record<string, SavedKills> {

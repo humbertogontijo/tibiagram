@@ -123,8 +123,8 @@ export function useListView<T, S extends string>(all: readonly T[], config: List
   const defs = config.filters ?? {}
   const sortKeys = Object.keys(sorts) as S[]
 
-  const [sort, setSortRaw] = useStoredChoice<S>(`tibia100.sort.${scope}`, sortKeys, defaultSort)
-  const [flip, setFlip] = useStoredChoice<'0' | '1'>(`tibia100.sort.${scope}.flip`, ['0', '1'], '0')
+  const [sort, setSortRaw] = useStoredChoice<S>(`tibiagram.sort.${scope}`, sortKeys, defaultSort)
+  const [flip, setFlip] = useStoredChoice<'0' | '1'>(`tibiagram.sort.${scope}.flip`, ['0', '1'], '0')
   const [query, setQueryRaw] = useState('')
   const initial = initialValues(defs as Record<string, ListFilter<never>>)
   const [picked, setValues] = useState<FilterValues>(initial)

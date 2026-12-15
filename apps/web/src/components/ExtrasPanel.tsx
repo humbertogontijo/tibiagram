@@ -88,8 +88,8 @@ export function ExtrasPanel({
         const list = shown.filter((i) => i.group === g)
         if (!list.length) return null
         return (
-          <div key={g ?? 'all'} className="mt-10">
-            {g && <div className="muted small mb-6">{t(g === 'Major' ? 'extras.major' : 'extras.minor')}</div>}
+          <div key={g ?? 'all'} className="mt-2.5">
+            {g && <div className="muted small mb-1.5">{t(g === 'Major' ? 'extras.major' : 'extras.minor')}</div>}
             <div className="chips">
               {list.map((i) =>
                 editable ? (

@@ -100,7 +100,7 @@ const CYCLOPEDIA_URL = 'https://tibia.fandom.com/api.php?action=parse&page=Cyclo
 export async function fetchTitles(): Promise<TitleCatalogEntry[]> {
   console.log(`[tibia-wiki] fetch ${CYCLOPEDIA_URL}`)
   const res = await fetch(CYCLOPEDIA_URL, {
-    headers: { Accept: 'application/json', 'User-Agent': 'tibia100-catalog-builder' },
+    headers: { Accept: 'application/json', 'User-Agent': 'tibiagram-catalog-builder' },
     signal: AbortSignal.timeout(60_000),
   })
   if (!res.ok) throw new Error(`[tibia-wiki] Cyclopedia fetch failed: HTTP ${res.status}`)

@@ -3,8 +3,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import { langReady } from './i18n'
 import { startObserver } from './observer/engine'
-import './styles.css'
-import './ds.css'
+import './index.css'
 
 startObserver()
 

@@ -1,4 +1,4 @@
-import { ensureDerived, readDerivedAuctions, type DerivedAuction } from '@tibia100/tibia-bazaar/store'
+import { ensureDerived, readDerivedAuctions, type DerivedAuction } from '@tibiagram/tibia-bazaar/store'
 
 /**
  * Every stored auction once (the first stored copy of an id), oldest listing day first. Brings each

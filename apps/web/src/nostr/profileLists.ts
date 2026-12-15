@@ -3,12 +3,12 @@
  * whom it mutes publicly (NIP-51, kind 10000). They count here as followed and muted (`shared.ts`
  * `context`), without copying them into the site's own lists: what's followed or muted here wins,
  * and nothing is published. Read at most once a day (`shared.ts` `refreshProfileLists`); kept in this
- * browser only (`tibia100.nostrProfileLists`). No nostr-tools here, so Account reads it without the
+ * browser only (`tibiagram.nostrProfileLists`). No nostr-tools here, so Account reads it without the
  * Nostr bundle.
  */
 import { useSyncExternalStore } from 'react'
 
-const KEY = 'tibia100.nostrProfileLists'
+const KEY = 'tibiagram.nostrProfileLists'
 
 export type ProfileLists = { pubkey: string; at: number; follows: string[]; mutes: string[] }
 

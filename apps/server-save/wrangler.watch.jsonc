@@ -5,7 +5,7 @@
   // ~90 world pages a minute need two. They fold what they read into one cycle held by the
   // ServerSaveStore Durable Object in the `server-save` Worker (wrangler.store.jsonc), which serves
   // it. Deploy that one first: it defines the Durable Object.
-  // Shard count lives in @tibia100/tibiadata (SERVER_SAVE_SHARDS): add an env here to match.
+  // Shard count lives in @tibiagram/tibiadata (SERVER_SAVE_SHARDS): add an env here to match.
   //
   // `env` sections don't inherit bindings or triggers, so each repeats them.
   "name": "server-save-watch",

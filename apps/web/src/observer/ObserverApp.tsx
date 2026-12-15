@@ -1,5 +1,5 @@
 /**
- * Tibia Observer: link a Tibia account and let Tibia100 watch the worlds your characters play on
+ * Tibia Observer: link a Tibia account and let Tibiagram watch the worlds your characters play on
  * (mini world changes, raids, events). The full rule editor and accounts sit behind
  * "Advanced". Rendered by the site's account page. All
  * Observer traffic goes through `send`, the site's in-page engine (./engine), which keeps the
@@ -16,7 +16,7 @@ import {
   type DesktopCategory,
   type ObserverState,
   type WatchStatus,
-} from '@tibia100/tibia-observer'
+} from '@tibiagram/tibia-observer'
 import { IconAlert, IconCheck, IconExternal, IconPlus, IconRefresh } from '../components/icons'
 import { Avatar } from '../components/CharacterBits'
 import { useCatalogState } from '../data/CatalogProvider'
@@ -82,7 +82,7 @@ export function ObserverApp({ send, listen }: Props) {
 
   const shell = (children: ReactNode) => (
     <Listen.Provider value={listen}>
-    <div className="obs obs-site stack gap-16">
+    <div className="obs obs-site stack gap-4">
       {children}
     </div>
     </Listen.Provider>
@@ -138,7 +138,7 @@ function LinkCard({
     })
   }
   return (
-    <section className="card card-pad stack gap-16">
+    <section className="card card-pad stack gap-4">
       <div>
         <h2 className="section-title">{expired ? t('obs.linkAgain') : t('obs.link')}</h2>
         <p className="muted small">
@@ -152,21 +152,21 @@ function LinkCard({
           <div>
             <b>{t('obs.step1')}</b>
             <p>{t('obs.step1Text')}</p>
-            <a className="btn btn-sm mt-8" href={OBSERVER_WEBSITE_CONNECT_URL} target="_blank" rel="noreferrer">
+            <a className="btn btn-sm mt-2" href={OBSERVER_WEBSITE_CONNECT_URL} target="_blank" rel="noreferrer">
               {t('obs.openTibia')} <IconExternal />
             </a>
           </div>
         </li>
         <li>
           <form
-            className="stack gap-8"
+            className="stack gap-2"
             onSubmit={(e) => {
               e.preventDefault()
               submit()
             }}
           >
             <b>{t('obs.step2')}</b>
-            <div className="row gap-8">
+            <div className="row gap-2">
               <input
                 className="input obs-token"
                 value={token}
@@ -210,9 +210,9 @@ function Home({ send, state, onChange }: { send: BridgeSend; state: ObserverStat
     )
   }
   return (
-    <div className="stack gap-16">
+    <div className="stack gap-4">
       <WatchCard watch={state.watch} busy={busy} onSync={() => run(send({ type: 'syncWatch' }))} />
-      <section className="card card-pad stack gap-12">
+      <section className="card card-pad stack gap-3">
         <label className="toggle">
           <input type="checkbox" checked={state.advanced} disabled={busy} onChange={(e) => run(send({ type: 'setAdvanced', advanced: e.target.checked }))} />
           <span>{t('obs.advanced')}</span>
@@ -244,7 +244,7 @@ function WatchCard({ watch, busy, onSync }: { watch: WatchStatus; busy: boolean;
     <section className="card obs-watch">
       <header className="obs-watch-head">
         <div className="grow">
-          <div className="row gap-8">
+          <div className="row gap-2">
             <span className="live-dot" aria-hidden />
             <h2 className="section-title">{t('obs.tabHome')}</h2>
           </div>
@@ -337,9 +337,9 @@ function Overview({ send }: { send: BridgeSend }) {
   const chars = useLoad(() => getResource(send, 'characters'), [send])
   const boosted = useLoad(() => getResource(send, 'boosted'), [send])
   return (
-    <div className="stack gap-16">
+    <div className="stack gap-4">
       {boosted.data && (boosted.data.boostedCreature || boosted.data.boostedBoss) && (
-        <section className="card card-pad row gap-24 wrap">
+        <section className="card card-pad row gap-6 wrap">
           {boosted.data.boostedCreature && (
             <div>
               <div className="field-label">{t('obs.boostedMonster')}</div>
@@ -354,8 +354,8 @@ function Overview({ send }: { send: BridgeSend }) {
           )}
         </section>
       )}
-      <section className="card card-pad stack gap-12">
-        <div className="row gap-8">
+      <section className="card card-pad stack gap-3">
+        <div className="row gap-2">
           <h2 className="section-title grow">{t('account.characters')}</h2>
           <button type="button" className="btn btn-sm btn-ghost" onClick={chars.reload} disabled={chars.loading}>
             {t('obs.reload')}
@@ -388,7 +388,7 @@ function CharacterRow({ c }: { c: CharacterData }) {
   return (
     <li className="obs-row">
       <div className="grow min-0">
-        <div className="row gap-8">
+        <div className="row gap-2">
           {c.isOnline && <span className="live-dot" aria-label={t('obs.online')} />}
           <b>{c.name}</b>
         </div>
@@ -445,8 +445,8 @@ function Notifications({
   }
   const items = useMemo(() => desktopItems(all.data?.all).filter((i) => !only || only.includes(i.category)), [all.data, only])
   return (
-    <section className="card card-pad stack gap-12">
-      <div className="row gap-8">
+    <section className="card card-pad stack gap-3">
+      <div className="row gap-2">
         <div className="grow">
           <h2 className="section-title">{title ?? t('obs.activeTitle')}</h2>
           <p className="muted small">
@@ -465,7 +465,7 @@ function Notifications({
         const list = items.filter((i) => i.category === cat)
         if (!list.length) return null
         return (
-          <div key={cat} className="stack gap-8">
+          <div key={cat} className="stack gap-2">
             <div className="field-label">
               {CATEGORY_LABEL[cat]} <span className="muted">{list.length}</span>
             </div>
@@ -513,8 +513,8 @@ function Accounts({ send, state, onChange }: { send: BridgeSend; state: Observer
     )
   }
   return (
-    <section className="card card-pad stack gap-16">
-      <div className="row gap-8">
+    <section className="card card-pad stack gap-4">
+      <div className="row gap-2">
         <h2 className="section-title grow">{t('obs.linkedAccounts')}</h2>
         <button type="button" className="btn btn-sm btn-ghost" disabled={busy} onClick={() => run(send({ type: 'refresh' }))}>
           {t('obs.refresh')}
@@ -538,14 +538,14 @@ function Accounts({ send, state, onChange }: { send: BridgeSend; state: Observer
         {t('obs.linkedAt', { linked: fmt(state.linkedAt), renewed: fmt(state.refreshedAt) })}
       </p>
       <form
-        className="stack gap-8"
+        className="stack gap-2"
         onSubmit={(e) => {
           e.preventDefault()
           run(send({ type: 'addAccount', appToken: token }), () => setToken(''))
         }}
       >
         <span className="field-label">{t('obs.linkAnother')}</span>
-        <div className="row gap-8">
+        <div className="row gap-2">
           <input
             className="input obs-token"
             value={token}
@@ -564,7 +564,7 @@ function Accounts({ send, state, onChange }: { send: BridgeSend; state: Observer
         </div>
       </form>
       <div className="divider" />
-      <div className="row gap-8 wrap">
+      <div className="row gap-2 wrap">
         <span className="grow muted small">{t('obs.unlinkHint')}</span>
         <button
           type="button"

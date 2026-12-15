@@ -332,7 +332,7 @@ function badgeAt(img: Pixels, x0: number, y0: number, side: 'left' | 'right', le
       const x = Math.round(side === 'left' ? x0 + dx : x0 - dx)
       const y = Math.round(y0 + dy)
       if (x < 0 || y < 0 || x >= img.width || y >= img.height) continue
-      const [r, g, b] = rgb(img, x, y)
+      const [r, , b] = rgb(img, x, y)
       if (b > 100 && b > r + 40) disc++
     }
   return disc >= reach * 1.5

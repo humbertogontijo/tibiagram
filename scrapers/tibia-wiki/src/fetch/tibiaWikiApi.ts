@@ -72,7 +72,7 @@ async function fetchQuestLogTitles(): Promise<string[]> {
   let cont = ''
   do {
     const res = await fetch(`${QUEST_LOG_CATEGORY_URL}${cont}`, {
-      headers: { Accept: 'application/json', 'User-Agent': 'tibia100-catalog-builder' },
+      headers: { Accept: 'application/json', 'User-Agent': 'tibiagram-catalog-builder' },
       signal: AbortSignal.timeout(60_000),
     })
     if (!res.ok) throw new Error(`quest log category: HTTP ${res.status}`)

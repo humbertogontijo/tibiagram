@@ -1,5 +1,5 @@
 {
-  "name": "@tibia100/tibia-wiki",
+  "name": "@tibiagram/tibia-wiki",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -8,11 +8,12 @@
     "./types": "./src/types.ts",
     "./split-creatures": "./src/splitCreatures.ts",
     "./events": "./src/events.ts",
-    "./raids": "./src/raids.ts"
+    "./raids": "./src/raids.ts",
+    "./imbuements": "./src/imbuements.ts"
   },
   "dependencies": {
-    "@tibia100/data": "workspace:*",
-    "@tibia100/shared": "workspace:*"
+    "@tibiagram/data": "workspace:*",
+    "@tibiagram/shared": "workspace:*"
   },
   "scripts": {
     "build-catalog": "bun run scripts/build-catalog.ts",
@@ -22,6 +23,7 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test src",
     "raids": "bun run scripts/raids.ts",
+    "imbuements": "bun run scripts/imbuements.ts",
     "boss-positions": "bun run scripts/boss-positions.ts"
   },
   "devDependencies": {

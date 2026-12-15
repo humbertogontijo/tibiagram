@@ -12,8 +12,8 @@
  * nobody looked at yet says "New" until opened.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { RaidEntry } from '@tibia100/shared/siteData'
-import { RAID_ON_MS, RAID_SUBAREA_LEAD_MS, worldActivity, type AllNotifications, type RaidStage, type SharedStamp, type WorldActivity } from '@tibia100/tibia-observer'
+import type { RaidEntry } from '@tibiagram/shared/siteData'
+import { RAID_ON_MS, RAID_SUBAREA_LEAD_MS, worldActivity, type AllNotifications, type RaidStage, type SharedStamp, type WorldActivity } from '@tibiagram/tibia-observer'
 import { METRIC_SINGULAR, type AnyEntry, type Catalog, type OutfitEntry } from '../data/catalog'
 import { useCharacters, type Character } from '../data/characters'
 import { useCatalogState } from '../data/CatalogProvider'
@@ -182,7 +182,7 @@ export function WorldNow({
   const hasRaids = groups.some(([kind]) => kind === 'raid')
   return (
     // Its heading is the Today section around it.
-    <section className="stack gap-16">
+    <section className="stack gap-4">
       {!rows.length && empty && !hasRaids && <div>{empty}</div>}
       {groups.flatMap(([kind, label]) => {
         const group = rows.filter((r) => r.item.kind === kind)
@@ -477,7 +477,7 @@ export function RaidDialog({ raid, onClose }: { raid: NotificationEntry; onClose
       {!item ? (
         <p className="world-now-about muted">{t('notif.raidGone')}</p>
       ) : row && catalog && character ? (
-        <div className="stack gap-8">
+        <div className="stack gap-2">
           <PanelBody catalog={catalog} row={row} name={character.name} world={character.world.trim()} hideTitle />
         </div>
       ) : null}

@@ -16,7 +16,7 @@ export const collectionCodec: ShareCodec<Collection | SharedCollection> = {
       created_at: seconds(nowMs),
       tags: [
         ['d', `collection:${'id' in c ? c.id : c.name}`],
-        ['alt', `Tibia100 collection: ${c.name}`],
+        ['alt', `Tibiagram collection: ${c.name}`],
       ],
       content: JSON.stringify(collectionPayload({ ...c, id: '', updatedAt: '' })),
     }

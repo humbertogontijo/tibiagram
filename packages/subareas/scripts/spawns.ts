@@ -1,8 +1,8 @@
 /**
  * Crystal Server's spawns (every creature placement, with its floor), from the same commit as
- * `@tibia100/data/crystal-server/spawns`, cached in `.cache/spawns-<commit>.json`.
+ * `@tibiagram/data/crystal-server/spawns`, cached in `.cache/spawns-<commit>.json`.
  */
-import spawnsFile from '@tibia100/data/crystal-server/spawns'
+import spawnsFile from '@tibiagram/data/crystal-server/spawns'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 

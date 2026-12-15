@@ -3,11 +3,11 @@
  * sessionStorage per day so navigating around doesn't refetch.
  */
 import { useEffect, useState } from 'react'
-import { fetchBoosted, type Boosted } from '@tibia100/tibiadata'
+import { fetchBoosted, type Boosted } from '@tibiagram/tibiadata'
 
 export type { Boosted }
 
-const KEY = 'tibia100.boosted'
+const KEY = 'tibiagram.boosted'
 
 /** The Tibia "day" starts at server save (10:00 CET/CEST); close enough to key the cache on. */
 function dayKey(now = new Date()): string {

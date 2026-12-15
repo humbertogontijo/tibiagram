@@ -1,6 +1,6 @@
 /**
  * The catalog the whole app reads: `catalog.json` (its shape is the site data contract,
- * `@tibia100/shared/siteData`) with lookup indexes, plus the labels and shares built on it.
+ * `@tibiagram/shared/siteData`) with lookup indexes, plus the labels and shares built on it.
  */
 import {
   METRICS,
@@ -15,12 +15,12 @@ import {
   type Metric,
   type SiteCatalog,
   type TitleEntry,
-} from '@tibia100/shared/siteData'
-import { entryWikiName, nameIndex, normalizeLookup } from '@tibia100/shared/scoreMax'
+} from '@tibiagram/shared/siteData'
+import { entryWikiName, nameIndex, normalizeLookup } from '@tibiagram/shared/scoreMax'
 import { labels, t } from '../i18n'
 import { assetUrl } from '../lib/paths'
 
-export { METRICS, STEP_MAX, isMonsterMetric } from '@tibia100/shared/siteData'
+export { METRICS, STEP_MAX, isMonsterMetric } from '@tibiagram/shared/siteData'
 
 /** What can be opened, shown and edited one entry at a time: a catalog list's entry, or a title. */
 export type EntryKind = Metric | 'title'
@@ -48,7 +48,7 @@ export type {
   SubquestEntry,
   TitleEntry,
   UpdateDigest,
-} from '@tibia100/shared/siteData'
+} from '@tibiagram/shared/siteData'
 
 export const METRIC_LABEL: Record<Metric, string> = labels({
   achievement: 'metric.achievement',

@@ -5,7 +5,7 @@
  * (`pages/Share.tsx`).
  */
 import { useSyncExternalStore } from 'react'
-import { mergeStatus, type WorldStatus } from '@tibia100/shared/worldStatus'
+import { mergeStatus, type WorldStatus } from '@tibiagram/shared/worldStatus'
 import { lastServerSaveMs } from '../lib/monsterChecks'
 
 const KEY = 'ttf.worldStatus.v1'

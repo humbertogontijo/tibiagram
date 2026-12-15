@@ -8,7 +8,7 @@
  *
  * @see TibiaWiki's quest reset page
  */
-import { QUEST_CHOICE_SPECS, questChoices, resetOnlyCount, type QuestChoice } from '@tibia100/shared/scoreMax'
+import { QUEST_CHOICE_SPECS, questChoices, resetOnlyCount, type QuestChoice } from '@tibiagram/shared/scoreMax'
 import type { Catalog } from '../data/catalog'
 import { outfitDone } from './progress'
 

@@ -135,7 +135,7 @@ export function ExportCharacterDialog({
       }
     >
       {!given && characters && characters.length > 1 && (
-        <label className="field mb-12">
+        <label className="field mb-3">
           <span className="muted small">{t('share.character')}</span>
           <select className="select" value={character.id} onChange={(e) => setPickedId(e.target.value)}>
             {characters.map((c) => (
@@ -155,7 +155,7 @@ export function ExportCharacterDialog({
         onFocus={(e) => e.currentTarget.select()}
       />
       {note && (
-        <p className="muted small mt-8">
+        <p className="muted small mt-2">
           {note}
         </p>
       )}
@@ -319,16 +319,16 @@ export function ImportCharacterDialog({
       </div>
 
       {medium === 'file' && !picked && (
-        <p className="muted small mt-8">
+        <p className="muted small mt-2">
           {t('share.importFileNote')}
         </p>
       )}
       {read?.kind === 'auction' ? (
-        <p className="small mt-8">
+        <p className="small mt-2">
           {t('share.auctionLink', { id: String(read.auctionId) })}
         </p>
       ) : preview ? (
-        <div className="row gap-12 mt-12">
+        <div className="row gap-3 mt-3">
           <Avatar catalog={catalog} character={preview} />
           <div className="grow">
             <b>{preview.name}</b>
@@ -339,7 +339,7 @@ export function ImportCharacterDialog({
         </div>
       ) : (
         source.trim() && (
-          <p className="small mt-8 text-danger">
+          <p className="small mt-2 text-danger">
             {t('share.invalid')}
           </p>
         )

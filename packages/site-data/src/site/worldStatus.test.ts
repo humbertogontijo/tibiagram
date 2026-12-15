@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { GUIDE_ANSWERS } from '@tibia100/shared/worldStatus'
+import { GUIDE_ANSWERS } from '@tibiagram/shared/worldStatus'
 import { WORLD_CHANGES } from './worldChanges.data.ts'
 
 // The guide answers name the world changes this list has, so the site can show them.

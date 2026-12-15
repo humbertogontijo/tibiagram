@@ -1,4 +1,4 @@
-# `@tibia100/web`
+# `@tibiagram/web`
 
 React + Vite SPA. Run `bun run site:data` from the repo root first to generate `public/data/`.
 

@@ -1,5 +1,5 @@
 {
-  "name": "@tibia100/server-save",
+  "name": "@tibiagram/server-save",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     "test": "bun test src"
   },
   "dependencies": {
-    "@tibia100/tibiadata": "workspace:*"
+    "@tibiagram/tibiadata": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20251201.0",

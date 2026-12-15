@@ -12,8 +12,8 @@
  *   players' Observer shared).
  */
 import { useEffect, useMemo, useState, type ChangeEvent, type ClipboardEvent, type ReactNode } from 'react'
-import { GUIDE_ANSWERS, parseConsole, sentenceIndex, type GuideReport, type ParsedConsole } from '@tibia100/shared/worldStatus'
-import type { SharedStamp } from '@tibia100/tibia-observer'
+import { GUIDE_ANSWERS, parseConsole, sentenceIndex, type GuideReport, type ParsedConsole } from '@tibiagram/shared/worldStatus'
+import type { SharedStamp } from '@tibiagram/tibia-observer'
 import type { Catalog } from '../data/catalog'
 import type { Character } from '../data/characters'
 import { useImported } from '../data/imported'
@@ -173,7 +173,7 @@ function WorldReportDialog({ character, onClose }: { character: Character; onClo
         </>
       }
       input={
-        <div className="stack gap-8">
+        <div className="stack gap-2">
           <SayList />
           <div className={`paste-zone compact${found ? ' ok' : ''}`}>
             <textarea aria-label={t('wr.pasteHere')} value="" onChange={() => {}} onPaste={onPaste} />
@@ -332,7 +332,7 @@ function ReadFrom({ parsed, otherChar, name }: { parsed: ParsedConsole; otherCha
     parsed.untimed ? t('wr.untimed') : null,
   ].filter(Boolean)
   return (
-    <div className="stack gap-8">
+    <div className="stack gap-2">
       {otherChar && (
         <div className="banner banner-danger">
           <IconAlert />
@@ -352,7 +352,7 @@ function ReadFrom({ parsed, otherChar, name }: { parsed: ParsedConsole; otherCha
 function ReadResult({ parsed }: { parsed: ParsedConsole }) {
   const t = useT()
   return (
-    <div className="stack gap-8">
+    <div className="stack gap-2">
       {!parsed.guide.length && <p className="muted">{t('wr.nothing')}</p>}
       {parsed.guide.length > 0 && (
         <ul className="wr-read">
@@ -449,7 +449,7 @@ export function MiniWorldChanges({ catalog, character }: { catalog: Catalog; cha
   const watched = live.linked && (live.state?.watch.worlds.some((w) => sameName(w.world, world)) ?? false)
   if (!world) return null
   return (
-    <div className="stack gap-8">
+    <div className="stack gap-2">
       {live.linked && !watched && (
         <div className="banner">
           <IconAlert />

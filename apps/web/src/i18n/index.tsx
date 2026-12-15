@@ -45,7 +45,7 @@ function loadLang(lang: Lang): Promise<void> {
   }
   return p
 }
-const KEY = 'tibia100.lang'
+const KEY = 'tibiagram.lang'
 const listeners = new Set<() => void>()
 
 function detect(): Lang {

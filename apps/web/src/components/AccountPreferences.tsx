@@ -5,7 +5,7 @@
  * visitor corrected (on Today). Each lives where it's used too; this is where they can all be
  * seen at once, and they move with the account export.
  */
-import { COMPLETION_PARTS } from '@tibia100/shared/completion'
+import { COMPLETION_PARTS } from '@tibiagram/shared/completion'
 import { useCountResets, useScoreParts } from '../data/prefs'
 import { useDreamScarOffsets } from '../data/dreamScar'
 import { useTheme } from '../data/theme'
@@ -38,7 +38,7 @@ export function AccountPreferences() {
 
       <div className="setting">
         <span className="setting-label">{t('prefs.theme')}</span>
-        <div className="row gap-4 wrap">
+        <div className="row gap-1 wrap">
           {(['dark', 'light'] as const).map((th) => (
             <button key={th} type="button" className="chip" aria-pressed={theme === th} onClick={() => setTheme(th)}>
               {th === 'dark' ? t('prefs.dark') : t('prefs.light')}
@@ -52,7 +52,7 @@ export function AccountPreferences() {
           {t('prefs.score')}
           <span className="muted small">{t('prefs.scoreSub')}</span>
         </span>
-        <div className="row gap-4 wrap">
+        <div className="row gap-1 wrap">
           {COMPLETION_PARTS.map((p) => (
             <button key={p} type="button" className="chip" aria-pressed={parts.includes(p)} onClick={() => togglePart(p)}>
               {PART_LABEL[p]}

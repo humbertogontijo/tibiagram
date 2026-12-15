@@ -4,8 +4,8 @@
  * shows what others shared, publishing when the matching switch is on (`settings.ts`).
  */
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
-import type { GuideReport } from '@tibia100/shared/worldStatus'
-import type { AllNotifications, EventNotification, SharedRef } from '@tibia100/tibia-observer'
+import type { GuideReport } from '@tibiagram/shared/worldStatus'
+import type { AllNotifications, EventNotification, SharedRef } from '@tibiagram/tibia-observer'
 import type { Vote } from '../data/votes'
 import type { Sharer, SharedWorldDay } from './shared'
 import { worldKey } from '../share/day'

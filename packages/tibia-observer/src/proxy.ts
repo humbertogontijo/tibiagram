@@ -4,10 +4,10 @@
  */
 
 /** Where the proxy's code is. A fork's own deploy keeps pointing at the code it came from. */
-export const OBSERVER_REPOSITORY = 'https://github.com/humbertogontijo/tibia100'
+export const OBSERVER_REPOSITORY = 'https://github.com/humbertogontijo/tibiagram'
 
 /** How a proxy names itself: the site only talks to an address that answers with this. */
-export const PROXY_SERVICE = 'tibia100-observer-proxy' as const
+export const PROXY_SERVICE = 'tibiagram-observer-proxy' as const
 
 export type ProxyVersion = {
   service: typeof PROXY_SERVICE

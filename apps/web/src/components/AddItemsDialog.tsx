@@ -246,7 +246,7 @@ export function AddItemsDialog({
         )}
         {picked.length > 0 && (
           <div>
-            <div className="field-label mb-6">
+            <div className="field-label mb-1.5">
               {t('imp.pickedN', { n: picked.length })}
             </div>
             <div className="match-list">
@@ -274,7 +274,7 @@ export function AddItemsDialog({
         )}
         {unmatched.length > 0 && (
           <div>
-            <div className="field-label mb-6">
+            <div className="field-label mb-1.5">
               {t('imp.unmatched', { n: unmatched.length })}
             </div>
             <div className="match-list">

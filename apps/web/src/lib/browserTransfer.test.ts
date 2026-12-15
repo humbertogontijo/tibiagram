@@ -12,7 +12,7 @@ describe('browserTransfer (per-browser keypair pairing)', () => {
   const sample: BrowserTransferPayload = {
     version: 1,
     exportedAt: '2026-12-09T20:00:00.000Z',
-    characters: [{ app: 'Tibia100', ids: 'game', name: 'Bubble', world: 'Antica' }],
+    characters: [{ app: 'Tibiagram', ids: 'game', name: 'Bubble', world: 'Antica' }],
     observer: {
       session: {
         bearerToken: 'secret-observer-token-123',
@@ -57,7 +57,7 @@ describe('browserTransfer (per-browser keypair pairing)', () => {
 
   test('rejects non-transfer JSON files', async () => {
     const browserB = await generateBrowserKeyPair()
-    await expect(decryptEnvelopeWithKey('{"app":"Tibia100","version":3}', browserB.privateKey)).rejects.toMatchObject({
+    await expect(decryptEnvelopeWithKey('{"app":"Tibiagram","version":3}', browserB.privateKey)).rejects.toMatchObject({
       code: 'invalidFile',
     })
   })

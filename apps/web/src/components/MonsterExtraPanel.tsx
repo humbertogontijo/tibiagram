@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { monsterEchoPoints, monsterSoulseals } from '@tibia100/shared/completion'
+import { monsterEchoPoints, monsterSoulseals } from '@tibiagram/shared/completion'
 import { animusPct, echoPct, type BestiaryEntry, type Catalog } from '../data/catalog'
 import type { Character } from '../data/characters'
 import { hasEcho } from '../lib/progress'
@@ -175,7 +175,7 @@ export function MonsterExtraPanel({
   const ranked = !planning && (list.sort.value === 'rarest' || list.sort.value === 'common')
 
   return (
-    <div className="stack gap-12">
+    <div className="stack gap-3">
       <ListBar
         list={list}
         search={{ label: t('cat.search', { n: rows.length, what: '' }), placeholder: t('cat.search', { n: rows.length, what: '' }) }}

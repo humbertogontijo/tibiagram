@@ -3,7 +3,7 @@
  * nostr-tools), loaded with `import()` only when the network is used (a switch on, a key in use, Today's
  * Network button).
  *
- * - Key: made here or brought as an `nsec` (`settings.ts`, `tibia100.nostrKey`), a NIP-07 browser
+ * - Key: made here or brought as an `nsec` (`settings.ts`, `tibiagram.nostrKey`), a NIP-07 browser
  *   extension (`window.nostr`), or a NIP-46 remote signer (a `bunker://` address, e.g. from a phone
  *   app). The last two sign without the site ever holding the key.
  * - Publishing: signed events go to an outbox in this browser and out to the relays when online;
@@ -27,7 +27,7 @@ import { noteRelay } from './relayHealth'
 
 /** Leading zero bits a published event carries (about 65k hashes: well under a second). */
 export const POW_DIFFICULTY = 16
-const OUTBOX_KEY = 'tibia100.nostrOutbox'
+const OUTBOX_KEY = 'tibiagram.nostrOutbox'
 /** How long a query waits for slow relays. */
 const QUERY_WAIT_MS = 4_000
 
@@ -148,7 +148,7 @@ export async function connectBunker(input: string): Promise<string> {
   const client = generateSecretKey()
   const signer = BunkerSigner.fromBunker(client, bp, { pool: getPool(), onauth: openAuth })
   try {
-    await signer.connect({ name: 'Tibia100', url: location.origin })
+    await signer.connect({ name: 'Tibiagram', url: location.origin })
     const pubkey = await signer.getPublicKey()
     void bunker?.close().catch(() => {})
     bunker = signer

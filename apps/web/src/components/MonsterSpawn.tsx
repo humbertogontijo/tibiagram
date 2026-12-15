@@ -5,7 +5,7 @@
  * two. Nothing for a monster the kill statistics don't track (`spawn-chances.json`).
  */
 import { useMemo, useState } from 'react'
-import type { SpawnChancesFile, SpawnRespawn } from '@tibia100/shared/siteData'
+import type { SpawnChancesFile, SpawnRespawn } from '@tibiagram/shared/siteData'
 import { acrossWorlds, forecast, worldChances, type SpawnChance } from '../lib/spawnChances'
 import { useRecentKills, useServerDay, useSpawnChances } from '../data/spawnChances'
 import { useWorlds } from '../data/worlds'
@@ -46,7 +46,7 @@ export function MonsterSpawn({ monsterKey, world }: { monsterKey: string; world?
   return (
     <section>
       <h3 className="details-h">{w ? t('spawnCh.title', { world: w }) : t('spawnCh.titleAll')}</h3>
-      <div className="stack gap-16 spawn-detail">
+      <div className="stack gap-4 spawn-detail">
         {chance && <Today c={chance} />}
         {respawn.unit === 'month' ? (
           <p className="small">{t('spawnCh.monthly', { day: respawn.dom ?? 1 })}</p>
@@ -89,7 +89,7 @@ function NextDays({ c, today }: { c: SpawnChance; today: string }) {
   const days = useMemo(() => forecast(c, 7), [c])
   if (!days.length) return null
   return (
-    <section className="stack gap-8">
+    <section className="stack gap-2">
       <h4 className="spawn-detail-h">{t('spawnCh.nextDays')}</h4>
       <table className="boost-table spawn-forecast">
         <thead>
@@ -137,7 +137,7 @@ function GapChart({ respawn, daysSince }: { respawn: SpawnRespawn; daysSince: nu
   const todayIn = daysSince != null && daysSince <= span
 
   return (
-    <section className="stack gap-8">
+    <section className="stack gap-2">
       <h4 className="spawn-detail-h">{t('spawnCh.gapsTitle')}</h4>
       <div className="spawn-chart" onMouseLeave={() => setHover(null)}>
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={t('spawnCh.gapsTitle')}>
@@ -197,7 +197,7 @@ function Worlds({ keyName, world, today, file }: { keyName: string; world: strin
     .slice(0, 5)
   if (!all.length) return null
   return (
-    <section className="stack gap-8">
+    <section className="stack gap-2">
       <h4 className="spawn-detail-h">{t(world ? 'spawnCh.worlds' : 'spawnCh.allWorlds')}</h4>
       <p className="small">{t('spawnCh.killedOn', { n: killed, total: all.length })}</p>
       {best.length > 0 && (

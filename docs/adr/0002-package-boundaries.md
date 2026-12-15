@@ -12,12 +12,12 @@ earlier design. Packages also reached into each other with relative paths
 
 ## Decision
 
-- **`@tibia100/shared`**: only what the data pipeline *and* the site use: the site data contract
+- **`@tibiagram/shared`**: only what the data pipeline *and* the site use: the site data contract
   (`siteData`), the score rules (`completion`), creature slugs (`creatureSlug`) and event windows
   (`events`). Nothing tied to one producer.
-- **`@tibia100/tibia-wiki`**: everything about reading TibiaWiki, including its row types
+- **`@tibiagram/tibia-wiki`**: everything about reading TibiaWiki, including its row types
   (`./types`) and the helpers only its build uses.
-- **`@tibia100/game-ids`**: the generated id / spawn tables.
+- **`@tibiagram/game-ids`**: the generated id / spawn tables.
 - Dependencies point one way: `shared` ← `tibia-wiki` ← `game-ids` ← `bazaar-data`; the web app
   depends on `shared` (and `tibia-observer`), never on a scraper at runtime.
 - Workspaces import each other only through package names and their `exports`, declared in

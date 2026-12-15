@@ -5,9 +5,9 @@
  * wiki gives no fixed dates for, and the ones that aren't yearly at all (double XP, rapid respawn,
  * world quests). The wiki's dates give what's coming, which Observer doesn't know.
  */
-import type { EventNotification } from '@tibia100/tibia-observer'
-import { occurrencesInYear, type Occurrence, type ServerDate } from '@tibia100/shared/events'
-import type { EventEntry } from '@tibia100/shared/siteData'
+import type { EventNotification } from '@tibiagram/tibia-observer'
+import { occurrencesInYear, type Occurrence, type ServerDate } from '@tibiagram/shared/events'
+import type { EventEntry } from '@tibiagram/shared/siteData'
 import { DEFAULT_BOOT, lastServerSaveMs, serverParts, serverWallToMs } from './monsterChecks'
 
 export type Run = { startMs: number; endMs: number }

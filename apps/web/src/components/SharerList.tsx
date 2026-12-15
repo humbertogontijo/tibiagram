@@ -11,8 +11,8 @@
  * list is only shown (automatic receiving already shows it on Today).
  */
 import { useMemo, useState, type ReactNode } from 'react'
-import type { GuideReport } from '@tibia100/shared/worldStatus'
-import type { EventNotification, MiniWorldChangeNotification, RaidAnnouncementNotification, SharedStamp, Votes } from '@tibia100/tibia-observer'
+import type { GuideReport } from '@tibiagram/shared/worldStatus'
+import type { EventNotification, MiniWorldChangeNotification, RaidAnnouncementNotification, SharedStamp, Votes } from '@tibiagram/tibia-observer'
 import { dreamScarBoss } from '../lib/rotations'
 import { useActiveCharacter } from '../data/characters'
 import { useCatalogState } from '../data/CatalogProvider'
@@ -166,7 +166,7 @@ export function SharerList({
       )}
       {sharers.length > 1 && <p className="sharer-total muted small">{t('sr.playersN', { n: shown.length })}</p>}
       {previewed && (
-        <section className="sharer-preview-box stack gap-8" aria-label={t('sr.previewOf', { name: nameOf(previewed) })}>
+        <section className="sharer-preview-box stack gap-2" aria-label={t('sr.previewOf', { name: nameOf(previewed) })}>
           {(sharers.length > 1 || previewed.from.ref) && (
             <div className="sharer-preview-head">
               <h4 className="sharer-section grow">{t('sr.previewOf', { name: nameOf(previewed) })}</h4>
@@ -211,7 +211,7 @@ function SharerPreview({ world, sharer: s }: { world: string; sharer: SharerOffe
   const character = { ...active, world }
   const hasFacts = facts.miniWorldChanges.length + facts.raidAnnouncements.length + facts.events.length > 0
   return (
-    <div className="sharer-preview stack gap-8">
+    <div className="sharer-preview stack gap-2">
       <GuideTiles catalog={catalog} character={character} said={said} />
       {hasFacts && <WorldNow catalog={catalog} character={character} preview={facts} />}
       {s.dreamScar != null && <SharerPlainPreview world={world} sharer={{ ...s, guide: [], miniWorldChanges: [], raidAnnouncements: [], events: [] }} />}
@@ -229,13 +229,13 @@ function SharerPlainPreview({ world, sharer: s }: { world: string; sharer: Share
   }, [s.raidAnnouncements])
   const section = (title: string, items: ReactNode[]) =>
     items.length > 0 && (
-      <section className="stack gap-4">
+      <section className="stack gap-1">
         <h4 className="small muted sharer-section">{title}</h4>
         <ul className="ti-list shared-today-list">{items}</ul>
       </section>
     )
   return (
-    <div className="sharer-preview stack gap-12">
+    <div className="sharer-preview stack gap-3">
       {section(
         t('wc.title'),
         s.guide.map((g) => (

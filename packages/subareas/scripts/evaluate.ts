@@ -13,7 +13,7 @@
  * Usage: `bun run evaluate [--experiment surface|npc] [--mask-floors 7] [--step 2] [--diagonal 3]
  * [--floor-cost 10] [--link-reach 2]`
  */
-import mapdata from '@tibia100/data/tibia-client/mapdata'
+import mapdata from '@tibiagram/data/tibia-client/mapdata'
 import { parseArgs } from 'node:util'
 import { DEFAULTS, WALL, fillIslands, grow, indexOf, snap, votePockets, type GrowOptions, type Start } from '../src/grow'
 import { existsSync, readFileSync } from 'node:fs'
@@ -21,7 +21,7 @@ import { join } from 'node:path'
 import { FINGERPRINT, areaBoxes, fingerprint } from '../src/fingerprint'
 import { pockets } from '../src/grow'
 import { loadSpawns } from './spawns'
-import type { Kind } from '@tibia100/crystal-server'
+import type { Kind } from '@tibiagram/crystal-server'
 import { jumps, openDoors } from './links'
 import { MAX_STAIRS, loadWorld } from './world'
 

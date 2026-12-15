@@ -1,5 +1,5 @@
 {
-  "name": "@tibia100/subareas",
+  "name": "@tibiagram/subareas",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -14,9 +14,9 @@
     "evaluate:recipe": "FP_ALL=1 bun run scripts/evaluate.ts --experiment npc --islands --vote --floor-cost 40 --wiki off-mask --wiki-head 150 --fingerprint 150 --links teleport --doors"
   },
   "dependencies": {
-    "@tibia100/crystal-server": "workspace:*",
-    "@tibia100/data": "workspace:*",
-    "@tibia100/tibiamaps": "workspace:*",
+    "@tibiagram/crystal-server": "workspace:*",
+    "@tibiagram/data": "workspace:*",
+    "@tibiagram/tibiamaps": "workspace:*",
     "fast-png": "^8.0.0"
   },
   "devDependencies": {

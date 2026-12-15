@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import type { AreasFile, MapSubarea } from '@tibia100/shared/siteData'
+import type { AreasFile, MapSubarea } from '@tibiagram/shared/siteData'
 import { testCatalog } from '../data/catalog.fixtures'
 import { newCharacter } from '../data/characters'
 import { echoAreas, echoDensity } from './echoAreas'

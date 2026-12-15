@@ -8,11 +8,11 @@
  */
 import { useMemo, useState } from 'react'
 import type { Catalog } from '../data/catalog'
-import { hasComplete, useCharacters, type Character } from '../data/characters'
+import { hasComplete, type Character } from '../data/characters'
 import { LIST_SCOPE, PREFS_KEY, useRecentKills, useServerDay, useSpawnChances } from '../data/spawnChances'
-import { useWorlds } from '../data/worlds'
 import { worldChances, type SpawnChance } from '../lib/spawnChances'
 import { ListBar } from './ListControls'
+import { useToolWorld, WorldSelect } from './WorldSelect'
 import { useListView } from './useListView'
 import { MonsterArt } from './LookSprite'
 import { SpawnChanceDialog, monsterMetric, progressOf } from './SpawnChanceDialog'
@@ -22,46 +22,13 @@ import { InfoTip } from './InfoTip'
 import { fmtDate, useT } from '../i18n'
 
 type Sort = 'chance' | 'since' | 'name'
-/** The world picked (the sort is kept with every other list's, by `useListView`). */
-type Prefs = { world: string }
-
-const DEFAULT_PREFS: Prefs = { world: '' }
-
-function loadPrefs(): Prefs {
-  try {
-    const raw = localStorage.getItem(PREFS_KEY)
-    if (raw) return { world: (JSON.parse(raw) as Partial<Prefs>).world ?? '' }
-  } catch {
-    /* storage unavailable */
-  }
-  return DEFAULT_PREFS
-}
-
-function savePrefs(p: Prefs) {
-  try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify(p))
-  } catch {
-    /* storage unavailable */
-  }
-}
 
 /** `character`: the one picked on the Tools page; its world is the one shown (else the world below). */
 export function SpawnChances({ catalog, character }: { catalog: Catalog; character: Character | null }) {
   const t = useT()
   const { file, failed } = useSpawnChances()
-  const characters = useCharacters()
-  const [prefs, setPrefs] = useState(loadPrefs)
-  const update = (p: Partial<Prefs>) =>
-    setPrefs((prev) => {
-      const next = { ...prev, ...p }
-      savePrefs(next)
-      return next
-    })
-
-  const myWorlds = useMemo(() => [...new Set(characters.map((c) => c.world.trim()).filter(Boolean))].sort(), [characters])
-  const allWorlds = useWorlds()
-  const charWorld = character?.world.trim() ?? ''
-  const world = charWorld || prefs.world || myWorlds.find((w) => allWorlds.includes(w)) || allWorlds[0] || ''
+  const worldState = useToolWorld(character, PREFS_KEY)
+  const { world } = worldState
   const recent = useRecentKills(world, file)
 
   const today = useServerDay()
@@ -106,37 +73,12 @@ export function SpawnChances({ catalog, character }: { catalog: Catalog; charact
   const dateText = (d: string) => fmtDate(`${d}T12:00:00Z`, { month: 'short', day: 'numeric' })
 
   return (
-    <section className="card card-pad stack gap-12 spawn-chances">
+    <section className="card card-pad stack gap-3 spawn-chances">
       <p className="muted small">
         {t('spawnCh.intro')} <InfoTip>{t('spawnCh.introHelp')}</InfoTip>
       </p>
-      <div className="row gap-8 wrap">
-        <label className="filter-select" title={charWorld ? t('tools.worldLocked') : undefined}>
-          <span>{t('char.world')}</span>
-          <select className="select" value={world} disabled={!!charWorld} onChange={(e) => update({ world: e.target.value })}>
-            {charWorld && !allWorlds.includes(charWorld) && <option value={charWorld}>{charWorld}</option>}
-            {myWorlds.some((w) => allWorlds.includes(w)) && (
-              <optgroup label={t('tools.yourChars')}>
-                {myWorlds
-                  .filter((w) => allWorlds.includes(w))
-                  .map((w) => (
-                    <option key={w} value={w}>
-                      {w}
-                    </option>
-                  ))}
-              </optgroup>
-            )}
-            <optgroup label={t('tools.allWorlds')}>
-              {allWorlds
-                .filter((w) => !myWorlds.includes(w))
-                .map((w) => (
-                  <option key={w} value={w}>
-                    {w}
-                  </option>
-                ))}
-            </optgroup>
-          </select>
-        </label>
+      <div className="row gap-2 wrap">
+        <WorldSelect state={worldState} />
       </div>
       <ListBar
         list={list}

@@ -44,7 +44,7 @@ export function KindActions({ kind, count, onClear }: { kind: NotificationKind; 
   const t = useT()
   // Fixed height (a small button's) so nothing shifts when the buttons come and go.
   return (
-    <div className="row gap-8 items-center alarm-head-status">
+    <div className="row gap-2 items-center alarm-head-status">
       {count > 0 && (
         <>
           <PauseButton kind={kind} />

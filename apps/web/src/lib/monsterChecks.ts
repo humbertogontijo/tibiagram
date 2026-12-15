@@ -6,7 +6,7 @@
  * every viewer's timezone; the UI shows the resulting instants in the viewer's local time.
  */
 
-import { occurrenceOn, type EventWindow } from '@tibia100/shared/events'
+import { occurrenceOn, type EventWindow } from '@tibiagram/shared/events'
 import type { Metric } from '../data/catalog'
 
 const SERVER_TIMEZONE = 'Europe/Berlin'
@@ -159,7 +159,7 @@ export function schedule(
   return { anchorMs, untilMs, checks }
 }
 
-// ---- detected boots (recorded by the server-save watcher in the Tibia100 Worker) -------------
+// ---- detected boots (recorded by the server-save watcher in the Tibiagram Worker) -------------
 
 export type ServerSaveWorld = { offlineAt: string | null; lastOfflineAt: string | null; bootedAt: string | null }
 

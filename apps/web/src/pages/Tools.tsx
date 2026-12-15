@@ -4,7 +4,8 @@
  * (its state in the URL too, see `components/map/mapLinks.ts`), the charm planner and the Fragment
  * Workshop (changes save straight away; shared characters are read-only). The spawn chances and the
  * monster checker follow the selected character's world (the checker's settings are site-wide, see
- * `data/monsterChecker`). Events moved to the Today page.
+ * `data/monsterChecker`). The Market follows the selected character's world too. Events moved to the
+ * Today page.
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
@@ -15,6 +16,7 @@ import { mapStateFrom, mapStateParams } from '../components/map/mapLinks'
 import { EmptyState, Grid, Page, PageHeader, Section } from '../components/ds'
 import { IconBell, IconBellOff, IconUser } from '../components/icons'
 import { SpawnChances } from '../components/SpawnChances'
+import { MarketPrices } from '../components/MarketPrices'
 import { openRowProps, useOpenEntry, type EntryTarget } from '../components/OpenEntry'
 import { MonsterArt } from '../components/LookSprite'
 import { countdown, orderChecks, ServerBootSettings, shortTimeFmt, timeFmt } from '../components/MonsterCheckerControls'
@@ -26,23 +28,15 @@ import { saveCharacter, useActiveCharacter, type Character } from '../data/chara
 import { useStoredChoice } from '../data/prefs'
 import type { MonsterCheck } from '../lib/monsterChecks'
 import { useT } from '../i18n'
+import { TOOLS, type ToolId } from '../lib/siteNav'
 
-const TOOLS = [
-  { id: 'map', label: 'nav.map' },
-  { id: 'charms', label: 'charms.title' },
-  { id: 'workshop', label: 'workshop.title' },
-  { id: 'spawn-chances', label: 'tools.spawnChances' },
-  { id: 'creature-checker', label: 'tools.checker' },
-] as const
-
-type ToolId = (typeof TOOLS)[number]['id']
 const TOOL_IDS: readonly ToolId[] = TOOLS.map((x) => x.id)
 
 export function ToolsPage() {
   const { tool } = useParams()
   const t = useT()
   const { search } = useLocation()
-  const [lastTool, setLastTool] = useStoredChoice<ToolId>('tibia100.tools.tab', TOOL_IDS, TOOLS[0].id)
+  const [lastTool, setLastTool] = useStoredChoice<ToolId>('tibiagram.tools.tab', TOOL_IDS, TOOLS[0].id)
   const validTool = TOOLS.find((x) => x.id === tool)?.id
   useEffect(() => {
     if (validTool && validTool !== lastTool) setLastTool(validTool)
@@ -66,6 +60,7 @@ export function ToolsPage() {
       {tool === 'map' && <MapTool />}
       {(tool === 'charms' || tool === 'workshop') && <BuildTool tool={tool} character={character} />}
       {tool === 'creature-checker' && <MonsterChecker />}
+      {tool === 'market' && <MarketPrices character={character} />}
       {tool === 'spawn-chances' && <WithCatalog>{(catalog) => <SpawnChances catalog={catalog} character={character} />}</WithCatalog>}
       </div>
     </Page>
@@ -102,7 +97,7 @@ function BuildTool({ tool, character }: { tool: 'charms' | 'workshop'; character
   const onChange = editable ? (next: Character) => saveCharacter(next) : undefined
   return (
     <>
-      {!editable && <div className="banner mb-16">{t('char.readOnly')}</div>}
+      {!editable && <div className="banner mb-4">{t('char.readOnly')}</div>}
       {tool === 'charms' ? (
         <CharmsPanel catalog={catalog} character={character} editable={editable} onChange={onChange} />
       ) : (
@@ -130,7 +125,7 @@ function MonsterChecker() {
   const t = useT()
 
   return (
-    <div className="stack gap-16">
+    <div className="stack gap-4">
       <Grid cols={2}>
         <Section card level={3} title={t('tools.serverBoot')}>
           <ServerBootSettings />

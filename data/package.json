@@ -1,5 +1,5 @@
 {
-  "name": "@tibia100/data",
+  "name": "@tibiagram/data",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -22,7 +22,9 @@
     "./tibia-wiki/titles": "./tibia-wiki/v1/titles.ts",
     "./tibia-wiki/gemMods": "./tibia-wiki/v1/gemMods.ts",
     "./tibia-wiki/raids": "./tibia-wiki/v1/raids.ts",
+    "./tibia-wiki/imbuements": "./tibia-wiki/v1/imbuements.ts",
     "./tibia-wiki/boss-positions": "./tibia-wiki/boss-positions.json",
-    "./subareas": "./subareas/subareas.json"
+    "./subareas": "./subareas/subareas.json",
+    "./tibiamarket/items": "./tibiamarket/items.json"
   }
 }

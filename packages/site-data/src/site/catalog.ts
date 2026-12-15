@@ -3,18 +3,18 @@
  * monster, outfit and mount (plus titles and the store items that aren't tracked), and the quest
  * lines the bazaar shows. Then sorted, and indexed for the tally.
  */
-import achievementsWiki from '@tibia100/data/tibia-wiki/achievements'
-import bestiaryWiki from '@tibia100/data/tibia-wiki/bestiary'
-import bosstiaryWiki from '@tibia100/data/tibia-wiki/bosstiary'
-import mountsWiki from '@tibia100/data/tibia-wiki/mounts'
-import outfitsWiki from '@tibia100/data/tibia-wiki/outfits'
-import questsWiki from '@tibia100/data/tibia-wiki/quests'
-import titlesWiki from '@tibia100/data/tibia-wiki/titles'
-import { canBeEchoWarden } from '@tibia100/shared/completion'
-import { creatureDisplayName } from '@tibia100/shared/creatureSlug'
-import { STEP_MAX, type EntryBase as Base, type Metric, type SiteCatalog } from '@tibia100/shared/siteData'
-import { creatureKey, isJunkEntry, questKey } from '@tibia100/tibia-bazaar/canon'
-import type { DerivedAuction } from '@tibia100/tibia-bazaar/store'
+import achievementsWiki from '@tibiagram/data/tibia-wiki/achievements'
+import bestiaryWiki from '@tibiagram/data/tibia-wiki/bestiary'
+import bosstiaryWiki from '@tibiagram/data/tibia-wiki/bosstiary'
+import mountsWiki from '@tibiagram/data/tibia-wiki/mounts'
+import outfitsWiki from '@tibiagram/data/tibia-wiki/outfits'
+import questsWiki from '@tibiagram/data/tibia-wiki/quests'
+import titlesWiki from '@tibiagram/data/tibia-wiki/titles'
+import { canBeEchoWarden } from '@tibiagram/shared/completion'
+import { creatureDisplayName } from '@tibiagram/shared/creatureSlug'
+import { STEP_MAX, type EntryBase as Base, type Metric, type SiteCatalog } from '@tibiagram/shared/siteData'
+import { creatureKey, isJunkEntry, questKey } from '@tibiagram/tibia-bazaar/canon'
+import type { DerivedAuction } from '@tibiagram/tibia-bazaar/store'
 import { fillVersionsById } from '../releases.ts'
 import {
   ACHIEVEMENT_POINT_FIXES,

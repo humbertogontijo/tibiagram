@@ -8,7 +8,7 @@
  *
  * Snapshots and holder sets reference catalog entries by **index** (bitsets), so they are only
  * valid for the catalog they were built with; the files carry the same `version`. The browser reads
- * a few byte ranges of them per lookup (`@tibia100/shared/parquetTable`).
+ * a few byte ranges of them per lookup (`@tibiagram/shared/parquetTable`).
  *
  * The stages, in order: the wiki's entries (`catalog.ts`), one pass over the auctions (`tally.ts`),
  * shares and the update digest (`shares.ts`), ids and events, then the files (`write.ts`). The
@@ -16,12 +16,12 @@
  */
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
-import gemModsWiki from '@tibia100/data/tibia-wiki/gemMods'
-import titlesWiki from '@tibia100/data/tibia-wiki/titles'
-import { HOLDER_LISTS, METRICS, type EntryBase as Base, type GemModEntry, type Metric, type SiteCatalog } from '@tibia100/shared/siteData'
+import gemModsWiki from '@tibiagram/data/tibia-wiki/gemMods'
+import titlesWiki from '@tibiagram/data/tibia-wiki/titles'
+import { HOLDER_LISTS, METRICS, type EntryBase as Base, type GemModEntry, type Metric, type SiteCatalog } from '@tibiagram/shared/siteData'
 import { addNotOnWiki } from '../notOnWiki.ts'
 import { assignGameIds, charmCatalog, questCatalog } from '../gameIds.ts'
-import { REPO_ROOT } from '@tibia100/tibia-bazaar/paths'
+import { REPO_ROOT } from '@tibiagram/tibia-bazaar/paths'
 import { ECHO_WARDEN_RELEASE } from '../releases.ts'
 import { indexCatalog, questLines, sortByName, trackedLists, versions, wikiEntries, type Tracked } from './catalog.ts'
 import { quantiles } from './encode.ts'

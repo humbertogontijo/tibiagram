@@ -1,5 +1,5 @@
 /** Catalogs for tests. */
-import { METRICS, type SiteCatalog } from '@tibia100/shared/siteData'
+import { METRICS, type SiteCatalog } from '@tibiagram/shared/siteData'
 import { indexCatalog, type Catalog } from './catalog'
 
 /**

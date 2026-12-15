@@ -85,7 +85,7 @@ export function SnapshotPage() {
       character={character}
       editable={false}
       banner={
-        <div className="banner mb-20">
+        <div className="banner mb-5">
           <span className="grow">
             {t('snap.banner', { name: match.name, date, id: String(match.auctionId) })}
             <VariantGuessNote names={guessedNames(catalog, character)} />

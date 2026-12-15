@@ -1,5 +1,5 @@
-import { creatureDisplayNameToSlug } from '@tibia100/shared/creatureSlug'
-import { MONSTER_ELEMENTS, type MonsterElement, type MonsterStats } from '@tibia100/shared/siteData'
+import { creatureDisplayNameToSlug } from '@tibiagram/shared/creatureSlug'
+import { MONSTER_ELEMENTS, type MonsterElement, type MonsterStats } from '@tibiagram/shared/siteData'
 import type { BestiaryCatalogEntry, BosstiaryCatalogEntry } from './types'
 
 function strField(raw: Record<string, unknown>, key: string): string | null {

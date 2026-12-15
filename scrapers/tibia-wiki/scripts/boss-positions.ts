@@ -12,7 +12,7 @@
  *
  * Usage: `bun run boss-positions`
  */
-import bosstiary from '@tibia100/data/tibia-wiki/bosstiary'
+import bosstiary from '@tibiagram/data/tibia-wiki/bosstiary'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { linkTargets, mapperCoords, pages, type Page } from '../src/fetch/wikiPages'

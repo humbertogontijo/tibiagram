@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { MiniWorldChangeNotification } from '@tibia100/tibia-observer'
+import type { MiniWorldChangeNotification } from '@tibiagram/tibia-observer'
 import { orientalTrader, serverWeekday, travelerSub, yasirSpots } from './mapNpcs'
 import type { AreasFile, MapTraveler } from './areas'
 

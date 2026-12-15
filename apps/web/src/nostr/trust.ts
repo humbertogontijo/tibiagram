@@ -11,8 +11,8 @@
  * list wins where players differ (the list weighs follows and votes); without a list, the answer
  * most counted authors read.
  */
-import type { GuideReport } from '@tibia100/shared/worldStatus'
-import type { MiniWorldChangeNotification, RaidAnnouncementNotification, SharedRef, SharedStamp } from '@tibia100/tibia-observer'
+import type { GuideReport } from '@tibiagram/shared/worldStatus'
+import type { MiniWorldChangeNotification, RaidAnnouncementNotification, SharedRef, SharedStamp } from '@tibiagram/tibia-observer'
 import type { SignedEvent } from '../share/event'
 
 export const MIN_POW = 16

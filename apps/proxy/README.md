@@ -1,7 +1,7 @@
 # Observer proxy
 
 Tibia Observer (`observer.tibia.com`) accepts no calls from websites: it sends no CORS headers, so a
-browser refuses to hand its answers to a page. Tibia100 sends its Observer calls here instead, and
+browser refuses to hand its answers to a page. Tibiagram sends its Observer calls here instead, and
 this Worker forwards them. That is all it does.
 
 ## What it can and can't do
@@ -24,7 +24,7 @@ The proxy is deployed only by the public workflow
 built. `GET /version` answers with that commit and the workflow run:
 
 ```
-curl https://proxy.tibia100.workers.dev/version
+curl https://proxy.tibiagram.workers.dev/version
 ```
 
 The site shows both where you link your account. This is evidence, not proof: Cloudflare offers no
@@ -36,17 +36,17 @@ something else by hand (it would then name no commit). If that isn't enough, run
 You need a free Cloudflare account and [Bun](https://bun.sh).
 
 ```
-git clone https://github.com/humbertogontijo/tibia100
-cd tibia100
+git clone https://github.com/humbertogontijo/tibiagram
+cd tibiagram
 bun install
 cd apps/proxy
 bunx wrangler login
 bunx wrangler deploy
 ```
 
-Wrangler prints your proxy's address (`https://proxy.<your-subdomain>.workers.dev`). On Tibia100,
+Wrangler prints your proxy's address (`https://proxy.<your-subdomain>.workers.dev`). On Tibiagram,
 open Account → Tibia Observer → "Use your own proxy instead" and enter it. From then on your Observer
-calls go through your Worker and never through Tibia100's.
+calls go through your Worker and never through Tibiagram's.
 
-If you use Tibia100 from another address than `https://humbertogontijo.github.io`, add that origin
+If you use Tibiagram from another address than `https://humbertogontijo.github.io`, add that origin
 to `ALLOWED_ORIGINS` in `wrangler.jsonc` before deploying.

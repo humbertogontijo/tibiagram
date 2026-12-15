@@ -1,6 +1,6 @@
-import achievementsWiki from '@tibia100/data/tibia-wiki/achievements'
-import mountsWiki from '@tibia100/data/tibia-wiki/mounts'
-import type { OutfitUnlock } from '@tibia100/shared/siteData'
+import achievementsWiki from '@tibiagram/data/tibia-wiki/achievements'
+import mountsWiki from '@tibiagram/data/tibia-wiki/mounts'
+import type { OutfitUnlock } from '@tibiagram/shared/siteData'
 import { DEFAULT_OUTFIT_TYPES, EXTRA_OUTFIT_UNLOCKS, MOUNT_ACHIEVEMENT_FIXES, SECOND_ADDON_NEEDS_FIRST } from './fixes.ts'
 
 /**

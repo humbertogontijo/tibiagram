@@ -4,7 +4,7 @@
  * says no more than the page does.
  */
 import { useMemo, useState } from 'react'
-import { worldActivity } from '@tibia100/tibia-observer'
+import { worldActivity } from '@tibiagram/tibia-observer'
 import type { Catalog } from '../data/catalog'
 import type { Character } from '../data/characters'
 import { useAreas } from '../data/areas'

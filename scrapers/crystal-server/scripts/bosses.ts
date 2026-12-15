@@ -6,7 +6,7 @@
  *
  * Usage: `bun run bosses` (shares the sparse checkout in `.cache/crystalserver` with `build`).
  */
-import bosstiary from '@tibia100/data/tibia-wiki/bosstiary'
+import bosstiary from '@tibiagram/data/tibia-wiki/bosstiary'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { BOSS_KINDS, readLua, readRaid, readWorldSpawns, type BossPoint } from '../src/bosses'

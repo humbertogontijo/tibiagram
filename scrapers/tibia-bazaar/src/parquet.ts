@@ -74,7 +74,7 @@ export async function writeParquet(
   }
   mkdirSync(dirname(path), { recursive: true })
   const tag = `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`
-  const lines = join(tmpdir(), `tibia100-${tag}.jsonl`)
+  const lines = join(tmpdir(), `tibiagram-${tag}.jsonl`)
   const tmp = `${path}.${tag}.tmp`
   writeFileSync(lines, rows.map((r) => `${JSON.stringify(r)}\n`).join(''))
   try {

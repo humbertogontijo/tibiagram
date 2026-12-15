@@ -1,4 +1,4 @@
-# @tibia100/subareas
+# @tibiagram/subareas
 
 Where each Cyclopedia subarea lies on every floor, as an estimate we can measure.
 
@@ -16,7 +16,7 @@ rest from what we do know, and scores the method against what CipSoft does publi
      rope spots). Larger yellow patches are terrain.
    - A floor change links to the floor changes facing it (within 2 tiles) one floor up and
      down.
-   - Crystal Server's teleports (`@tibia100/crystal-server`) are one-way links, and its door
+   - Crystal Server's teleports (`@tibiagram/crystal-server`) are one-way links, and its door
      tiles are walkable.
 2. **Starts**:
    - CipSoft's floor-7 masks, as they are.

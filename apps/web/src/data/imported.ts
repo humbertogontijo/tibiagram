@@ -7,11 +7,11 @@
  * cleared: turning it on replaces today's hand-picked data.
  */
 import { useSyncExternalStore } from 'react'
-import type { GuideReport } from '@tibia100/shared/worldStatus'
-import type { EventNotification, MiniWorldChangeNotification, RaidAnnouncementNotification, SharedStamp } from '@tibia100/tibia-observer'
+import type { GuideReport } from '@tibiagram/shared/worldStatus'
+import type { EventNotification, MiniWorldChangeNotification, RaidAnnouncementNotification, SharedStamp } from '@tibiagram/tibia-observer'
 import { serverDay } from '../share/day'
 
-const KEY = 'tibia100.imported'
+const KEY = 'tibiagram.imported'
 
 export type ImportedGuide = GuideReport & { from: SharedStamp }
 export type Imported = {

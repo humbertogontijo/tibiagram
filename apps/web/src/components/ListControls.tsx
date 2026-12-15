@@ -101,10 +101,18 @@ export function SortControl<S extends string>({
     <div className="sort-control">
       {quick.length > 0 && (
         <>
-          <span className="sort-label">{t('planner.sort')}</span>
-          <div className="seg sort-seg" role="group" aria-label={t('planner.sort')}>
+          <span className="sort-label rounded-sm border border-line-strong px-1.5 py-0.5 text-2xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {t('planner.sort')}
+          </span>
+          <div className="sort-seg flex min-w-0 items-stretch" role="group" aria-label={t('planner.sort')}>
             {quick.map((o) => (
-              <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}>
+              <button
+                key={o.value}
+                type="button"
+                aria-pressed={value === o.value}
+                onClick={() => onChange(o.value)}
+                className="relative h-10 shrink-0 cursor-pointer border-0 bg-transparent px-3 text-md font-medium whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-1 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary after:opacity-0 after:content-[''] hover:text-foreground aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:after:opacity-100"
+              >
                 {o.label}
               </button>
             ))}
@@ -148,10 +156,12 @@ export function SortControl<S extends string>({
 }
 
 /**
- * The bar above every list, driven by `useListView`. Compact on purpose:
+ * The bar above every list, driven by `useListView`: one bordered panel of up to three strips,
+ * hairlines between them.
  *
  * 1. the search box, the "Filters" button (with how many are on) and any `actions`;
- * 2. the `show` choice (All / Have / Missing), any `view` switch, the sort and the count;
+ * 2. the `show` choice (All / Have / Missing), any `view` switch, "Sort by" with the usual orders
+ *    as underlined tabs, and the count at the right;
  * 3. only while something is filtered: a removable chip per panel filter and "Clear filters" (the
  *    count moves here).
  *
@@ -181,9 +191,9 @@ export function ListBar<T, S extends string>({
   const panel = list.filters.filter((f) => f.def.kind !== 'show')
   const countEl = count && <span className="filters-count muted small num">{count(list.items.length)}</span>
   return (
-    <div className="list-bar">
+    <div className="list-bar mb-4 gap-0 rounded-lg border bg-card">
       {(search || panel.length > 0 || actions) && (
-        <div className="list-bar-top">
+        <div className="list-bar-top border-b p-3">
           {search && (
             <label className="search">
               <IconSearch />
@@ -201,7 +211,7 @@ export function ListBar<T, S extends string>({
           {actions}
         </div>
       )}
-      <div className="list-bar-main">
+      <div className="list-bar-main min-h-12 gap-x-3 px-3 py-1">
         {show.map((f) => {
           const d = f.def as Extract<ListFilter<unknown>, { kind: 'show' }>
           return (
@@ -218,7 +228,11 @@ export function ListBar<T, S extends string>({
         <SortControl {...list.sort} />
         {!list.active && countEl}
       </div>
-      {list.active && <ActiveFilters list={list} count={countEl} />}
+      {list.active && (
+        <div className="border-t px-3 py-2">
+          <ActiveFilters list={list} count={countEl} />
+        </div>
+      )}
     </div>
   )
 }

@@ -2,8 +2,8 @@
  * Character lookups: our Char Bazaar archive (`auctions.parquet`, `names.parquet`) and TibiaData
  * (live, best-effort).
  */
-import { normalizeName, type BazaarSnapshot } from '@tibia100/shared/siteData'
-import { fetchCharacter, type TibiaDataCharacter } from '@tibia100/tibiadata'
+import { normalizeName, type BazaarSnapshot } from '@tibiagram/shared/siteData'
+import { fetchCharacter, type TibiaDataCharacter } from '@tibiagram/tibiadata'
 import { checkedTable, warmBazaar } from './bazaarFiles'
 import type { Catalog, Metric } from './catalog'
 import { newCharacter, snapshotId, type Character, type Sex } from './characters'

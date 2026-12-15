@@ -1,5 +1,5 @@
 /**
- * The character's road to 100%: the completion score (rules in `@tibia100/shared/completion`)
+ * The character's road to 100%: the completion score (rules in `@tibiagram/shared/completion`)
  * worked out from what the character has (the planner is `planner.ts`, title proofs `titles.ts`).
  *
  * The score counts finished entries in nine categories and averages them with equal weight; the
@@ -25,8 +25,8 @@ import {
   type CompletionParts,
   type PartKey,
   type ScorePart,
-} from '@tibia100/shared/completion'
-import { maxParts as sharedMaxParts } from '@tibia100/shared/scoreMax'
+} from '@tibiagram/shared/completion'
+import { maxParts as sharedMaxParts } from '@tibiagram/shared/scoreMax'
 import { STEP_MAX, type Catalog } from '../data/catalog'
 import type { Character } from '../data/characters'
 import { fmt, labels } from '../i18n'

@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react'
 import { assetUrl } from '../lib/paths'
 
-import type { BossPin, SpawnSquare, SpawnsFile } from '@tibia100/shared/siteData'
+import type { BossPin, SpawnSquare, SpawnsFile } from '@tibiagram/shared/siteData'
 
 export type { BossPin, SpawnSquare, SpawnsFile }
 

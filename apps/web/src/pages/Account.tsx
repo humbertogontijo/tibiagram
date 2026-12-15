@@ -1,11 +1,11 @@
 /**
- * The visitor's "account": everything that is theirs on Tibia100, kept in this browser. Their
+ * The visitor's "account": everything that is theirs on Tibiagram, kept in this browser. Their
  * saved characters, their preferences (every setting they can tweak elsewhere, in one place), their
  * notifications (each kind with its own sound; raids per character), and Tibia Observer, which
  * watches those characters' worlds, and the Network (sharing what players input from the game
  * with each other, over Nostr). All of it moves to another browser in one encrypted account
  * export; a single character has its own export. (Characters on the
- * Tibia account that aren't on Tibia100 yet are offered on the add page.)
+ * Tibia account that aren't on Tibiagram yet are offered on the add page.)
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'

@@ -153,8 +153,8 @@ export function RaidNotifications() {
 function CharacterRaidRow({ r, linked, onMode }: { r: CharacterRaids; linked: boolean; onMode: (m: RaidAlarmMode) => void }) {
   const t = useT()
   return (
-    <li className="stack gap-8">
-      <div className="row gap-8 wrap items-center">
+    <li className="stack gap-2">
+      <div className="row gap-2 wrap items-center">
         <span className="grow min-0">
           <b>{r.character.name}</b> <span className="muted small">{r.world}</span>
         </span>

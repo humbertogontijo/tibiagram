@@ -1,4 +1,4 @@
-# @tibia100/crystal-server
+# @tibiagram/crystal-server
 
 What Crystal Server's world says about the Tibia map (upstream `zimbadev/crystalserver`, at the
 commit pinned in `scripts/crystal.ts`), as static data in `data/crystal-server/`: spawns, NPCs,

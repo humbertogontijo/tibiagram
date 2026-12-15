@@ -42,7 +42,7 @@ jobs:
       - name: The deployed proxy names this commit
         run: |
           sleep 10
-          curl -fsS https://proxy.tibia100.workers.dev/version | tee version.json
+          curl -fsS https://proxy.tibiagram.workers.dev/version | tee version.json
           grep -q '"commit":"${{ github.sha }}"' version.json
 
   server-save:

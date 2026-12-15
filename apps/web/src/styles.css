@@ -124,8 +124,7 @@
   --icon: 16px;
   --icon-lg: 18px;
   --container: 1120px;
-  --topbar-h: 60px;
-  --bottom-nav-h: 64px;
+  --topbar-h: 48px;
   /* Looks (outfits, mounts, monsters, NPCs): game tiles are 32px and a look is never drawn on less
      than 2×2 of them, nor at a fraction of its pixels. See .look-canvas. */
   --look: 64px;
@@ -265,83 +264,6 @@ kbd {
 /* ==========================================================================
    Shell
    ========================================================================== */
-.shell {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-.container {
-  width: 100%;
-  max-width: var(--container);
-  margin: 0 auto;
-  padding: 0 var(--space-4);
-}
-@media (min-width: 720px) {
-  .container {
-    padding: 0 var(--space-6);
-  }
-}
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-bar);
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
-}
-.topbar-inner {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  height: var(--topbar-h);
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--text);
-  font-family: var(--font-brand);
-  font-size: var(--fs-2xl);
-  font-weight: var(--fw-semibold);
-  letter-spacing: var(--ls-tight);
-  white-space: nowrap;
-}
-.brand:hover {
-  color: var(--text);
-}
-.brand-mark {
-  width: 28px;
-  height: 28px;
-  flex: none;
-}
-.brand-name span {
-  color: var(--accent);
-}
-.nav {
-  display: flex;
-  gap: var(--space-0-5);
-  margin-left: var(--space-2);
-}
-.nav a {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  color: var(--text-2);
-  font-weight: var(--fw-medium);
-  font-size: var(--fs-md);
-}
-.nav a:hover {
-  color: var(--text);
-  background: var(--surface-2);
-}
-.nav a.active {
-  color: var(--text);
-  background: var(--surface-3);
-}
-.topbar-actions {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
 /* Language picker: a compact "EN" pill over an invisible native select (native menu on phones). */
 .lang-picker {
   position: relative;
@@ -377,51 +299,9 @@ kbd {
   font-size: var(--fs-md);
 }
 @media (max-width: 719px) {
-  .bottom-nav {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    z-index: var(--z-nav);
-    margin: 0;
-    justify-content: space-around;
-    padding: var(--space-1-5) var(--space-2) calc(var(--space-1-5) + env(safe-area-inset-bottom));
-    background: var(--surface);
-    border-top: 1px solid var(--border);
-  }
-  .bottom-nav a {
-    flex: 1;
-    text-align: center;
-    font-size: var(--fs-sm);
-  }
-  .shell {
-    padding-bottom: var(--bottom-nav-h);
-  }
   .hide-mobile {
     display: none !important;
   }
-}
-main {
-  flex: 1;
-  padding: var(--space-8) 0 var(--space-14);
-}
-.footer {
-  border-top: 1px solid var(--border);
-  padding: var(--space-6) 0 var(--space-8);
-  color: var(--muted);
-  font-size: var(--fs-sm);
-}
-.footer-inner {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2-5) var(--space-6);
-  align-items: center;
-  justify-content: space-between;
-}
-.footer-links {
-  display: flex;
-  gap: var(--space-4);
-  flex-wrap: wrap;
 }
 .linkish {
   background: none;
@@ -717,21 +597,6 @@ main {
   flex-wrap: wrap;
 }
 /* Helpers are named by their px, on the space scale. */
-.gap-4 {
-  gap: var(--space-1);
-}
-.gap-8 {
-  gap: var(--space-2);
-}
-.gap-12 {
-  gap: var(--space-3);
-}
-.gap-16 {
-  gap: var(--space-4);
-}
-.gap-24 {
-  gap: var(--space-6);
-}
 .grow {
   flex: 1;
   min-width: 0;
@@ -741,78 +606,6 @@ main {
 }
 .between {
   justify-content: space-between;
-}
-.justify-center {
-  justify-content: center;
-}
-.justify-end {
-  justify-content: flex-end;
-}
-.items-center {
-  align-items: center;
-}
-.items-end {
-  align-items: flex-end;
-}
-.self-start {
-  align-self: flex-start;
-}
-.self-center {
-  align-self: center;
-}
-.self-end {
-  align-self: flex-end;
-}
-.m-0 {
-  margin: 0;
-}
-.mt-4 {
-  margin-top: var(--space-1);
-}
-.mt-6 {
-  margin-top: var(--space-1-5);
-}
-.mt-8 {
-  margin-top: var(--space-2);
-}
-.mt-10 {
-  margin-top: var(--space-2-5);
-}
-.mt-12 {
-  margin-top: var(--space-3);
-}
-.mt-16 {
-  margin-top: var(--space-4);
-}
-.mt-20 {
-  margin-top: var(--space-5);
-}
-.mt-24 {
-  margin-top: var(--space-6);
-}
-.mb-6 {
-  margin-bottom: var(--space-1-5);
-}
-.mb-12 {
-  margin-bottom: var(--space-3);
-}
-.mb-16 {
-  margin-bottom: var(--space-4);
-}
-.mb-20 {
-  margin-bottom: var(--space-5);
-}
-.mb-24 {
-  margin-bottom: var(--space-6);
-}
-.text-ok {
-  color: var(--ok);
-}
-.text-danger {
-  color: var(--danger);
-}
-.capitalize {
-  text-transform: capitalize;
 }
 .break-anywhere {
   overflow-wrap: anywhere;
@@ -2168,11 +1961,6 @@ details.method ul {
   gap: var(--space-2);
   width: min(440px, calc(100vw - 32px));
 }
-@media (max-width: 719px) {
-  .toasts {
-    bottom: calc(var(--bottom-nav-h) + var(--space-5));
-  }
-}
 .toast {
   display: flex;
   align-items: center;
@@ -2400,19 +2188,6 @@ a > svg,
   width: 16px;
   height: 16px;
   flex: none;
-}
-
-/* Mobile bottom nav lives outside the (backdrop-filtered) header */
-.bottom-nav {
-  display: none;
-}
-@media (max-width: 719px) {
-  .topbar .nav {
-    display: none;
-  }
-  .bottom-nav {
-    display: flex;
-  }
 }
 
 /* ---- entry details ------------------------------------------------------------------- */
@@ -3058,11 +2833,6 @@ a > svg,
   box-shadow: var(--shadow-float);
   font-size: var(--fs-md);
 }
-@media (max-width: 719px) {
-  .edit-bar {
-    bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
-  }
-}
 /* Phones: the status gets its own line, the buttons the one below. */
 @media (max-width: 559px) {
   .edit-bar {
@@ -3572,7 +3342,7 @@ button.slot-badge[aria-pressed='false']:hover {
 }
 
 /* ==========================================================================
-   Completion (Tibia100)
+   Completion (Tibiagram)
    ========================================================================== */
 .radar {
   flex: none;
@@ -7370,24 +7140,6 @@ button.compact-axis {
 
 /* ---- landing: your characters first --------------------------------------------------- */
 
-/* ---- top nav: eight links ------------------------------------------------------------ */
-.topbar .nav {
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.topbar .nav::-webkit-scrollbar {
-  display: none;
-}
-.topbar .nav a {
-  white-space: nowrap;
-}
-@media (max-width: 899px) {
-  .topbar .nav a {
-    padding: var(--space-2) var(--space-2);
-  }
-}
-
 /* The ASC / DESC button beside the sorts. */
 .sort-dir {
   min-width: 52px;
@@ -7658,8 +7410,7 @@ button.compact-axis {
     position: fixed;
     left: 0;
     right: 0;
-    /* Above the bottom nav, which would otherwise cover the sheet's buttons. */
-    bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+    bottom: env(safe-area-inset-bottom);
     top: auto;
     width: auto;
     max-width: none;

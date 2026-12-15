@@ -102,13 +102,13 @@ function NpcDetailsDialog({ name, world, onClose }: { name: string; world: strin
     <Dialog open onClose={onClose} title={name} subtitle={traveler ? t('map.rashidEyebrow') : t('npc.kind')}>
       <div className="details-head">
         <div className="details-art">{look && <NpcLook look={look} name={name} />}</div>
-        <div className="grow min-0 stack gap-8">
+        <div className="grow min-0 stack gap-2">
           {rashid && (
             <p className="m-0">{t('map.rashidToday', { town: rashid.spots.find((s) => s.day === today)?.town ?? '?' })}</p>
           )}
           {yasir && <p className="m-0">{yasirText(t, yasirAt, world)}</p>}
           {!traveler && !spots.length && <p className="muted small m-0">{t('npc.notOnMap')}</p>}
-          <div className="row gap-8 wrap">
+          <div className="row gap-2 wrap">
             {onMap && <MapLink to={{ n: name }} />}
             <a className="btn btn-sm" href={wikiUrl(name)} target="_blank" rel="noreferrer" title={t('npc.wikiHint')}>
               <IconExternal />

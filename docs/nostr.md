@@ -39,7 +39,7 @@ fallback to reconsider. It is not part of this plan.
 
 ## Identity
 
-- **Key.** By default the site makes a separate Tibia100 key and keeps it in the browser. The account
+- **Key.** By default the site makes a separate Tibiagram key and keeps it in the browser. The account
   export carries it, and the site can show it as `nsec`, or as a password-encrypted `ncryptsec`
   (NIP-49). Players can choose a NIP-07 browser extension instead (`window.nostr`, so the site
   never holds the key). The separate key is the default because published readings may stay public
@@ -51,7 +51,7 @@ fallback to reconsider. It is not part of this plan.
     someone's character.
   - **Verified:** the character name and world, like "Knightly (Antica) ✓". Following someone is
     "follow Knightly", not passing `npub` links around.
-- **Profile.** With a Tibia100 key, the profile's (kind 0) name is the main verified character. With
+- **Profile.** With a Tibiagram key, the profile's (kind 0) name is the main verified character. With
   the player's own Nostr identity, the site only adds the character claims and leaves the rest of
   their profile alone.
 - **Changing keys.** Before making a new key where a verified one already exists (for example a new
@@ -90,7 +90,7 @@ remains.
 `share/kinds/day.ts`): everything the player shares about that world's day, so players vote on
 the day, not on each thing in it. A newer post from the same player replaces the older (addressable,
 same `d`), so the day grows as they input more; it goes out again only when it changed
-(`nostr/publishing.ts` keeps today's content per world, `tibia100.nostrDay`).
+(`nostr/publishing.ts` keeps today's content per world, `tibiagram.nostrDay`).
 
 | Field | Value |
 |---|---|
@@ -119,7 +119,7 @@ each replacing the last.
 only the site reads them; signing and relays in `apps/web/src/nostr/`, a lazy chunk.
 
 The spec goes in this repo, shaped like a NIP. A NIP-89 handler (kind 31990, `bun run
-nostr:handler`) tells other clients that Tibia100 opens these posts, at `/n/<naddr|nevent>`.
+nostr:handler`) tells other clients that Tibiagram opens these posts, at `/n/<naddr|nevent>`.
 
 ## Trust (all in the client)
 
@@ -234,7 +234,7 @@ fragment of `/s#…` (`share/link.ts`), the same events relays carry:
 | 36103 | A collection (was `/collections/shared#…`) | Links |
 | 36107 | A player's day on a world: guide answers, Observer's facts, and in a link the Dream Scar turn (kept 45 days) | Links, relays |
 | 10011 | A player's verified characters (NIP-39 `["i", "tibia:<name>", <Name>]`) | Relays |
-| 30000 | The players a key follows (NIP-51 follow set, `d` `tibia100-follows`) | Relays |
+| 30000 | The players a key follows (NIP-51 follow set, `d` `tibiagram-follows`) | Relays |
 | 7 | A vote on a player's day (NIP-25: `+` right, `-` wrong, `0` taken back) | Relays |
 | 5 | A player deleting their day post (NIP-09, by its address `a`, with `k` 36107) | Relays |
 
@@ -254,7 +254,7 @@ with real events). relay.damus.io didn't connect, nostr.wine wants payment, snor
 **Follows, votes and mutes** (decided 2026-12-10, after a short-lived "star"):
 
 - **Follow** is public: each player's follows are one NIP-51 follow set (kind 30000, `d` =
-  `tibia100-follows`, with proof of work, `publishFollows`). Not kind 3: with an extension key that
+  `tibiagram-follows`, with proof of work, `publishFollows`). Not kind 3: with an extension key that
   would overwrite the player's real Nostr follow list.
 - **👍 Right / 👎 Wrong** on a player's day (their day post; decided 2026-12-10, votes on each
   item made no sense): in Network → Receive above their share, and in the menu on their name
@@ -333,7 +333,7 @@ cache and the next minute tries to open it again.
 
 **Keys from elsewhere** (2026-12-11): besides the key made here, a player can bring an `nsec`, a
 NIP-07 extension, or a **NIP-46 remote signer** (`bunker://…` or a NIP-05 name pointing to one; the
-bunker keeps the key and the site keeps only its session key, `tibia100.nostrBunker`, which moves
+bunker keeps the key and the site keeps only its session key, `tibiagram.nostrBunker`, which moves
 with the account export). For a key brought from elsewhere, its own Nostr **follow list (kind 3)
 and public mute list (kind 10000)** count here as followed and muted (`nostr/profileLists.ts`,
 read at most daily); nothing is copied into the site's lists or published, and what's followed or
@@ -341,7 +341,7 @@ muted here wins. Account → Network → Relays can **add the relays from its NI
 here publishes its NIP-65 list** (kind 10002) with the site's relays, again whenever they change,
 so other Nostr apps know where its posts are.
 
-**NIP-89** (2026-12-11): the site's handler note (kind 31990, `d` = `tibia100`, `k` = 36107) is
+**NIP-89** (2026-12-11): the site's handler note (kind 31990, `d` = `tibiagram`, `k` = 36107) is
 published once with the site's own key (`bun run nostr:handler`, which prints it;
 `NOSTR_APP_NSEC=… bun run nostr:handler --publish` sends it). It points other apps at
 `/n/<naddr|nevent>`, which reads the post from the relays (and the code's relay hints) and shows it

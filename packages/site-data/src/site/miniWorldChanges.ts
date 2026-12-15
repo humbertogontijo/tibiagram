@@ -4,8 +4,8 @@
  * resolve, so a rename on the wiki or a typo shows up in the build instead of quietly dropping the
  * offer.
  */
-import type { MiniWorldChangeEntry, SiteCatalog, WorldChangeEntry } from '@tibia100/shared/siteData'
-import { creatureKey } from '@tibia100/tibia-bazaar/canon'
+import type { MiniWorldChangeEntry, SiteCatalog, WorldChangeEntry } from '@tibiagram/shared/siteData'
+import { creatureKey } from '@tibiagram/tibia-bazaar/canon'
 import { MINI_WORLD_CHANGES } from './miniWorldChanges.data.ts'
 import { WORLD_CHANGES } from './worldChanges.data.ts'
 

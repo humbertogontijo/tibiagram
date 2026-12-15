@@ -10,12 +10,12 @@
  *
  * Nothing is stored anywhere but here.
  */
-import { fetchCharacter } from '@tibia100/tibiadata'
+import { fetchCharacter } from '@tibiagram/tibiadata'
 import { KIND, tagValues, type ShareEvent, type SignedEvent } from '../share/event'
 import { myPubkey, npub, publish, query, sign } from './client'
 import { localSecret, nostrSettings } from './settings'
 
-const CACHE_KEY = 'tibia100.nostrVerified'
+const CACHE_KEY = 'tibiagram.nostrVerified'
 const OK_MS = 24 * 3_600_000
 const FAIL_MS = 3_600_000
 const PLATFORM = 'tibia:'
@@ -136,7 +136,7 @@ export async function claimCharacter(name: string): Promise<ClaimResult> {
   const out: SignedEvent[] = [identities]
   // A profile only for the key made here: a player's own Nostr profile is theirs to name.
   if (nostrSettings().signer === 'local' && localSecret()) {
-    const profile = await sign({ kind: 0, created_at: now, tags: [], content: JSON.stringify({ name: c.name, about: `${c.name} (${c.world}) on Tibia100` }) })
+    const profile = await sign({ kind: 0, created_at: now, tags: [], content: JSON.stringify({ name: c.name, about: `${c.name} (${c.world}) on Tibiagram` }) })
     if (profile) out.push(profile)
   }
   await publish(out)

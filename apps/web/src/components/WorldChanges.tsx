@@ -6,8 +6,8 @@
  * list is a click away (`WorldChangesLink`).
  */
 import { useMemo, useState } from 'react'
-import type { WorldChangeEntry } from '@tibia100/shared/siteData'
-import type { GuideReport } from '@tibia100/shared/worldStatus'
+import type { WorldChangeEntry } from '@tibiagram/shared/siteData'
+import type { GuideReport } from '@tibiagram/shared/worldStatus'
 import type { Catalog } from '../data/catalog'
 import type { Character } from '../data/characters'
 import type { Offer } from '../lib/observerLinks'
@@ -67,7 +67,7 @@ export function WorldChangesToday({ catalog, character }: { catalog: Catalog; ch
   const rows = useMemo(() => all.filter((r) => said[r.change.name]), [all, said])
   const tiles = useTiles(rows, said)
   return (
-    <section className="stack gap-16">
+    <section className="stack gap-4">
       {tiles.length > 0 && <TileGrid catalog={catalog} tiles={tiles} name={character?.name ?? t('events.you')} />}
       {character && (
         <ReadFoot character={character}>

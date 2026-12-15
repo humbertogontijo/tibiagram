@@ -1,11 +1,11 @@
 /**
  * Where a character's score falls among every bazaar character's (`scores.parquet`, see
- * `@tibia100/shared/scoreTable`): one small row read per combination of counted categories.
+ * `@tibiagram/shared/scoreTable`): one small row read per combination of counted categories.
  */
 import { useEffect, useState } from 'react'
-import { completionRatio } from '@tibia100/shared/completion'
-import { maxParts } from '@tibia100/shared/scoreMax'
-import { percentileAt, scoreTableKey } from '@tibia100/shared/scoreTable'
+import { completionRatio } from '@tibiagram/shared/completion'
+import { maxParts } from '@tibiagram/shared/scoreMax'
+import { percentileAt, scoreTableKey } from '@tibiagram/shared/scoreTable'
 import type { Completion } from '../lib/completion'
 import { checkedTable } from './bazaarFiles'
 import type { Catalog } from './catalog'

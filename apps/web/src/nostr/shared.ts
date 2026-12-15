@@ -7,8 +7,8 @@
  * Today's posts are kept per world as they're read; {@link watchWorlds} keeps a relay subscription
  * open for the worlds shown, so a new post is weighed in when it arrives instead of at the next read.
  */
-import type { GuideReport } from '@tibia100/shared/worldStatus'
-import type { EventNotification, MiniWorldChangeNotification, RaidAnnouncementNotification, SharedStamp, Votes } from '@tibia100/tibia-observer'
+import type { GuideReport } from '@tibiagram/shared/worldStatus'
+import type { EventNotification, MiniWorldChangeNotification, RaidAnnouncementNotification, SharedStamp, Votes } from '@tibiagram/tibia-observer'
 import { serverDay, worldDayFilter, worldKey, ymd } from '../share/day'
 import { KIND, seconds, tagValues, type SignedEvent } from '../share/event'
 import { dayCodec, type DayShare } from '../share/kinds/day'

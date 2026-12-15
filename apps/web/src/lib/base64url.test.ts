@@ -19,7 +19,7 @@ describe('base64url', () => {
 
 describe('inflateCapped', () => {
   test('inflates what fits', () => {
-    const text = 'Tibia100 '.repeat(5000)
+    const text = 'Tibiagram '.repeat(5000)
     expect(strFromU8(inflateCapped(deflateSync(strToU8(text))))).toBe(text)
   })
 

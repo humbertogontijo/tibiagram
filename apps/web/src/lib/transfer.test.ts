@@ -4,7 +4,7 @@ import { testCatalog } from '../data/catalog.fixtures'
 import type { Character } from '../data/characters'
 import { exportAs, readTransfer } from './transfer'
 
-;(globalThis as { location?: unknown }).location ??= { origin: 'https://tibia100.test' }
+;(globalThis as { location?: unknown }).location ??= { origin: 'https://tibiagram.test' }
 
 function catalog(): Catalog {
   const raw = {
@@ -106,7 +106,7 @@ describe('transfer', () => {
   })
 
   test('auction links and junk', () => {
-    expect(readTransfer('https://tibia100.test/snapshot/auction#123', cat)).toEqual({ kind: 'auction', auctionId: 123 })
+    expect(readTransfer('https://tibiagram.test/snapshot/auction#123', cat)).toEqual({ kind: 'auction', auctionId: 123 })
     expect(readTransfer('{"hello": 1}', cat)).toBeNull()
     expect(readTransfer('not a link', cat)).toBeNull()
     expect(readTransfer('   ', cat)).toBeNull()

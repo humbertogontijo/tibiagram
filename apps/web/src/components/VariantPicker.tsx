@@ -20,10 +20,10 @@ export function VariantPicker({
   const t = useT()
   const label = (key: string) => variantLabel(catalog.index.bestiary.get(key)!)
   return (
-    <div className="card card-pad stack gap-12">
+    <div className="card card-pad stack gap-3">
       <div>
         <h2 className="section-title">{t('add.variantsTitle')}</h2>
-        <p className="muted small mt-4">{t('add.variantsText', { names: groups.map((g) => g.name).join(', ') })}</p>
+        <p className="muted small mt-1">{t('add.variantsText', { names: groups.map((g) => g.name).join(', ') })}</p>
       </div>
       {groups.map((g) => (
         <div key={g.keys[0]} className="variant-group">

@@ -7,7 +7,7 @@
  * (`ruleIds`) or anything else about who asked. Each is in Observer's own shape, so readers merge it
  * into an Observer answer as is (`shared: true`).
  */
-import type { EventNotification, MiniWorldChangeNotification, RaidAnnouncementNotification } from '@tibia100/tibia-observer'
+import type { EventNotification, MiniWorldChangeNotification, RaidAnnouncementNotification } from '@tibiagram/tibia-observer'
 
 const WORLD = /^[A-Z][A-Za-z' -]{1,30}$/
 

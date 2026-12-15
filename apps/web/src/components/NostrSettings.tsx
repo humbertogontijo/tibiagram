@@ -99,7 +99,7 @@ export function NostrSettings() {
             {t('nostr.share')}
             <span className="muted small">{t('nostr.shareSub')}</span>
           </span>
-          <div className="stack gap-8 min-0">
+          <div className="stack gap-2 min-0">
             <label className="toggle nostr-master">
               <input type="checkbox" checked={s.share} onChange={(e) => void setShare(e.target.checked)} />
               <span>
@@ -107,7 +107,7 @@ export function NostrSettings() {
               </span>
             </label>
             {s.share && (
-              <ul className="stack gap-4 nostr-kinds">
+              <ul className="stack gap-1 nostr-kinds">
                 <ShareKind source="manual" label={t('nostr.shareGuide')} />
                 {observer ? (
                   <>
@@ -127,12 +127,12 @@ export function NostrSettings() {
         <PeopleRow mods={mods} load={load} />
       </div>
 
-      <div className="stack gap-8">
+      <div className="stack gap-2">
         <div>
           <h3 id="nostr" className="subsection-title">
             Nostr
           </h3>
-          <p className="muted small mt-4">{t('net.nostrSub')}</p>
+          <p className="muted small mt-1">{t('net.nostrSub')}</p>
         </div>
         <div className="card settings nostr-settings">
           <KeyRow mods={mods} load={load} pubkey={pubkey} setPubkey={setPubkey} />
@@ -202,13 +202,13 @@ function KeyRow({
         {t('nostr.key')}
         <span className="muted small">{t('nostr.keySub')}</span>
       </span>
-      <div className="stack gap-8 min-0">
+      <div className="stack gap-2 min-0">
         {pubkey && mods ? (
           <>
             <p className="small">
               {label}: <code className="nostr-npub">{mods[0].shortNpub(pubkey)}</code>
             </p>
-            <div className="row gap-4 wrap">
+            <div className="row gap-1 wrap">
               <button type="button" className="btn btn-sm" onClick={() => copy(mods[0].npub(pubkey), t('nostr.npubCopied'))}>
                 <IconCopy /> {t('nostr.copyNpub')}
               </button>
@@ -240,7 +240,7 @@ function KeyRow({
         ) : (
           <>
             <p className="muted small">{t('nostr.noKey')}</p>
-            <div className="row gap-4 wrap">
+            <div className="row gap-1 wrap">
               <button type="button" className="btn btn-sm" onClick={() => void load().then(([c]) => setPubkey(c.makeLocalKey()))}>
                 {t('nostr.makeKey')}
               </button>
@@ -267,13 +267,13 @@ function KeyRow({
             </div>
             {importing === 'bunker' && (
               <form
-                className="stack gap-4"
+                className="stack gap-1"
                 onSubmit={(e) => {
                   e.preventDefault()
                   void connect()
                 }}
               >
-                <div className="row gap-4">
+                <div className="row gap-1">
                   <input
                     className="input grow"
                     autoComplete="off"
@@ -293,7 +293,7 @@ function KeyRow({
             )}
             {importing === 'nsec' && (
               <form
-                className="row gap-4"
+                className="row gap-1"
                 onSubmit={(e) => {
                   e.preventDefault()
                   void load().then(async ([c]) => {
@@ -349,7 +349,7 @@ function MainRow({ mods, pubkey }: { mods: [Client, Verify] | null; pubkey: stri
         {t('nostr.main')}
         <span className="muted small">{t('nostr.mainSub')}</span>
       </span>
-      <div className="stack gap-8 min-0">
+      <div className="stack gap-2 min-0">
         {!main ? (
           <p className="muted small m-0">
             {t('nostr.mainNone')} <Link to="/add">{t('acct.addCharacter')}</Link>
@@ -419,13 +419,13 @@ function PeopleRow({ mods, load }: { mods: [Client, Verify] | null; load: () => 
         {t('nostr.people')}
         <span className="muted small">{t('nostr.peopleSub')}</span>
       </span>
-      <div className="stack gap-8 min-0">
+      <div className="stack gap-2 min-0">
         {!followed.length && !mutes.length && <p className="muted small m-0">{t('nostr.peopleNone')}</p>}
         <PeopleList title={t('nostr.followingList')} icon={<IconFollow filled />} keys={followed} onRemove={(k) => follow(k, false)} removeLabel={t('nostr.unfollow')} />
         <PeopleList title={t('nostr.muted')} keys={mutes} onRemove={(k) => setMuted(k, false)} removeLabel={t('nostr.unmute')} />
         <ProfileListsLine />
         <form
-          className="row gap-4"
+          className="row gap-1"
           onSubmit={(e) => {
             e.preventDefault()
             void add()
@@ -455,7 +455,7 @@ function ProfileListsLine() {
   }, [signer, madeHere, lists])
   if (!signer || madeHere) return null
   return (
-    <p className="muted small m-0 row gap-4 wrap">
+    <p className="muted small m-0 row gap-1 wrap">
       <span>{lists ? t('nostr.profileLists', { f: lists.follows.length, m: lists.mutes.length }) : t('nostr.profileListsNone')}</span>
       <button
         type="button"
@@ -477,7 +477,7 @@ function ProfileListsLine() {
 function PeopleList({ title, icon, keys, onRemove, removeLabel }: { title: string; icon?: React.ReactNode; keys: string[]; onRemove: (k: string) => void; removeLabel: string }) {
   if (!keys.length) return null
   return (
-    <div className="stack gap-4">
+    <div className="stack gap-1">
       <span className="small muted">{title}</span>
       <ul className="setting-list">
         {keys.map((k) => (
@@ -532,7 +532,7 @@ function RelaysRow() {
         {t('nostr.relays')}
         <span className="muted small">{t('nostr.relaysSub')}</span>
       </span>
-      <div className="stack gap-8 min-0">
+      <div className="stack gap-2 min-0">
         <ul className="setting-list nostr-relays">
           {relays.map((r) => (
             <li key={r}>
@@ -554,7 +554,7 @@ function RelaysRow() {
           ))}
         </ul>
         <form
-          className="row gap-4"
+          className="row gap-1"
           onSubmit={(e) => {
             e.preventDefault()
             add()
@@ -566,7 +566,7 @@ function RelaysRow() {
           </button>
         </form>
         {(relays.join() !== DEFAULT_RELAYS.join() || (signer && !madeHere)) && (
-          <div className="row gap-4 wrap">
+          <div className="row gap-1 wrap">
             {signer && !madeHere && (
               <button type="button" className="btn btn-sm btn-ghost" disabled={fromProfile} onClick={() => void addFromProfile()}>
                 {t('nostr.profileRelays')}

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { finishTick, planTick, watchDate, type ServerSaveCycle, type WorldDetail, type WorldSnapshot } from '@tibia100/tibiadata'
+import { finishTick, planTick, watchDate, type ServerSaveCycle, type WorldDetail, type WorldSnapshot } from '@tibiagram/tibiadata'
 import { tick, type Store } from './tick'
 
 /** The Durable Object's two steps over a Map, as ServerSaveStore runs them. */

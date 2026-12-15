@@ -3,12 +3,12 @@
  * there (by its game name, never translated), else what's open. A mark
  * says whether its content can be done now (✅), can't (❌), is on its way (⏳), is about to
  * change (⚠️) or sleeps (💤); none when it's neither (Overhunting's deer or wolves).
- * One entry per answer in `GUIDE_ANSWERS` (`@tibia100/shared/worldStatus`), in its order; the
+ * One entry per answer in `GUIDE_ANSWERS` (`@tibiagram/shared/worldStatus`), in its order; the
  * guide's own sentence stays as the source, shown on hover. Written by hand from TibiaWiki's world
  * change spoiler pages, read 2026-12-14. A guide's answer can't say more than it does: it doesn't
  * say how many of Horestis' five jars are left, only whether any are.
  */
-import { GUIDE_ANSWERS, sentenceIndex } from '@tibia100/shared/worldStatus'
+import { GUIDE_ANSWERS, sentenceIndex } from '@tibiagram/shared/worldStatus'
 import type { MessageKey } from '../i18n'
 
 export type GuideMark = '✅' | '❌' | '⏳' | '⚠️' | '💤' | ''

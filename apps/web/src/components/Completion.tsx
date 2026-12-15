@@ -18,7 +18,7 @@ import {
   type PartKey,
   type ScorePart,
 } from '../lib/completion'
-import { completionRatio } from '@tibia100/shared/completion'
+import { completionRatio } from '@tibiagram/shared/completion'
 import { useScorePercentile } from '../data/scores'
 import type { PartSource, SourceStatus } from '../lib/partSources'
 import { IconAlert, IconCheck, IconChevronDown, IconInfo, IconSliders } from './icons'
@@ -238,11 +238,11 @@ function CategoryRow({
   const detail = PART_DETAIL[k]?.(completion)
   return (
     <div className={`axis-cat cat-${k}${on ? '' : ' part-off'}`}>
-      <div className="row between gap-8">
+      <div className="row between gap-2">
         <span className="axis-cat-label" title={PART_RULE[k]}>
           {PART_LABEL[k]}
         </span>
-        <span className="row gap-8">
+        <span className="row gap-2">
           <span className="axis-cat-pct">{formatShare(f)}</span>
           {toggle && (
             <label className="part-toggle" title={on ? t('card.counts') : t('card.leftOut')} onClick={(e) => e.stopPropagation()}>
@@ -325,7 +325,7 @@ export function CompletionCard({
             const f = share ?? completionRatio(completion.have, completion.max, AXIS_PARTS[a])
             const body = (
               <>
-                <span className="row between gap-8">
+                <span className="row between gap-2">
                   <span className="part-label">{AXIS_LABEL[a]}</span>
                   <span className="part-pct">{formatShare(f)}</span>
                 </span>
@@ -363,7 +363,7 @@ export function CompletionCard({
             <span className="eyebrow">
               {custom ? t('card.completedOf', { n: parts.length, total: COMPLETION_PARTS.length }) : t('card.completed')}
             </span>
-            <span className="row gap-8">
+            <span className="row gap-2">
               {onCompact && !choosing && (
                 <button type="button" className="btn btn-sm btn-ghost" aria-expanded onClick={() => onCompact(true)}>
                   {t('card.hideDetails')}
@@ -430,7 +430,7 @@ export function CompletionCard({
                   }
                 : {})}
             >
-              <div className="row between gap-8">
+              <div className="row between gap-2">
                 <span className="part-label">{AXIS_LABEL[a]}</span>
                 <span className="part-pct">{formatShare(f)}</span>
               </div>

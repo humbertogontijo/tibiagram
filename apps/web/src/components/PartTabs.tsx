@@ -26,14 +26,7 @@ export const PART_METRIC: Partial<Record<PartKey, Metric>> = {
   mounts: 'mount',
 }
 
-/** Each tab's name in `?tab=` / `?cat=`: its label's (the bestiary tab's key is `charm`). */
-const PART_SLUG: Partial<Record<PartKey, string>> = { charm: 'bestiary', boss: 'bosstiary' }
-export const partSlug = (k: PartKey): string => PART_SLUG[k] ?? k
-
-/** Reads a `?tab=` / `?cat=` value: the tab it names, else the fallback. */
-export function parsePart(v: string | null, fallback: PartKey): PartKey {
-  return TABS.find((k) => partSlug(k) === v) ?? fallback
-}
+export { parsePart, partSlug } from '../lib/siteNav'
 
 /** How many entries in the category are held by under 1% of characters (or nobody seen). */
 function rareCount(catalog: Catalog, part: PartKey): number {

@@ -5,7 +5,7 @@
 import { holderPct, isMonsterMetric, STEP_MAX, type AnyEntry, type BestiaryEntry, type Catalog, type Metric, type OutfitEntry } from '../data/catalog'
 import type { Character } from '../data/characters'
 import { killThresholds } from '../data/characterFile'
-import { monsterEchoPoints } from '@tibia100/shared/completion'
+import { monsterEchoPoints } from '@tibiagram/shared/completion'
 import { outfitComplete, outfitFullPct } from './insights'
 import { outfitExclusions, type OutfitBlock } from './questChoices'
 

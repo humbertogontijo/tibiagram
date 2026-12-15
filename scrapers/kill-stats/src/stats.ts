@@ -3,7 +3,7 @@
  * per world per day, each creature's kills on the last day).
  *
  * A boss that spawns in the world is killed about once a spawn, so the days between kills on a
- * world follow its spawn interval (`@tibia100/kill-stats`' spawn model fits it). Bosses fought
+ * world follow its spawn interval (`@tibiagram/kill-stats`' spawn model fits it). Bosses fought
  * through a lever or a quest are killed several times a day on busy worlds; they have no respawn to
  * predict and are left out.
  */

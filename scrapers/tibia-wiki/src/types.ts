@@ -1,9 +1,9 @@
-import type { MonsterStats } from '@tibia100/shared/siteData'
+import type { MonsterStats } from '@tibiagram/shared/siteData'
 import type { AchievementCategory } from './catalog/achievementCategory'
 
 export type { MonsterStats }
 
-/** TibiaWiki-derived catalog row shapes (split modules in `@tibia100/tibia-wiki/generated/v1`). */
+/** TibiaWiki-derived catalog row shapes (split modules in `@tibiagram/tibia-wiki/generated/v1`). */
 
 export type AchievementCatalogEntry = {
   slug: string

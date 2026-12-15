@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { newCycle, observe, type ServerSaveCycle } from '@tibia100/tibiadata'
+import { newCycle, observe, type ServerSaveCycle } from '@tibiagram/tibiadata'
 import type { ServerSaveEnv } from './serve'
 import worker from './index'
 

@@ -250,7 +250,7 @@ export function Showcase({
               )
             })}
           </ul>
-          <p className="muted small mt-8">
+          <p className="muted small mt-2">
             {t('card.picked', { n: choice.length, max: SHOWCASE_MAX })}
             {choice.length >= SHOWCASE_MAX ? ` ${t('card.untick')}` : ''}
           </p>

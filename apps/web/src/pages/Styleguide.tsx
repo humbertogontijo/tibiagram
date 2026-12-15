@@ -281,7 +281,7 @@ export function StyleguidePage() {
           <Demo title="Section title and eyebrow" code=".section-title · .eyebrow">
             <span className="eyebrow">Char Bazaar average</span>
             <h2 className="section-title">Your characters</h2>
-            <p className="muted small mt-4">Helper text is .muted.small.</p>
+            <p className="muted small mt-1">Helper text is .muted.small.</p>
           </Demo>
           <Demo title="Uppercase label" code=".look-cap · .table th" note="One size (2xs), semibold, wide tracking. For group labels above a set of controls.">
             <p className="look-cap">Change appearance</p>
@@ -339,7 +339,7 @@ export function StyleguidePage() {
                 </li>
               ))}
             </ul>
-            <p className="muted small mt-12">
+            <p className="muted small mt-3">
               Motion: <code className="code">--dur-fast</code> {value('--dur-fast')} presses, <code className="code">--dur</code> {value('--dur')} colour and
               border, <code className="code">--dur-slow</code> {value('--dur-slow')} size and progress. Breakpoints: 560 · 720 (phone ↔ desktop) · 900 · 1100.
             </p>
@@ -350,7 +350,7 @@ export function StyleguidePage() {
       <Section id="actions" title="Buttons" lead="One primary action per view. Everything else is default or ghost; danger is for what can't be undone.">
         <div className="sg-grid">
           <Demo title="Variants" code=".btn · .btn-primary · .btn-accent · .btn-ghost · .btn-danger">
-            <div className="row wrap gap-8">
+            <div className="row wrap gap-2">
               <button type="button" className="btn btn-primary">
                 <IconPlus /> New collection
               </button>
@@ -369,7 +369,7 @@ export function StyleguidePage() {
             </div>
           </Demo>
           <Demo title="Sizes" code=".btn-sm · .btn · .btn-lg" note="Small in dense places (top bar, panels, dialog heads). Large only for a page's call to action.">
-            <div className="row wrap gap-8">
+            <div className="row wrap gap-2">
               <button type="button" className="btn btn-sm">
                 Small
               </button>
@@ -382,7 +382,7 @@ export function StyleguidePage() {
             </div>
           </Demo>
           <Demo title="Icon buttons" code=".btn-icon" note="Always with an aria-label. 16px icons, inheriting the text colour.">
-            <div className="row wrap gap-8">
+            <div className="row wrap gap-2">
               <button type="button" className="btn btn-icon" aria-label="Export">
                 <IconExport />
               </button>
@@ -392,7 +392,7 @@ export function StyleguidePage() {
             </div>
           </Demo>
           <Demo title="States" code=":disabled · :focus-visible" note="Tab to a control to see the focus ring: 2px accent, 2px away, the same everywhere.">
-            <div className="row wrap gap-8">
+            <div className="row wrap gap-2">
               <button type="button" className="btn btn-primary" disabled>
                 Disabled
               </button>
@@ -417,7 +417,7 @@ export function StyleguidePage() {
             </label>
           </Demo>
           <Demo title="Select and textarea" code=".select · .textarea">
-            <div className="stack gap-12">
+            <div className="stack gap-3">
               <select className="select" defaultValue="points">
                 <option value="points">Points</option>
                 <option value="name">Name</option>
@@ -436,7 +436,7 @@ export function StyleguidePage() {
             <Combobox value={combo} onChange={setCombo} options={['Antica', 'Gentebra', 'Peloria', 'Secura']} placeholder="World" />
           </Demo>
           <Demo title="Dense" code=".input-sm · .select-sm">
-            <div className="row gap-8">
+            <div className="row gap-2">
               <input className="input input-sm" placeholder="Kills" />
               <select className="select select-sm" defaultValue="7">
                 <option value="7">7 · ground</option>
@@ -447,12 +447,12 @@ export function StyleguidePage() {
             </div>
           </Demo>
           <Demo title="Checkbox and toggle" code=".toggle · <CheckButton>" note="Native checkboxes, radios and sliders take the accent. The square check marks 'I have this' on a row.">
-            <div className="stack gap-12">
+            <div className="stack gap-3">
               <label className="toggle">
                 <input type="checkbox" defaultChecked />
                 <span>Count quest resets</span>
               </label>
-              <div className="row gap-12">
+              <div className="row gap-3">
                 <CheckButton on={checked} label="Have it" onToggle={() => setChecked((c) => !c)} />
                 <Check on />
                 <Check on={false} />
@@ -513,7 +513,7 @@ export function StyleguidePage() {
       <Section id="labels" title="Tags & rarity" lead="Tags are small static labels in a tone. Tier badges and slots carry rarity, and only rarity.">
         <div className="sg-grid">
           <Demo title="Tags" code=".tag · .tag-ok · .tag-accent · .tag-warn · .tag-danger">
-            <div className="row wrap gap-8">
+            <div className="row wrap gap-2">
               <span className="tag">Secret</span>
               <span className="tag tag-ok">Done</span>
               <span className="tag tag-accent">In progress</span>
@@ -522,7 +522,7 @@ export function StyleguidePage() {
             </div>
           </Demo>
           <Demo title="Outlined tags" code=".tag-outline (+ tone)" note="Quieter, for metadata beside a name or over a tinted surface.">
-            <div className="row wrap gap-8">
+            <div className="row wrap gap-2">
               <span className="tag tag-outline">Boss</span>
               <span className="tag tag-outline tag-ok">
                 <IconCheck /> Raids
@@ -534,14 +534,14 @@ export function StyleguidePage() {
             </div>
           </Demo>
           <Demo title="Tier badges" code="<TierBadge>">
-            <div className="row wrap gap-8">
+            <div className="row wrap gap-2">
               {TIERS.map((t) => (
                 <TierBadge key={t} tier={t} />
               ))}
             </div>
           </Demo>
           <Demo title="Slots" code="<Slot>" note="The game's container slot. 64px wherever it can hold a look (outfit, mount, monster): looks are never drawn smaller than 64px or at a fraction of their pixels. Smaller slots are for icons only.">
-            <div className="row wrap gap-8">
+            <div className="row wrap gap-2">
               {TIERS.map((t) => (
                 <Slot key={t} tier={t} size={48}>
                   <IconTrophy />
@@ -550,14 +550,14 @@ export function StyleguidePage() {
             </div>
           </Demo>
           <Demo title="Gain and value" code=".gain · .gain-inline · .pct">
-            <div className="row wrap gap-12">
+            <div className="row wrap gap-3">
               <span className="gain">+0.5%</span>
               <span className="gain-inline">+25 charm points</span>
               <span className="pct">38%</span>
             </div>
           </Demo>
           <Demo title="Avatar" code=".avatar · .avatar-lg" note="64px holds one look at its own pixels; large is 128px with the look doubled.">
-            <div className="row gap-12">
+            <div className="row gap-3">
               <span className="avatar">T</span>
               <span className="avatar avatar-lg">T</span>
             </div>
@@ -570,7 +570,7 @@ export function StyleguidePage() {
         title="Page layout"
         lead="Every page is built from these and nothing else: a Page of a PageHeader and Sections, 32px apart; things side by side in a Grid of 2, 3 or 4 equal columns; Tiles and Stats in the grid. They live in components/ds.tsx and ds.css."
       >
-        <div className="stack gap-16">
+        <div className="stack gap-4">
           <Demo title="Page header" code="<PageHeader title sub meta actions>" note="One per page: the title at 28px, a line under it, the page's actions at the right.">
             <PageHeader
               title="Collections"
@@ -607,7 +607,7 @@ export function StyleguidePage() {
             code="<Grid cols={2 | 3 | 4}>"
             note="Equal columns on one 12px gutter: 4 for tiles and stats, 3 for cards, 2 for pairs. Pick the count that fills its rows (nine things are 3 × 3, not 4 + 4 + 1). Folds to 2 below 900px and 1 below 560px; `min={2}` keeps two on a phone."
           >
-            <div className="stack gap-12">
+            <div className="stack gap-3">
               <Grid cols={4} min={2}>
                 <Stat label="Status" value="Online" tone="ok" icon={<IconCheck />} />
                 <Stat label="Daily reward" value="Waiting" tone="accent" icon={<IconAlert />} />
@@ -633,7 +633,7 @@ export function StyleguidePage() {
             code="<Group label><Tiles panel={…}><Tile expanded muted dashed><TileLine lead main end />"
             note="Tiles are three to a row everywhere (two for feature tiles with art), whatever they hold: raids, world changes, events. The opened tile's content shows in the panel under its grid. Muted: nothing in it for you. Dashed: a guess."
           >
-            <div className="stack gap-16">
+            <div className="stack gap-4">
               <Group label="Now">
                 <Tiles panel={tile === 'raid' && <p className="muted small">What the opened tile brings: one panel under the grid.</p>}>
                   <Tile as="button" type="button" title="Orc Backpack" expanded={tile === 'raid'} tone="accent" aside={<span className="tag accent">3</span>} onClick={() => setTile((v) => (v === 'raid' ? '' : 'raid'))}>
@@ -682,11 +682,11 @@ export function StyleguidePage() {
           <Demo title="Card" code=".card · .card-pad">
             <div className="card card-pad sg-on-bg">
               <h3>Link your Tibia account</h3>
-              <p className="muted small mt-4">Padding is 20px, 24px from 720px up.</p>
+              <p className="muted small mt-1">Padding is 20px, 24px from 720px up.</p>
             </div>
           </Demo>
           <Demo title="Banners" code=".banner · .banner-accent · .banner-danger">
-            <div className="stack gap-8">
+            <div className="stack gap-2">
               <div className="banner">
                 <IconInfo />
                 <span>Neutral: something worth knowing.</span>
@@ -790,7 +790,7 @@ export function StyleguidePage() {
       <Section id="progress" title="Progress" lead="Bars are 4, 6 or 8px thick with square ends. Accent while under way, green when complete.">
         <div className="sg-grid">
           <Demo title="Meter" code=".meter · .part-bar · .completion-bar">
-            <div className="stack gap-12">
+            <div className="stack gap-3">
               <div className="meter">
                 <span style={{ width: '38%' }} />
               </div>
@@ -805,13 +805,13 @@ export function StyleguidePage() {
             </div>
           </Demo>
           <Demo title="Step bar" code="<StepBar>" note="Bestiary and bosstiary stages, as the Cyclopedia draws them.">
-            <div className="stack gap-8">
+            <div className="stack gap-2">
               <StepBar metric="bestiary" step={2} />
               <StepBar metric="bosstiary" step={3} />
             </div>
           </Demo>
           <Demo title="Status line" code=".status-line · .live-dot">
-            <div className="stack gap-8">
+            <div className="stack gap-2">
               <div className="status-line ok">
                 <span className="dotx" /> Found in the Char Bazaar
               </div>
@@ -827,7 +827,7 @@ export function StyleguidePage() {
             </div>
           </Demo>
           <Demo title="Skeleton" code=".skeleton" note="Holds the place of content that is loading, at its size.">
-            <div className="stack gap-8">
+            <div className="stack gap-2">
               <div className="skeleton" style={{ width: '40%', height: 28 }} />
               <div className="skeleton" style={{ width: '70%', height: 16 }} />
             </div>
@@ -855,7 +855,7 @@ export function StyleguidePage() {
             </Menu>
           </Demo>
           <Demo title="Popover" code="<InfoTip> · <Popover>" note="The why and how go behind an 'i', so panels keep to labels.">
-            <div className="row gap-8">
+            <div className="row gap-2">
               <span>Points</span>
               <InfoTip>Charm points this subarea still gives your character.</InfoTip>
               <button type="button" className="btn btn-sm">
@@ -879,8 +879,8 @@ export function StyleguidePage() {
       <Section id="feedback" title="Feedback" lead="Say what happened in plain words, in the place it happened.">
         <div className="sg-grid">
           <Demo title="Inline messages" code=".text-danger · .text-ok · .muted">
-            <div className="stack gap-4">
-              <p className="small text-danger">That link isn't a Tibia100 collection.</p>
+            <div className="stack gap-1">
+              <p className="small text-danger">That link isn't a Tibiagram collection.</p>
               <p className="small text-ok">Kept up to date.</p>
               <p className="small muted">Your characters are stored only in this browser.</p>
             </div>

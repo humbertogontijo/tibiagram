@@ -1,0 +1,165 @@
+/**
+ * The Market tool: what Tibia Coins, the tokens, the forge's materials and every imbuement material
+ * trade for on a world's Market, averaged over the last 30 days, from TibiaMarket (`data/market.ts`).
+ * Every price says how old it is: TibiaMarket reads some worlds weeks apart, and a price older than
+ * a week is dimmed (`lib/market.ts`).
+ *
+ * A sortable list, as everywhere else on the site.
+ */
+import { useMemo } from 'react'
+import { TIBIAMARKET_SITE, type MarketValue } from '@tibiagram/tibiamarket'
+import type { MarketFileItem } from '@tibiagram/shared/siteData'
+import type { Character } from '../data/characters'
+import { LIST_SCOPE, PREFS_KEY, useMarketFile, useWorldMarket } from '../data/market'
+import { ageText, goldShort, isStale } from '../lib/market'
+import { ListBar } from './ListControls'
+import { useListView } from './useListView'
+import { useToolWorld, WorldSelect } from './WorldSelect'
+import { Grid, Stat } from './ds'
+import { InfoTip } from './InfoTip'
+import { fmt, locale, tr, useT } from '../i18n'
+
+type Row = { item: MarketFileItem; value: MarketValue | null }
+type Sort = 'name' | 'sell' | 'buy' | 'trades'
+
+const trades = (v: MarketValue | null) => (v ? v.buy.count + v.sell.count : 0)
+const byName = (a: Row, b: Row) => a.item.name.localeCompare(b.item.name)
+/** Rows without a price sort after the rest whichever way the list runs. */
+const priceLast = { when: (r: Row) => r.value == null, compare: byName }
+
+/** `character`: the one selected in the account menu; its world is the one shown (else the world picked here). */
+export function MarketPrices({ character }: { character: Character | null }) {
+  const t = useT()
+  const { file, failed: fileFailed } = useMarketFile()
+  const worldState = useToolWorld(character, PREFS_KEY)
+  const { world } = worldState
+  const market = useWorldMarket(world, file)
+  const now = Date.now()
+  const loc = locale()
+
+  const rows = useMemo<Row[]>(
+    () => (file?.items ?? []).map((item) => ({ item, value: market.values?.get(item.id) ?? null })),
+    [file, market.values],
+  )
+  const valuables = rows.filter((r) => r.item.group === 'valuable')
+  const materials = useMemo(() => rows.filter((r) => r.item.group === 'imbuement'), [rows])
+  const imbuementTypes = useMemo(() => [...new Set(materials.flatMap((r) => r.item.imbuements ?? []))].sort(), [materials])
+
+  const list = useListView<Row, Sort>(materials, {
+    scope: LIST_SCOPE,
+    sorts: {
+      name: { label: t('market.sortName'), dir: 'asc', compare: byName },
+      sell: { label: t('market.sortSell'), dir: 'desc', compare: (a, b) => (a.value?.sell.avg ?? 0) - (b.value?.sell.avg ?? 0), last: priceLast },
+      buy: { label: t('market.sortBuy'), dir: 'desc', compare: (a, b) => (a.value?.buy.avg ?? 0) - (b.value?.buy.avg ?? 0), last: priceLast },
+      trades: { label: t('market.sortTrades'), dir: 'desc', compare: (a, b) => trades(a.value) - trades(b.value), last: priceLast },
+    },
+    defaultSort: 'name',
+    primary: 4,
+    tieBreak: byName,
+    search: (r) => [r.item.name, ...(r.item.imbuements ?? [])],
+    filters: {
+      imbuement: {
+        kind: 'choice',
+        label: t('market.imbuement'),
+        options: imbuementTypes.map((x) => ({ value: x, label: x })),
+        match: (r, v) => !!r.item.imbuements?.includes(v),
+      },
+    },
+  })
+
+  if (fileFailed) return <p className="muted">{t('market.failedFile')}</p>
+  if (!file) return <p className="muted">{t('common.loading')}</p>
+
+  const gold = (n: number | null | undefined) =>
+    n == null ? <span className="muted">—</span> : <span title={`${fmt(n)} gp`}>{goldShort(n, loc)}</span>
+  const age = (v: MarketValue | null) => {
+    if (!v) return <span className="muted">—</span>
+    const stale = isStale(v.at, now)
+    return (
+      <span className={stale ? 'muted' : undefined} title={stale ? t('market.stale') : new Date(v.at).toLocaleString(loc)}>
+        {ageText(v.at, now, loc)}
+      </span>
+    )
+  }
+
+  return (
+    <section className="card card-pad stack gap-3 market-prices">
+      <p className="muted small">
+        {t('market.intro')} <InfoTip>{t('market.introHelp')}</InfoTip>
+      </p>
+      <div className="row gap-2 wrap">
+        <WorldSelect state={worldState} />
+        {market.loading && <span className="muted small">{t('market.loading')}</span>}
+        {market.failed && <span className="muted small">{market.values ? t('market.failedKept') : t('market.failed')}</span>}
+        {market.untracked && <span className="muted small">{t('market.untracked')}</span>}
+      </div>
+
+      <h3>{t('market.valuables')}</h3>
+      <Grid cols={3} min={2}>
+        {valuables.map(({ item, value }) => (
+          <Stat
+            key={item.id}
+            label={item.name}
+            value={gold(value?.sell.avg)}
+            className={value && isStale(value.at, now) ? 'muted' : undefined}
+            note={
+              value ? (
+                <>
+                  {t('market.buyNote')} {gold(value.buy.avg)} · {age(value)}
+                </>
+              ) : market.values ? (
+                t('market.noValue')
+              ) : null
+            }
+          />
+        ))}
+      </Grid>
+
+      <h3>{t('market.materials')}</h3>
+      <ListBar
+        list={list}
+        search={{ label: t('market.search', { n: materials.length }), placeholder: t('market.search', { n: materials.length }) }}
+        count={(n) => t('market.itemsN', { n })}
+      />
+      <table className="boost-table market-table">
+        <thead>
+          <tr>
+            <th>{t('market.item')}</th>
+            <th className="num" title={t('market.buyHelp')}>
+              {t('market.buy')}
+            </th>
+            <th className="num" title={t('market.sellHelp')}>
+              {t('market.sell')}
+            </th>
+            <th className="num">{t('market.trades')}</th>
+            <th>{t('market.read')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {list.items.map(({ item, value }) => (
+            <tr key={item.id} className={value && isStale(value.at, now) ? 'muted' : undefined}>
+              <td>
+                <b>{item.name}</b>
+                {item.imbuements && <div className="muted small">{item.imbuements.join(', ')}</div>}
+              </td>
+              <td className="num">{gold(value?.buy.avg)}</td>
+              <td className="num">{gold(value?.sell.avg)}</td>
+              <td className="num">{value ? fmt(trades(value)) : <span className="muted">—</span>}</td>
+              <td className="small">{age(value)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!list.items.length && <p className="muted small">{t('filter.nothingMatches')}</p>}
+      <p className="muted small">
+        {tr('market.source', {
+          link: (
+            <a href={TIBIAMARKET_SITE} target="_blank" rel="noreferrer">
+              TibiaMarket
+            </a>
+          ),
+        })}
+      </p>
+    </section>
+  )
+}

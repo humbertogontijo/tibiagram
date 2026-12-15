@@ -1,9 +1,9 @@
 /**
  * The sparse checkout of Crystal Server every build here reads (`.cache/crystalserver`), at the
- * commit `@tibia100/data/crystal-server/spawns` pins. One path list for all builds, so running one
+ * commit `@tibiagram/data/crystal-server/spawns` pins. One path list for all builds, so running one
  * never drops the files another needs.
  */
-import spawnsFile from '@tibia100/data/crystal-server/spawns'
+import spawnsFile from '@tibiagram/data/crystal-server/spawns'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'

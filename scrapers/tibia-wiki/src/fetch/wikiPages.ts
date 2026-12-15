@@ -1,7 +1,7 @@
 /** TibiaWiki pages through the MediaWiki API (tibia.fandom.com): wikitext by title, redirects followed. */
 
 const API = 'https://tibia.fandom.com/api.php'
-const UA = 'tibia100-catalog-builder'
+const UA = 'tibiagram-catalog-builder'
 
 /** "{{Mapper Coords|125.63|125.182|7|...}}" → [32063, 32182, 7]. Named arguments (`text=here`) may come first. */
 export function mapperCoords(text: string): [number, number, number][] {

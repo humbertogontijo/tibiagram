@@ -58,12 +58,12 @@ describe('reconcileManagedRules', () => {
     const r = run(emptyUserSettings(), ['Antica'])
     expect(r.changed).toBe(true)
     expect(r.settings.miniWorldChangeNotificationRules).toEqual([
-      { ruleId: 'id1', ruleName: 'Tibia100 Antica', isEnabled: true, world: 'Antica', miniworldChanges: [1, 2, 3], notifications: 'appNotifications' },
+      { ruleId: 'id1', ruleName: 'Tibiagram Antica', isEnabled: true, world: 'Antica', miniworldChanges: [1, 2, 3], notifications: 'appNotifications' },
     ])
     expect(r.settings.raidNotificationRules).toEqual([
       {
         ruleId: 'id2',
-        ruleName: 'Tibia100 Antica',
+        ruleName: 'Tibiagram Antica',
         isEnabled: true,
         world: 'Antica',
         regionIds: [10, 20],
@@ -143,7 +143,7 @@ describe('managed raid rules', () => {
   it('switches a disabled raid rule back on', () => {
     const s = {
       ...emptyUserSettings(),
-      raidNotificationRules: [{ ruleId: 'r', ruleName: 'Tibia100 Antica', isEnabled: false, world: 'Antica', regionIds: [10, 20] }],
+      raidNotificationRules: [{ ruleId: 'r', ruleName: 'Tibiagram Antica', isEnabled: false, world: 'Antica', regionIds: [10, 20] }],
     }
     const r = run(s, ['Antica'])
     expect(r.settings.raidNotificationRules[0]).toMatchObject({ isEnabled: true, raidStarted: 'appNotifications' })
@@ -153,7 +153,7 @@ describe('managed raid rules', () => {
   it('lists only the world\'s explored regions (Observer rejects unexplored ones)', () => {
     const s = {
       ...emptyUserSettings(),
-      raidNotificationRules: [{ ruleId: 'r', ruleName: 'Tibia100 Bona', isEnabled: true, world: 'Bona', regionIds: [5, 10, 20] }],
+      raidNotificationRules: [{ ruleId: 'r', ruleName: 'Tibiagram Bona', isEnabled: true, world: 'Bona', regionIds: [5, 10, 20] }],
     }
     expect(run(s, ['Bona']).settings.raidNotificationRules[0]!.regionIds).toEqual([10])
   })
@@ -181,7 +181,7 @@ describe('managed training rules', () => {
     const r = run(emptyUserSettings(), [], { trainingCharacters: chars })
     expect(r.training).toEqual(['Main', 'Alt'])
     const rule = r.settings.offlineTrainingNotificationRules[0]!
-    expect(rule).toMatchObject({ ruleId: 'id1', ruleName: 'Tibia100 Main', isEnabled: true, characterId: 11, characterName: 'Main', poolFull: 'appNotifications', thirtyMinutesAscending: 'none' })
+    expect(rule).toMatchObject({ ruleId: 'id1', ruleName: 'Tibiagram Main', isEnabled: true, characterId: 11, characterName: 'Main', poolFull: 'appNotifications', thirtyMinutesAscending: 'none' })
     expect(r.created).toEqual(['training:11', 'training:22'])
     expect(run(r.settings, [], { trainingCharacters: chars, created: r.created }).changed).toBe(false)
   })
@@ -192,7 +192,7 @@ describe('managed training rules', () => {
     expect(r.settings.offlineTrainingNotificationRules).toHaveLength(1)
     expect(r.settings.offlineTrainingNotificationRules[0]!.ruleId).toBe('id1')
     expect(r.settings.offlineTrainingNotificationRules[0]).toMatchObject({
-      ruleName: 'Tibia100 Main',
+      ruleName: 'Tibiagram Main',
       poolFull: 'appAndPushNotifications',
       poolEmpty: 'appNotifications',
     })

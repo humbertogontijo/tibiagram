@@ -1,6 +1,6 @@
 /**
- * Where to go for each boss, for the map: TibiaWiki's pins (`@tibia100/tibia-wiki`'s
- * `boss-positions`), else Crystal Server's datapack (`@tibia100/crystal-server`'s `bosses`).
+ * Where to go for each boss, for the map: TibiaWiki's pins (`@tibiagram/tibia-wiki`'s
+ * `boss-positions`), else Crystal Server's datapack (`@tibiagram/crystal-server`'s `bosses`).
  *
  * A pin means one thing: where you go to fight the boss. One source answers, the first of:
  *
@@ -14,7 +14,7 @@
  * Left out: the place the wiki links to (a whole town or quest area, a median 96 tiles off the
  * boss), and Crystal's weak matches (the boss's name near some position in a script).
  */
-import type { BossPin } from '@tibia100/shared/siteData'
+import type { BossPin } from '@tibiagram/shared/siteData'
 
 type CrystalKind = 'spawn' | 'raid' | 'lever' | 'room' | 'script' | 'nearby'
 type WikiKind = 'location' | 'page' | 'place'

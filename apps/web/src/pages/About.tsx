@@ -7,10 +7,10 @@ import {
   BOSS_STEP_POINTS,
   CHARM_POINTS,
   ECHO_WARDEN_POINTS,
-} from '@tibia100/shared/completion'
+} from '@tibiagram/shared/completion'
 import { useCatalogState } from '../data/CatalogProvider'
 import { useCountResets } from '../data/prefs'
-import { partWeights } from '@tibia100/shared/completion'
+import { partWeights } from '@tibiagram/shared/completion'
 import { AXIS_LABEL, axisOf, maxParts, PART_LABEL, PART_RULE, PART_UNIT, PARTS } from '../lib/completion'
 import { fmt, tr, useT } from '../i18n'
 
@@ -26,8 +26,8 @@ export function AboutPage() {
   return (
     <article className="prose">
       <span className="eyebrow">{t('nav.about')}</span>
-      <h1 className="mt-8">{t('layout.howScore')}</h1>
-      <p className="mt-12">{t('about.p1')}</p>
+      <h1 className="mt-2">{t('layout.howScore')}</h1>
+      <p className="mt-3">{t('about.p1')}</p>
       <p>
         <code>{t('about.formula')}</code>
       </p>
@@ -150,6 +150,7 @@ export function AboutPage() {
       <ul>
         <li>{t('about.data1')}</li>
         <li>{t('about.data2')}</li>
+        <li>{t('about.dataMarket')}</li>
         <li>
           {t('about.data3', { n: catalog ? fmt(catalog.characters) : t('about.tensOfThousands') })}
           {catalog?.scoreAverage?.n ? ` ${t('about.data3Sample', { n: fmt(catalog.scoreAverage.n) })}` : ''}
@@ -158,7 +159,7 @@ export function AboutPage() {
         </li>
       </ul>
       <p>{t('about.fanSite')}</p>
-      <p className="mt-24">
+      <p className="mt-6">
         <Link to="/" className="btn btn-primary">
           {t('home.step1')}
         </Link>

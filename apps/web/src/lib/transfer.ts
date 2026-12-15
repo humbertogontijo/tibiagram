@@ -1,5 +1,5 @@
 /**
- * Moving a character in and out of Tibia100, in two forms:
+ * Moving a character in and out of Tibiagram, in two forms:
  *
  * - `link`: our share link (`share/link.ts`): the character as one event (`share/kinds/character.ts`)
  *   in the URL fragment. Unsigned, so it is made without the Nostr bundle.

@@ -2,7 +2,7 @@
  * Who shared something on the network: their verified character name, or a short key. A menu followers
  * (public: their shares come first, here and in everyone's ranking) or mutes them (kept here) (`nostr/settings.ts`); both are kept on this device.
  */
-import type { SharedStamp } from '@tibia100/tibia-observer'
+import type { SharedStamp } from '@tibiagram/tibia-observer'
 import type { Author } from '../nostr/trust'
 import { addressOf, useChangedSinceVote, useMyVote, type Vote } from '../data/votes'
 import { mutePlayer, followPlayer, voteOn } from '../nostr/hooks'

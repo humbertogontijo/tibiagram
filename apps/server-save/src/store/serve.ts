@@ -3,7 +3,7 @@
  * ServerSaveStore Durable Object (./store). Cycles from before it sit in KV (`cycle:<date>`)
  * and are served from there.
  */
-import { SERVER_SAVE_STORE, currentDate, type ServerSaveCycle } from '@tibia100/tibiadata'
+import { SERVER_SAVE_STORE, currentDate, type ServerSaveCycle } from '@tibiagram/tibiadata'
 import { json } from '../http'
 import type { ServerSaveStore } from './store'
 

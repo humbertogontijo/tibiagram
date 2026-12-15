@@ -2,12 +2,12 @@
  * How each relay has been doing, as this browser saw it (Account → Network → Nostr → Relays): when
  * it last answered, when it last couldn't be reached, when it last took or turned down a post, and
  * whether it keeps expiring posts (NIP-40; posts only go to relays that do). Kept in this browser
- * only (`tibia100.relayHealth`), not in the account export. No nostr-tools here: the settings page
+ * only (`tibiagram.relayHealth`), not in the account export. No nostr-tools here: the settings page
  * reads it without loading the Nostr bundle; `client.ts` writes it.
  */
 import { useSyncExternalStore } from 'react'
 
-const KEY = 'tibia100.relayHealth'
+const KEY = 'tibiagram.relayHealth'
 
 export type RelayHealth = {
   /** Last time it answered (a connection opened). */

@@ -4,11 +4,11 @@
  * details and monster filters need it.
  */
 import { useEffect, useState } from 'react'
-import type { MonsterStats } from '@tibia100/shared/siteData'
+import type { MonsterStats } from '@tibiagram/shared/siteData'
 import { assetUrl } from '../lib/paths'
 
 export type { MonsterStats }
-export { MONSTER_ELEMENTS, type MonsterElement } from '@tibia100/shared/siteData'
+export { MONSTER_ELEMENTS, type MonsterElement } from '@tibiagram/shared/siteData'
 
 type MonsterStatsMap = Record<string, MonsterStats>
 

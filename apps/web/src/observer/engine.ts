@@ -1,11 +1,11 @@
 /**
  * Tibia Observer in the site itself, running in the page. Observer calls go through a proxy
- * (observer.tibia.com sends no CORS headers): Tibia100's (apps/proxy), or the player's own copy of
+ * (observer.tibia.com sends no CORS headers): Tibiagram's (apps/proxy), or the player's own copy of
  * it (./proxy). The session lives in this browser's localStorage and never reaches our servers
  * beyond passing through the proxy.
  *
  * One open tab polls (Web Locks elect it); every tab hears about changes through `storage` events.
- * Nothing polls while no Tibia100 tab is open.
+ * Nothing polls while no Tibiagram tab is open.
  *
  * Linked, the poll is the account's `/Account/allNotifications`, merged with the world facts other
  * players' Observer shared today on Nostr (`nostr/`) about the site's worlds (their rules, their
@@ -50,15 +50,15 @@ import {
   type SiteCharacter,
   type UserSettings,
   type WatchStatus,
-} from '@tibia100/tibia-observer'
+} from '@tibiagram/tibia-observer'
 import { publishFactsLater, sharedFacts } from '../nostr/hooks'
 import { PROXY_URL } from '../lib/workers'
 import { t } from '../i18n'
 import { normalizeProxyUrl } from './proxy'
 
 const UPSTREAM = 'https://observer.tibia.com'
-const STORAGE_KEY = 'tibia100:observer'
-const POLL_LOCK = 'tibia100:observer-poll'
+const STORAGE_KEY = 'tibiagram:observer'
+const POLL_LOCK = 'tibiagram:observer-poll'
 /** Account/login hands out a fresh bearer; do it well before any plausible expiry. */
 const REFRESH_EVERY_MS = 12 * 60 * 60_000
 /** A site visit re-syncs when the last sync is older than this, even if its characters didn't change. */
@@ -81,7 +81,7 @@ type Stored = {
   /** `failures`: failed polls in a row, for the backoff (see `nextPollMs`). */
   lastPoll?: { at: string; error: string | null; failures?: number }
   siteCharacters?: SiteCharacter[]
-  /** Observer rule ids Tibia100 created (removed again when their world stops being watched). */
+  /** Observer rule ids Tibiagram created (removed again when their world stops being watched). */
   managedRuleIds?: string[]
   watch?: WatchStatus
   advanced?: boolean
@@ -93,7 +93,7 @@ type Stored = {
   training?: OfflineTrainingData[]
   /** Each raid type's first broadcast, by `raidTypeId` (`/Raids/RaidTypeInformation`; they don't change). */
   raidTypes?: Record<string, string>
-  /** The player's own proxy (an origin), used instead of Tibia100's. Unlinking keeps it. */
+  /** The player's own proxy (an origin), used instead of Tibiagram's. Unlinking keeps it. */
   proxyUrl?: string
 }
 
@@ -187,7 +187,7 @@ function logWorlds(s: Stored): string[] {
   return [...new Set(worlds.map((w) => w.trim()).filter(Boolean))].sort().slice(0, 20)
 }
 
-/** The proxy in use: the player's own when one is set (and still a valid address), else Tibia100's. */
+/** The proxy in use: the player's own when one is set (and still a valid address), else Tibiagram's. */
 const ownProxy = (s: Stored) => (s.proxyUrl ? normalizeProxyUrl(s.proxyUrl) : null)
 
 const viaProxy: FetchLike = (input, init) => {
@@ -570,7 +570,7 @@ function tick() {
 
 let started = false
 
-/** Start polling from this tab when no other Tibia100 tab is (call once at startup). */
+/** Start polling from this tab when no other Tibiagram tab is (call once at startup). */
 export function startObserver() {
   if (started || typeof window === 'undefined') return
   started = true
@@ -664,7 +664,7 @@ async function handle(req: BridgeRequest): Promise<unknown> {
       await refresh()
       return state()
     case 'saveSettings':
-      // Saved through the managed-rule pass, so an edit can't switch off what Tibia100 watches.
+      // Saved through the managed-rule pass, so an edit can't switch off what Tibiagram watches.
       await syncManaged(req.settings)
       return state()
     case 'syncSiteCharacters': {

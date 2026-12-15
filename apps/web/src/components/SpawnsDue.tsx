@@ -50,7 +50,7 @@ export function SpawnsDue({ catalog, character }: { catalog: Catalog; character:
     )
 
   return (
-    <div className="stack gap-16">
+    <div className="stack gap-4">
       {group(t('world.spawnPhase.window'), due, dueTotal, 'badge-ok')}
       {!due.length && <p className="muted small">{t('due.none', { world })}</p>}
       <SpawnChanceDialog

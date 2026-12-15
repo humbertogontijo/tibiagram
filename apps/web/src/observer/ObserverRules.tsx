@@ -32,7 +32,7 @@ import {
   type WatchStatus,
   type WorldData,
   type WorldTypeId,
-} from '@tibia100/tibia-observer'
+} from '@tibiagram/tibia-observer'
 import { IconAlert, IconCheck, IconPlus, IconTrash } from '../components/icons'
 import { labels, t } from '../i18n'
 import { ChipToggles, ErrorBanner, fieldLabel, message, titleCase, useLoad } from './observerUi'
@@ -114,7 +114,7 @@ export function Rules({ send, state, onSaved }: { send: BridgeSend; state: Obser
 
   const r = refs.data
   return (
-    <div className="stack gap-16">
+    <div className="stack gap-4">
       {refs.error && <ErrorBanner error={refs.error} />}
       {r && r.invalid.size > 0 && (
         <div className="banner">
@@ -187,7 +187,7 @@ function Section({
           </span>
         </span>
       </summary>
-      <div className="stack gap-12 obs-section-body">
+      <div className="stack gap-3 obs-section-body">
         {hint && <p className="field-hint">{hint}</p>}
         {children}
         {onAdd && (
@@ -209,7 +209,7 @@ function SettingSelect({
   label: string
   value: NotificationSettings | undefined
   onChange: (v: NotificationSettings) => void
-  /** Tibia100 relies on it: "Off" isn't offered. */
+  /** Tibiagram relies on it: "Off" isn't offered. */
   required?: boolean
 }) {
   return (
@@ -267,14 +267,14 @@ function RuleCard({
   invalid?: boolean
   limits: DynamicClientSettings | null
   onRemove: () => void
-  /** Tibia100 keeps this rule: it can't be removed and only its name and push setting are editable. */
+  /** Tibiagram keeps this rule: it can't be removed and only its name and push setting are editable. */
   managed?: boolean
   children: ReactNode
 }) {
   const problem = onName ? ruleNameProblem(name, limits) : null
   return (
     <div className={`obs-rule stack gap-12${invalid ? ' invalid' : ''}`}>
-      <div className="row gap-8">
+      <div className="row gap-2">
         {onName ? (
           <label className="field grow">
             <span className="field-label">{t('obs.ruleName')}</span>
@@ -346,7 +346,7 @@ function MwcRules({ draft, setDraft, refs, limits, watch }: SectionProps) {
                 <span>{t('obs.enabled')}</span>
               </label>
             </div>
-            <div className="row gap-8">
+            <div className="row gap-2">
               <span className="field-label grow">
                 {t('obs.changes')}{' '}
                 <span className="muted">{t('obs.nOfM', { n: rule.miniworldChanges.length, m: allIds.length })}</span>
@@ -410,7 +410,7 @@ function RaidRules({ draft, setDraft, refs, limits, watch }: SectionProps) {
                 <SettingSelect key={k} label={fieldLabel(k)} value={rule[k]} required={managed} onChange={(v) => set((l) => replaceAt(l, i, { [k]: v }))} />
               ))}
             </div>
-            <div className="row gap-8">
+            <div className="row gap-2">
               <span className="field-label grow">
                 {t('obs.regions')}{' '}
                 <span className="muted">{t('obs.regionsCount', { picked: rule.regionIds?.length ?? 0, explored: explored.size })}</span>
@@ -531,7 +531,7 @@ function BazaarRules({ draft, setDraft, refs, limits }: SectionProps) {
           />
           <span className="field-label">{t('obs.worldTypes')}</span>
           <ChipToggles items={WORLD_TYPES} selected={rule.worldTypes ?? []} onChange={(worldTypes) => set((l) => replaceAt(l, i, { worldTypes }))} />
-          <div className="row gap-16 wrap">
+          <div className="row gap-4 wrap">
             {(
               [
                 ['battlEyeProtected', 'obs.beGreen'],

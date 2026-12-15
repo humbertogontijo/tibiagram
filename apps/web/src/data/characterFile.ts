@@ -20,7 +20,7 @@
  * the fields of placed entries that we don't use (`Character.extra`). Sections we don't know are
  * kept whole and written back, so a newer file's data isn't lost.
  */
-import { BESTIARY_KILLS, BOSS_KILLS, VERY_RARE_KILLS, asBossClass, asDifficulty } from '@tibia100/shared/completion'
+import { BESTIARY_KILLS, BOSS_KILLS, VERY_RARE_KILLS, asBossClass, asDifficulty } from '@tibiagram/shared/completion'
 import { STEP_MAX, normalizeLookup, type Catalog, type MonsterMetric, type ExtraList, type Metric } from './catalog'
 import type { Character, ForeignEntry } from './characters'
 

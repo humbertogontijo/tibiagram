@@ -103,7 +103,7 @@ export function SendBrowserDialog({
         </>
       }
     >
-      <div className="stack gap-12">
+      <div className="stack gap-3">
         <label className="stack gap-6">
           <span className="label">{t('browserTransfer.targetKeyLabel')}</span>
           <input
@@ -226,10 +226,10 @@ export function ReceiveBrowserDialog({ open, onClose }: { open: boolean; onClose
         </>
       }
     >
-      <div className="stack gap-16">
+      <div className="stack gap-4">
         <div className="stack gap-6">
           <span className="label">{t('browserTransfer.yourKeyLabel')}</span>
-          <div className="row gap-8">
+          <div className="row gap-2">
             <input
               type="text"
               className="input mono"
@@ -247,9 +247,9 @@ export function ReceiveBrowserDialog({ open, onClose }: { open: boolean; onClose
           </span>
         </div>
 
-        <div className="stack gap-8">
+        <div className="stack gap-2">
           <span className="label">{t('browserTransfer.importLabel')}</span>
-          <div className="row gap-8 wrap">
+          <div className="row gap-2 wrap">
             <button
               type="button"
               className="btn btn-sm"

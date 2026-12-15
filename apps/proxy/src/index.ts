@@ -1,11 +1,11 @@
 /**
- * Tibia100's Observer proxy: the whole Worker is this router and ./proxy.
+ * Tibiagram's Observer proxy: the whole Worker is this router and ./proxy.
  *
  *  - `/api/v1.0/...`: forwarded to observer.tibia.com (./proxy). Nothing is kept or logged.
  *  - `/version`: the commit this Worker was built from and the GitHub Actions run that deployed
  *    it, so anyone can read the exact code and its deploy log.
  */
-import { OBSERVER_REPOSITORY, PROXY_SERVICE, type ProxyVersion } from '@tibia100/tibia-observer'
+import { OBSERVER_REPOSITORY, PROXY_SERVICE, type ProxyVersion } from '@tibiagram/tibia-observer'
 import { json } from './http'
 import { handleObserver, isObserverPath, type ObserverEnv } from './proxy'
 

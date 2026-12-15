@@ -8,7 +8,7 @@
  * want it, and several tabs may be open. So a raid is keyed by world and Observer's id, and `seen`
  * remembers when each key first qualified, across reloads and tabs.
  */
-import type { WorldActivity } from '@tibia100/tibia-observer'
+import type { WorldActivity } from '@tibiagram/tibia-observer'
 import type { Offer } from './observerLinks'
 
 export type RaidAlarmMode = 'off' | 'missing' | 'all'

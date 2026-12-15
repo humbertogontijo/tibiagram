@@ -1,5 +1,5 @@
 /**
- * Notifications, for the whole site. Tibia100 notifies by sound only, while one of its tabs is open
+ * Notifications, for the whole site. Tibiagram notifies by sound only, while one of its tabs is open
  * (it can be in the background). Each kind of notification has its own sound settings.
  *
  * - Global: monster checks (the bells in the monster checker) sound before each check.
@@ -12,7 +12,7 @@
  * The settings and the raid alarm live here, above the router, so they sound on every page.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { worldActivity } from '@tibia100/tibia-observer'
+import { worldActivity } from '@tibiagram/tibia-observer'
 import { useCatalogState } from './CatalogProvider'
 import { useCharacters, type Character } from './characters'
 import { AlarmScheduler, audioLocked, onAudioStateChange, previewAlarm, unlockAudio, type AlarmSettings } from '../lib/alarm'
@@ -53,7 +53,7 @@ type NotificationPrefs = {
 
 const PREFS_KEY = 'ttf.notifications.v1'
 const SEEN_KEY = 'ttf.raidAlarm.seen.v2'
-const SEEN_LOCK = 'tibia100:raid-alarm'
+const SEEN_LOCK = 'tibiagram:raid-alarm'
 const LOG_KEY = 'ttf.notifications.log.v1'
 
 const DEFAULT_PREFS: NotificationPrefs = {

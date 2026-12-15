@@ -27,7 +27,7 @@ def norm(name: str) -> str:
 
 def fetch_html(url: str) -> str:
     # macOS Python often lacks certifi roots; fall back to an unverified context.
-    req = urllib.request.Request(url, headers={"User-Agent": "tibia100-look-import/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "tibiagram-look-import/1.0"})
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
             return r.read().decode("utf-8", "replace")

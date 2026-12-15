@@ -8,7 +8,7 @@ import { useSyncExternalStore } from 'react'
 import type { DayShare } from '../share/kinds/day'
 import { serverDay, worldKey } from '../share/day'
 
-const DAY_KEY = 'tibia100.nostrDay'
+const DAY_KEY = 'tibiagram.nostrDay'
 
 export type MyWorldDay = { share: DayShare; sent: string | null; deleted?: boolean }
 /** Today's post per world (lowercase). */

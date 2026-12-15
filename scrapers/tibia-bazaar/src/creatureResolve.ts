@@ -7,9 +7,9 @@
  * variant with the same text and no race id — we keep every row and assign them to the wiki keys
  * in race-id order (attribution of which color is which is best-effort).
  */
-import bestiaryWiki from '@tibia100/data/tibia-wiki/bestiary'
-import bosstiaryWiki from '@tibia100/data/tibia-wiki/bosstiary'
-import { bareCreatureKey } from '@tibia100/shared/creatureSlug'
+import bestiaryWiki from '@tibiagram/data/tibia-wiki/bestiary'
+import bosstiaryWiki from '@tibiagram/data/tibia-wiki/bosstiary'
+import { bareCreatureKey } from '@tibiagram/shared/creatureSlug'
 import { creatureKey } from './canon.ts'
 
 export type CreatureMetric = 'bestiary' | 'bosstiary'

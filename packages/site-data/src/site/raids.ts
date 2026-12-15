@@ -3,9 +3,9 @@
  * resolved to its bosstiary or bestiary key. A monster the catalog doesn't list is dropped (and
  * logged), and so is a raid left with none. A seasonal raid names its event (see `RaidEntry.event`).
  */
-import raidsWiki from '@tibia100/data/tibia-wiki/raids'
-import type { RaidEntry, SiteCatalog } from '@tibia100/shared/siteData'
-import { creatureKey } from '@tibia100/tibia-bazaar/canon'
+import raidsWiki from '@tibiagram/data/tibia-wiki/raids'
+import type { RaidEntry, SiteCatalog } from '@tibiagram/shared/siteData'
+import { creatureKey } from '@tibiagram/tibia-bazaar/canon'
 
 export function siteRaids(c: Pick<SiteCatalog, 'bestiary' | 'bosstiary' | 'event'>): RaidEntry[] {
   const eventKey = new Map(c.event.map((e) => [e.name.toLowerCase(), e.key]))

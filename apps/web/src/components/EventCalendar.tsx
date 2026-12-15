@@ -6,7 +6,7 @@
  * and what ended today (`EventsToday`), with a month calendar in a dialog (`EventCalendarLink`).
  */
 import { useMemo, useState } from 'react'
-import type { EventEntry } from '@tibia100/shared/siteData'
+import type { EventEntry } from '@tibiagram/shared/siteData'
 import type { AnyEntry, Catalog, Metric, OutfitEntry } from '../data/catalog'
 import { hasComplete, type Character } from '../data/characters'
 import { outfitComplete } from '../lib/insights'
@@ -83,7 +83,7 @@ export function EventsToday({ catalog, character }: { catalog: Catalog; characte
   const list = (rows: EventRow[]) => <EventTiles catalog={catalog} rows={rows} character={character} live={linked} />
   return (
     // Its heading is the Today section around it.
-    <section className="stack gap-16">
+    <section className="stack gap-4">
       <WhenGroup when="now">{cal.now.length ? list(cal.now) : <p className="muted small">{linked ? t('events.noneNow') : t('events.noneNowDates')}</p>}</WhenGroup>
       <WhenGroup when="next" count={cal.next.length}>
         {list(cal.next)}
@@ -157,9 +157,9 @@ function EventCalendar({ catalog, character }: { catalog: Catalog; character: Ch
     setPicked(null)
   }
   return (
-    <div className="stack gap-16">
+    <div className="stack gap-4">
       <ObserverHint id="events-live">{t('events.hint')}</ObserverHint>
-      <section className="stack gap-8">
+      <section className="stack gap-2">
         <div className="cal-head">
           <button type="button" className="btn btn-ghost btn-icon" onClick={() => go(-1)} aria-label={t('events.prevMonth')} title={t('events.prevMonth')}>
             <IconChevronLeft />
@@ -220,7 +220,7 @@ function EventCalendar({ catalog, character }: { catalog: Catalog; character: Ch
         )}
       </section>
       {cal.undated.length > 0 && (
-        <section className="stack gap-8">
+        <section className="stack gap-2">
           <h2 className="section-title">{t('events.undated')}</h2>
           <p className="muted small">{t('events.undatedSub')}</p>
           <EventTiles catalog={catalog} rows={cal.undated} character={character} live={linked} />
@@ -269,7 +269,7 @@ function EventItem({
   })()
   const on = !other && !!(row.observer || row.run)
   return (
-    <li className="stack gap-4">
+    <li className="stack gap-1">
       <Tile
         as="button"
         type="button"

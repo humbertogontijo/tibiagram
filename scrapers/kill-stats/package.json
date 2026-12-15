@@ -1,5 +1,5 @@
 {
-  "name": "@tibia100/kill-stats-scraper",
+  "name": "@tibiagram/kill-stats-scraper",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     "test": "bun test src"
   },
   "dependencies": {
-    "@tibia100/kill-stats": "workspace:*"
+    "@tibiagram/kill-stats": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1.3.13",

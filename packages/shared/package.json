@@ -17,7 +17,7 @@
     "./siteData": "./src/siteData.ts",
     "./worldStatus": "./src/worldStatus.ts"
   },
-  "name": "@tibia100/shared",
+  "name": "@tibiagram/shared",
   "private": true,
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -1,5 +1,5 @@
 {
-  "name": "@tibia100/proxy",
+  "name": "@tibiagram/proxy",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "test": "bun test src"
   },
   "dependencies": {
-    "@tibia100/tibia-observer": "workspace:*"
+    "@tibiagram/tibia-observer": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20251201.0",

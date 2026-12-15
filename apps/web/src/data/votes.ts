@@ -4,12 +4,12 @@
  * version of the post they voted on. Kept 30 days.
  */
 import { useSyncExternalStore } from 'react'
-import type { SharedRef } from '@tibia100/tibia-observer'
+import type { SharedRef } from '@tibiagram/tibia-observer'
 
 /** A shared post's address (`kind:pubkey:d`), what votes point at. */
 export const addressOf = (r: SharedRef) => `${r.kind}:${r.pubkey}:${r.d}`
 
-const KEY = 'tibia100.votes'
+const KEY = 'tibiagram.votes'
 const KEEP_MS = 30 * 86_400_000
 
 export type Vote = 'right' | 'wrong'

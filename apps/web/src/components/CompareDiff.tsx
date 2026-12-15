@@ -102,7 +102,7 @@ export function CompareCompletion({
     groups.set(l, [...(groups.get(l) ?? []), k])
   }
   return (
-    <div className="card card-pad compare-completion mb-24">
+    <div className="card card-pad compare-completion mb-6">
       {[
         [a, ca],
         [b, cb],
@@ -281,7 +281,7 @@ export function Diff({
 
   return (
     <section>
-      <div className="row between wrap gap-12 mb-16">
+      <div className="row between wrap gap-3 mb-4">
         <h2 className="section-title">{listLabel(metric)}</h2>
         <Segmented
           label={t('cmp.group')}

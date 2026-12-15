@@ -99,7 +99,7 @@ export function CharacterPage() {
         afterSummary={<CharacterCollections catalog={catalog} character={character} canCreate={editable} />}
         banner={
           !editable ? (
-            <div className="banner mb-20">
+            <div className="banner mb-5">
               <span className="grow">{t('char.readOnly')}</span>
             </div>
           ) : undefined
@@ -191,7 +191,7 @@ export function SharedCharacterView({ shared }: { shared: Character }) {
       character={shared}
       editable={false}
       banner={
-        <div className="banner banner-accent mb-20">
+        <div className="banner banner-accent mb-5">
           <span className="grow">
             {tr('char.sharedBanner', { name: <b>{shared.name}</b> })}
           </span>
@@ -210,10 +210,10 @@ export function SharedCharacterView({ shared }: { shared: Character }) {
 export function PageSkeleton() {
   const t = useT()
   return (
-    <div className="stack gap-16" aria-busy="true" aria-label={t('details.loading')}>
-      <div className="row gap-16">
+    <div className="stack gap-4" aria-busy="true" aria-label={t('details.loading')}>
+      <div className="row gap-4">
         <div className="skeleton" style={{ width: 104, height: 104 }} />
-        <div className="stack gap-8 grow">
+        <div className="stack gap-2 grow">
           <div className="skeleton" style={{ width: '40%', height: 28 }} />
           <div className="skeleton" style={{ width: '25%', height: 16 }} />
         </div>

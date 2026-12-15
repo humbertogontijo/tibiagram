@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getResource, type CharacterData } from '@tibia100/tibia-observer'
+import { getResource, type CharacterData } from '@tibiagram/tibia-observer'
 import { observerSend } from './engine'
 
 /** Characters on the linked Tibia account(s); empty until Observer is linked. */

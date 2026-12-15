@@ -35,12 +35,12 @@ import { anchorOf, areaNameOf, boundsOf, findPlace, forEachRun, gridOf, isPlace,
 import { useMapNpcs } from '../../data/mapNpcs'
 import { bossFloor, busiestSquare, floorsOf, useSpawns, type BossPin, type SpawnSquare } from '../../data/spawns'
 import { floorGroups, groupLevel, type SpawnGroup } from '../../lib/spawnGroups'
-import { worldActivity } from '@tibia100/tibia-observer'
+import { worldActivity } from '@tibiagram/tibia-observer'
 import { useObserverLive } from '../../observer/useObserver'
 import { raidLabel } from '../../lib/observerLinks'
 import { assetUrl } from '../../lib/paths'
 import { useT } from '../../i18n'
-import { floorImageUrl, MAP_BOUNDS } from '@tibia100/tibiamaps'
+import { floorImageUrl, MAP_BOUNDS } from '@tibiagram/tibiamaps'
 
 const BOUNDS = MAP_BOUNDS
 export { GROUND } from './floors'

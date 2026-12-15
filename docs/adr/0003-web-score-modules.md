@@ -19,4 +19,4 @@ Four modules, each depending only on those before it:
 4. `planner.ts`: what to do next, and hunting areas.
 
 The game's rules themselves (points per difficulty, the score formula) stay in
-`@tibia100/shared/completion`, which the data pipeline also uses.
+`@tibiagram/shared/completion`, which the data pipeline also uses.

@@ -4,7 +4,7 @@
  *  1. read the world list and hand it over (`foldList`), which answers with the pages to read:
  *     every world in this shard's share still down;
  *  2. read those pages and hand them over (`foldPages`).
- * Detection logic is in `@tibia100/tibiadata` (`src/watch.ts`).
+ * Detection logic is in `@tibiagram/tibiadata` (`src/watch.ts`).
  */
 import {
   SERVER_SAVE_SHARDS,
@@ -16,7 +16,7 @@ import {
   type TickPlan,
   type WorldDetail,
   type WorldSnapshot,
-} from '@tibia100/tibiadata'
+} from '@tibiagram/tibiadata'
 
 /**
  * World-page reads per run. The free plan allows 50 subrequests; the world list takes one and, to
@@ -30,7 +30,7 @@ export type Store = {
   foldPages(date: string, pages: WorldDetail[], nowIso: string): Promise<string>
 }
 
-const HEADERS = { accept: 'application/json', 'user-agent': 'Tibia100 server-save watcher' }
+const HEADERS = { accept: 'application/json', 'user-agent': 'Tibiagram server-save watcher' }
 
 export async function fetchSnapshot(): Promise<WorldSnapshot> {
   const res = await fetch(TIBIADATA_WORLDS_URL, { headers: HEADERS, signal: AbortSignal.timeout(20_000) })
