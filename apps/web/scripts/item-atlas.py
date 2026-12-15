@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Pack every loot item's picture into one atlas, for the Cyclopedia-style loot grid (EntryDetails).
 
-Reads the loot names in `public/data/monsters.json` (TibiaWiki's item names), finds each in the
+Reads the loot names in `public/data/monsters.json` (TibiaWiki's item names) and the items the
+tools show that no monster drops (`EXTRA`: the exercise weapons), finds each in the
 Tibia client's appearances by name (case-insensitive; a trailing wiki parenthetical such as
 "(Item)" is dropped when the full name isn't there), and draws the object's first sprite, the one
 the client shows for a single item, into a 32×32 cell (larger sprites are scaled down to fit).
@@ -40,6 +41,13 @@ _spec.loader.exec_module(sprite)  # type: ignore[union-attr]
 FLAG_TAKE = 18
 FLAG_MARKET = 36
 
+# Items a tool shows (ItemSlot) that aren't loot, by the client's name.
+EXTRA = [
+    f"{tier}exercise {kind}"
+    for tier in ("", "durable ", "lasting ")
+    for kind in ("sword", "axe", "club", "wraps", "bow", "shield", "rod", "wand")
+]
+
 
 def objects(appearances: bytes):
     """(id, lowercase name, first sprite id, rank) for each named object; lower rank wins a name."""
@@ -77,7 +85,7 @@ def main() -> None:
         if name not in best or (rank, oid) < best[name][:2]:
             best[name] = (rank, oid, first)
 
-    loot = sorted({n for m in json.loads(MONSTERS.read_text()).values() for n, _ in m.get("loot", [])})
+    loot = sorted({n for m in json.loads(MONSTERS.read_text()).values() for n, _ in m.get("loot", [])} | set(EXTRA))
     picked: dict[str, int] = {}
     missing: list[str] = []
     for n in loot:

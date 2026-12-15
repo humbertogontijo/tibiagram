@@ -1,24 +1,28 @@
 /**
  * Tools: the map and utilities for playing Tibia, each a tab at /tools/<id>. The character tools
  * follow the character selected in the account menu (old `?ch=<id>` links select it): the map
- * (its state in the URL too, see `components/map/mapLinks.ts`), the charm planner and the Fragment
- * Workshop (changes save straight away; shared characters are read-only). The spawn chances and the
+ * (its state in the URL too, see `components/map/mapLinks.ts`) and the Cyclopedia's charms (changes
+ * save straight away; shared characters are read-only). The spawn chances and the
  * monster checker follow the selected character's world (the checker's settings are site-wide, see
- * `data/monsterChecker`). The Market and the imbuement costs follow the selected character's world too. Events moved to the
- * Today page.
+ * `data/monsterChecker`). The Market and the imbuement costs follow the selected character's world too.
+ * Exercise weapons follow the selected character's vocation (and its main skill) and world. Events
+ * moved to the Today page.
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { CharmsPanel } from '../components/CharmsPanel'
-import { WorkshopPanel } from '../components/WorkshopPanel'
 import { MapExplorer, type MapState } from '../components/map/MapExplorer'
 import { mapStateFrom, mapStateParams } from '../components/map/mapLinks'
-import { EmptyState, Grid, Page, PageHeader, Section } from '../components/ds'
-import { IconBell, IconBellOff, IconUser } from '../components/icons'
+import { Grid, Page, PageHeader, Section } from '../components/ds'
+import { IconBell, IconBellOff } from '../components/icons'
 import { SpawnChances } from '../components/SpawnChances'
 import { MarketPrices } from '../components/MarketPrices'
 import { ImbuementCosts } from '../components/ImbuementCosts'
+import { RequireWorld } from '../components/WorldPicker'
+import { ItemsCyclopedia } from '../components/cyclopedia/ItemsCyclopedia'
+import { CharmsCyclopedia } from '../components/cyclopedia/CharmsCyclopedia'
+import { HousesCyclopedia } from '../components/cyclopedia/HousesCyclopedia'
 import { ExerciseCalculator } from '../components/ExerciseCalculator'
+import { WheelPlanner } from '../components/wheel/WheelPlanner'
 import { Finder } from '../components/Finder'
 import { PartyFinder } from '../components/PartyFinder'
 import { openRowProps, useOpenEntry, type EntryTarget } from '../components/OpenEntry'
@@ -28,7 +32,7 @@ import { KindActions, KindStatus } from '../components/KindStatus'
 import { useCatalogState } from '../data/CatalogProvider'
 import { useMonsterChecker } from '../data/monsterChecker'
 import type { Catalog } from '../data/catalog'
-import { saveCharacter, useActiveCharacter, type Character } from '../data/characters'
+import { useActiveCharacter } from '../data/characters'
 import { useStoredChoice } from '../data/prefs'
 import type { MonsterCheck } from '../lib/monsterChecks'
 import { useT } from '../i18n'
@@ -49,12 +53,14 @@ export function ToolsPage() {
   if (!tool) return <Navigate to={`/tools/${lastTool}${search}`} replace />
   // Events lives on the Today page now.
   if (tool === 'events') return <Navigate to="/today" replace />
+  // The gem mod grades are the Wheel of Destiny's Fragment Workshop now.
+  if (tool === 'workshop') return <Navigate to={`/tools/fragment-workshop${search}`} replace />
   if (!validTool) return <Navigate to="/" replace />
   return (
     <Page>
       <PageHeader title={t('nav.tools')} sub={t('tools.sub')} />
       <div className="stack">
-      <div className="tabs" role="tablist" aria-label={t('nav.tools')}>
+      <div className="tabs lg:hidden" role="tablist" aria-label={t('nav.tools')}>
         {TOOLS.map((x) => (
           <NavLink key={x.id} to={`/tools/${x.id}`} role="tab" aria-selected={tool === x.id}>
             {t(x.label)}
@@ -62,14 +68,19 @@ export function ToolsPage() {
         ))}
       </div>
       {tool === 'map' && <MapTool />}
-      {(tool === 'charms' || tool === 'workshop') && <BuildTool tool={tool} character={character} />}
+      {(tool === 'wheel' || tool === 'gem-atelier' || tool === 'fragment-workshop') && <WheelPlanner tool={tool} />}
+      {tool === 'charms' && <WithCatalog>{(catalog) => <CharmsCyclopedia catalog={catalog} character={character} />}</WithCatalog>}
       {tool === 'creature-checker' && <MonsterChecker />}
-      {tool === 'market' && <MarketPrices character={character} />}
-      {tool === 'imbuements' && <ImbuementCosts character={character} />}
-      {tool === 'exercise' && <ExerciseCalculator character={character} />}
+      {tool === 'market' && <RequireWorld>{() => <MarketPrices />}</RequireWorld>}
+      {tool === 'imbuements' && <RequireWorld>{() => <ImbuementCosts />}</RequireWorld>}
+      {tool === 'exercise' && <ExerciseCalculator key={character?.id ?? ''} character={character} />}
+      {tool === 'items' && <ItemsCyclopedia />}
+      {tool === 'houses' && <RequireWorld>{() => <HousesCyclopedia />}</RequireWorld>}
       {tool === 'finder' && <WithCatalog>{(catalog) => <Finder catalog={catalog} />}</WithCatalog>}
       {tool === 'party' && <PartyFinder character={character} />}
-      {tool === 'spawn-chances' && <WithCatalog>{(catalog) => <SpawnChances catalog={catalog} character={character} />}</WithCatalog>}
+      {tool === 'spawn-chances' && (
+        <RequireWorld>{() => <WithCatalog>{(catalog) => <SpawnChances catalog={catalog} character={character} />}</WithCatalog>}</RequireWorld>
+      )}
       </div>
     </Page>
   )
@@ -81,38 +92,6 @@ function MapTool() {
   const state: MapState = mapStateFrom(params)
   const onChange = (next: Partial<MapState>) => setParams(mapStateParams({ ...state, ...next }), { replace: true })
   return <MapExplorer state={state} onChange={onChange} />
-}
-
-/** The charm planner or the Fragment Workshop for the selected character. */
-function BuildTool({ tool, character }: { tool: 'charms' | 'workshop'; character: Character | null }) {
-  const { catalog } = useCatalogState()
-  const t = useT()
-  if (!character)
-    return (
-      <EmptyState
-        icon={<IconUser />}
-        actions={
-          <Link to="/add" className="btn btn-primary">
-            {t('acct.addCharacter')}
-          </Link>
-        }
-      >
-        {t('tools.needCharacter')}
-      </EmptyState>
-    )
-  if (!catalog) return <p className="muted">{t('common.loading')}</p>
-  const editable = character.source.kind !== 'shared'
-  const onChange = editable ? (next: Character) => saveCharacter(next) : undefined
-  return (
-    <>
-      {!editable && <div className="banner mb-4">{t('char.readOnly')}</div>}
-      {tool === 'charms' ? (
-        <CharmsPanel catalog={catalog} character={character} editable={editable} onChange={onChange} />
-      ) : (
-        <WorkshopPanel catalog={catalog} character={character} editable={editable} onChange={onChange} />
-      )}
-    </>
-  )
 }
 
 /** A tab that needs the catalog: "loading" until it's in. */

@@ -40,7 +40,12 @@ function MarketInputDialog({ world, items, onClose }: { world: string; items: Ma
   const share = useNostrSettings().share
   const mine = useMyMarket(world)
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items])
-  const sorted = useMemo(() => [...items].sort((a, b) => a.name.localeCompare(b.name)), [items])
+  // Valuables keep market.json order (Tibia Coins, tokens, forge); materials by name.
+  const valuables = useMemo(() => items.filter((i) => i.group === 'valuable'), [items])
+  const materials = useMemo(
+    () => items.filter((i) => i.group === 'imbuement').sort((a, b) => a.name.localeCompare(b.name)),
+    [items],
+  )
   const [itemId, setItemId] = useState<number | null>(null)
   const [fields, setFields] = useState<Record<Side, Fields>>({
     buy: EMPTY,
@@ -119,11 +124,24 @@ function MarketInputDialog({ world, items, onClose }: { world: string; items: Ma
             <span className="field-label">{t('market.item')}</span>
             <select className="select" value={itemId ?? ''} onChange={(e) => pick(e.target.value ? Number(e.target.value) : null)}>
               <option value="">{t('market.inPick')}</option>
-              {sorted.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.name}
-                </option>
-              ))}
+              {valuables.length > 0 && (
+                <optgroup label={t('market.valuables')}>
+                  {valuables.map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {materials.length > 0 && (
+                <optgroup label={t('market.materials')}>
+                  {materials.map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           </label>
           <Grid cols={2}>

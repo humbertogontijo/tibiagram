@@ -3,9 +3,9 @@
  * where the map has it (the subareas and floors; the travelling traders' towns, Rashid's for each
  * weekday and whether Yasir is visiting the character's world), "Show on map" and its TibiaWiki page
  * (trades and dialogue, which the site doesn't keep). `NpcDetailsProvider` (in the layout) holds the
- * dialog and `useOpenNpc()` opens it.
+ * dialog and `useOpenNpc()` opens it, over any details open (DetailsStack).
  */
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useId, type ReactNode } from 'react'
 import { areaNameOf, subareaById, useAreas } from '../data/areas'
 import { orientalTrader, serverWeekday, yasirSpots } from '../data/mapNpcs'
 import { useObserverLive } from '../observer/useObserver'
@@ -13,6 +13,7 @@ import { MapLink } from './map/MapDialog'
 import { NpcLook } from './map/npcText'
 import { IconExternal, IconInfo } from './icons'
 import { Dialog } from './ui'
+import { useDetailsFrame, type DialogStack } from './DetailsStack'
 import { fmtDate, useT } from '../i18n'
 
 const OpenNpc = createContext<((name: string) => void) | null>(null)
@@ -22,11 +23,12 @@ export const useOpenNpc = () => useContext(OpenNpc)
 
 /** `world`: the active character's, for whether Yasir is visiting it. */
 export function NpcDetailsProvider({ world, children }: { world: string; children: ReactNode }) {
-  const [name, setName] = useState<string | null>(null)
+  const frame = useDetailsFrame<string>(useId())
+  const name = frame.data
   return (
-    <OpenNpc.Provider value={setName}>
+    <OpenNpc.Provider value={(n) => frame.open(n, n)}>
       {children}
-      {name && <NpcDetailsDialog name={name} world={world} onClose={() => setName(null)} />}
+      {name && <NpcDetailsDialog key={frame.frameKey} name={name} world={world} onClose={frame.close} stack={frame.stack} />}
     </OpenNpc.Provider>
   )
 }
@@ -74,7 +76,7 @@ export function yasirText(t: ReturnType<typeof useT>, at: ReturnType<typeof useY
 const weekdayName = (d: number) => fmtDate(Date.UTC(2023, 0, 1 + d), { weekday: 'long', timeZone: 'UTC' })
 const wikiUrl = (name: string) => `https://tibia.fandom.com/wiki/${encodeURIComponent(name.replace(/ /g, '_'))}`
 
-function NpcDetailsDialog({ name, world, onClose }: { name: string; world: string; onClose: () => void }) {
+function NpcDetailsDialog({ name, world, onClose, stack }: { name: string; world: string; onClose: () => void; stack?: DialogStack }) {
   const t = useT()
   const areas = useAreas()
   const yasirAt = useYasirToday(world)
@@ -99,7 +101,7 @@ function NpcDetailsDialog({ name, world, onClose }: { name: string; world: strin
   ]
 
   return (
-    <Dialog open onClose={onClose} title={name} subtitle={traveler ? t('map.rashidEyebrow') : t('npc.kind')}>
+    <Dialog open onClose={onClose} stack={stack} title={name} subtitle={traveler ? t('map.rashidEyebrow') : t('npc.kind')}>
       <div className="details-head">
         <div className="details-art">{look && <NpcLook look={look} name={name} />}</div>
         <div className="grow min-0 stack gap-2">

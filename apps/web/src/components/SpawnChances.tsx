@@ -1,22 +1,21 @@
 /**
  * Spawn chances: every boss and rare monster that spawns in the world, with the chance it is killed today on the
- * picked world and when it was last killed there (see `lib/spawnChances.ts`). A row opens the
+ * site's world (`useActiveWorld`) and when it was last killed there (see `lib/spawnChances.ts`). A row opens the
  * monster's details, the same as the bestiary and bosstiary lists', with how often it usually comes
  * back. With a character on that world, its bosstiary progress too.
  *
  * A sortable list, as everywhere else on the site: the player picks what to go for.
  */
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import type { Catalog } from '../data/catalog'
-import { hasComplete, type Character } from '../data/characters'
-import { LIST_SCOPE, PREFS_KEY, useRecentKills, useServerDay, useSpawnChances } from '../data/spawnChances'
+import { hasComplete, useActiveWorld, type Character } from '../data/characters'
+import { LIST_SCOPE, useRecentKills, useServerDay, useSpawnChances } from '../data/spawnChances'
 import { worldChances, type SpawnChance } from '../lib/spawnChances'
 import { ListBar } from './ListControls'
-import { useToolWorld, WorldSelect } from './WorldSelect'
 import { useListView } from './useListView'
 import { useOpenEntry } from './OpenEntry'
 import { MonsterArt } from './LookSprite'
-import { SpawnChanceDialog, monsterMetric, progressOf } from './SpawnChanceDialog'
+import { useSpawnDetails, monsterMetric, progressOf } from './SpawnChanceDialog'
 import { pct, sinceText } from './MonsterSpawn'
 import { StepBar } from './ui'
 import { InfoTip } from './InfoTip'
@@ -24,12 +23,11 @@ import { fmtDate, useT } from '../i18n'
 
 type Sort = 'chance' | 'since' | 'name'
 
-/** `character`: the one picked on the Tools page; its world is the one shown (else the world below). */
+/** `character`: the selected one, for its progress. The world is the site's (`useActiveWorld`). */
 export function SpawnChances({ catalog, character }: { catalog: Catalog; character: Character | null }) {
   const t = useT()
   const { file, failed } = useSpawnChances()
-  const worldState = useToolWorld(character, PREFS_KEY)
-  const { world } = worldState
+  const world = useActiveWorld()
   const recent = useRecentKills(world, file)
 
   const today = useServerDay()
@@ -78,7 +76,7 @@ export function SpawnChances({ catalog, character }: { catalog: Catalog; charact
   const questKey = file?.groups?.find((g) => g.id === list.value('group'))?.quest
   const groupQuest = questKey ? catalog.index.quest.get(questKey) : undefined
   // The monster opened in its details (by key: they follow the day and world rolling over).
-  const [openKey, setOpenKey] = useState<string | null>(null)
+  const spawn = useSpawnDetails({ catalog, world, nameOf: (k) => file?.names[k] ?? k })
 
   if (failed) return <p className="muted">{t('spawnCh.failed')}</p>
   if (!file) return <p className="muted">{t('common.loading')}</p>
@@ -90,9 +88,6 @@ export function SpawnChances({ catalog, character }: { catalog: Catalog; charact
       <p className="muted small">
         {t('spawnCh.intro')} <InfoTip>{t('spawnCh.introHelp')}</InfoTip>
       </p>
-      <div className="row gap-2 wrap">
-        <WorldSelect state={worldState} />
-      </div>
       <ListBar
         list={list}
         search={{ label: t('spawnCh.search', { n: result?.chances.length ?? 0 }), placeholder: t('spawnCh.search', { n: result?.chances.length ?? 0 }) }}
@@ -125,7 +120,7 @@ export function SpawnChances({ catalog, character }: { catalog: Catalog; charact
             const boss = catalog.index.bosstiary.get(c.key)
             const entry = boss ?? catalog.index.bestiary.get(c.key)
             return (
-              <tr key={c.key} className={`spawn-${c.phase} spawn-row`} onClick={() => setOpenKey(c.key)}>
+              <tr key={c.key} className={`spawn-${c.phase} spawn-row`} onClick={() => spawn.open(c.key)}>
                 <td>
                   <span className="boost-cell">
                     <span className="plan-sprite small-sprite">
@@ -153,14 +148,7 @@ export function SpawnChances({ catalog, character }: { catalog: Catalog; charact
           })}
         </tbody>
       </table>
-      <SpawnChanceDialog
-        monsterKey={openKey}
-        name={openKey ? (file.names[openKey] ?? openKey) : ''}
-        world={world}
-        catalog={catalog}
-        character={character}
-        onClose={() => setOpenKey(null)}
-      />
+      {spawn.dialog}
       {!rows.length && <p className="muted small">{t('filter.nothingMatches')}</p>}
       <p className="muted small">
         {t('spawnCh.asOf', { date: dateText(result!.asOf) })}{' '}

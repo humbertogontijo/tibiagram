@@ -24,13 +24,16 @@ import { SpawnPlaces } from './SpawnPlaces'
 import { NpcList } from './NpcList'
 import { NpcLook, npcHint, travelerNote } from './npcText'
 import { MonsterStatus, useProgress } from './MonsterGroups'
+import { ClientPanel } from '../ClientPanel'
+import './mapWindow.css'
+import { hasSatellite, SatelliteLayer, useMapLook } from './Satellite'
 import { ExivaPanel, NO_EXIVA, type ExivaState } from './ExivaPanel'
 import { fitsAll, type Cast } from '../../lib/exiva'
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { MonsterArt } from '../LookSprite'
 import { SearchCombo, type ComboOption } from '../SearchCombo'
 import { useCatalogState } from '../../data/CatalogProvider'
-import { useActiveCharacter } from '../../data/characters'
+import { useActiveCharacter, useActiveWorld } from '../../data/characters'
 import { anchorOf, areaNameOf, boundsOf, findPlace, forEachRun, gridOf, isPlace, labelOf, subareaAt, subareaById, useAreas, type MapSubarea } from '../../data/areas'
 import { useMapNpcs } from '../../data/mapNpcs'
 import { bossFloor, busiestSquare, floorsOf, useSpawns, type BossPin, type SpawnSquare } from '../../data/spawns'
@@ -99,7 +102,7 @@ export function MapExplorer({
   const { spawns, failed } = useSpawns()
   const areas = useAreas()
   const character = useActiveCharacter()
-  const world = character?.world.trim() ?? ''
+  const world = useActiveWorld()
   const npcs = useMapNpcs(world)
   const key = state.c
   const z = state.z ?? GROUND
@@ -308,7 +311,8 @@ export function MapExplorer({
       {failed && <p className="muted">{t('map.failed')}</p>}
       <div className="map-page">
         <div className="map-tools">
-          <section className="map-section map-fields">
+          <ClientPanel title={t('map.navigation')}>
+            <div className="map-fields">
             <div className="map-field">
               <label htmlFor="map-floor">{t('map.floor')}</label>
               <select id="map-floor" className="input select" value={z} onChange={(e) => update({ z: Number(e.target.value) })}>
@@ -336,7 +340,9 @@ export function MapExplorer({
                 disabled={!areas}
               />
             </div>
-          </section>
+            </div>
+          </ClientPanel>
+          <ClientPanel title={t('map.display')}>
           <div className="seg map-tabs" role="group" aria-label={t('map.listLabel')}>
             {tabs.map((k) => (
               <button key={k} type="button" aria-pressed={tab === k} onClick={() => update({ tab: k })}>
@@ -345,6 +351,7 @@ export function MapExplorer({
               </button>
             ))}
           </div>
+          </ClientPanel>
         </div>
         <MapView
           z={z}
@@ -378,11 +385,11 @@ export function MapExplorer({
           }
         />
         {tab === 'exiva' ? (
-          <div className="map-list">
+          <div className="map-list map-pane">
             <ExivaPanel state={exiva} onChange={setExiva} spawns={spawns} onPickMonster={pickListed} active={key} />
           </div>
         ) : tab === 'echo' && character ? (
-          <section className="map-list map-section">
+          <section className="map-list map-pane">
             {catalog && areas ? (
               <EchoList
                 catalog={catalog}
@@ -398,7 +405,7 @@ export function MapExplorer({
             )}
           </section>
         ) : tab === 'bosses' ? (
-          <section className="map-list map-section" aria-live="polite">
+          <section className="map-list map-pane" aria-live="polite">
             {catalog && spawns ? (
               <BossList
                 catalog={catalog}
@@ -415,7 +422,7 @@ export function MapExplorer({
             )}
           </section>
         ) : tab === 'npcs' ? (
-          <section className="map-list map-section">
+          <section className="map-list map-pane">
             {npcs && areas ? (
               <NpcList
                 npcs={npcs}
@@ -446,7 +453,7 @@ export function MapExplorer({
             )}
           </section>
         ) : (
-          <section className="map-list map-section" aria-live="polite">
+          <section className="map-list map-pane" aria-live="polite">
             {catalog && areas ? (
               <BestiaryList
                 catalog={catalog}
@@ -557,6 +564,7 @@ function MapView({
   const exivaCanvas = useRef<HTMLCanvasElement>(null)
   const [view, setView] = useState<View>({ x: 0, y: 0, s: 0.5 })
   const [size, setSize] = useState({ w: 0, h: 0 })
+  const [look, setLook] = useMapLook()
   /** The marker whose card is open (a spawn group or NPC), closed on another floor, subarea or pick. */
   const [card, setCard] = useState<{ kind: 'group'; id: string } | { kind: 'npc'; index: number } | null>(null)
   // Zooming regroups the markers, so an open card's group may be gone.
@@ -777,6 +785,14 @@ function MapView({
           draggable={false}
           onError={() => setBroken(true)}
         />
+        {look === 'satellite' && (
+          <SatelliteLayer
+            z={z}
+            s={view.s}
+            origin={{ x: BOUNDS.xMin, y: BOUNDS.yMin }}
+            box={[near.x0 - MARK_CHUNK, near.y0 - MARK_CHUNK, near.x1 + MARK_CHUNK, near.y1 + MARK_CHUNK]}
+          />
+        )}
         <canvas ref={selectCanvas} className="map-selection" width={BOUNDS.width} height={BOUNDS.height} />
         <canvas ref={exivaCanvas} width={BOUNDS.width} height={BOUNDS.height} hidden={!exivaCasts.length} />
       </div>
@@ -843,6 +859,15 @@ function MapView({
           −
         </button>
       </div>
+      {hasSatellite(z) && (
+        <div className="seg map-view-switch" role="group" aria-label={t('map.look')}>
+          {(['satellite', 'minimap'] as const).map((l) => (
+            <button key={l} type="button" aria-pressed={look === l} onClick={() => setLook(l)}>
+              {t(l === 'satellite' ? 'map.lookSurface' : 'map.lookMap')}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="map-zoom map-floor-buttons">
         <button className="btn" onClick={() => onFloor(z - 1)} disabled={z <= 0} aria-label={t('map.floorUp')} title={t('map.floorUp')}>
           ▲

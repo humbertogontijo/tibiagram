@@ -6,9 +6,8 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useCatalogState } from './CatalogProvider'
-import { useActiveCharacter, useCharacters } from './characters'
+import { useActiveWorld } from './characters'
 import { useServerSave } from './serverSave'
-import { useWorlds } from './worlds'
 import { AlarmScheduler, unlockAudio, type AlarmSettings } from '../lib/alarm'
 import { useAudioLocked, useNotifications } from './notifications'
 import {
@@ -18,7 +17,6 @@ import {
   eventRunAt,
   formatBootTime,
   parseBootTime,
-  pickWorld,
   schedule,
   type BootTime,
   type DetectedBoot,
@@ -31,8 +29,6 @@ type CheckerPrefs = {
   boot: string
   /** 'auto': the boot the server-save watcher saw for `world` (10:00 until it has one). */
   bootMode: 'auto' | 'manual'
-  /** World the checker follows ('' = your first world). */
-  world: string
   bewitched: boolean
   /** Monsters with the alarm on (off by default). */
   alarms: string[]
@@ -42,7 +38,6 @@ const PREFS_KEY = 'ttf.creatureChecker.v1'
 const DEFAULT_PREFS: CheckerPrefs = {
   boot: formatBootTime(DEFAULT_BOOT),
   bootMode: 'auto',
-  world: '',
   bewitched: false,
   alarms: [],
 }
@@ -70,12 +65,8 @@ type MonsterCheckerState = {
   update: (patch: Partial<CheckerPrefs>) => void
   /** Clock, ticks every second. */
   now: number
-  /** The world the checker follows. */
+  /** The world the checker follows: the site's (`useActiveWorld`), '' for none. */
   world: string
-  /** True when the world is locked to the active character's world. */
-  worldLocked: boolean
-  myWorlds: string[]
-  allWorlds: string[]
   saveData: ServerSaveData | null
   saveLoading: boolean
   /** The boot the schedule uses (detected or set by hand). */
@@ -134,24 +125,16 @@ export function MonsterCheckerProvider({ children }: { children: ReactNode }) {
 
   // ---- world and boot: detected from the server-save watcher, or set by hand ----
   const { data: saveData, loading: saveLoading } = useServerSave()
-  const characters = useCharacters()
-  const activeCharacter = useActiveCharacter()
   const { catalog } = useCatalogState()
-  const myWorlds = useMemo(
-    () => [...new Set(characters.map((c) => c.world.trim()).filter(Boolean))].sort(),
-    [characters],
-  )
-  const allWorlds = useWorlds()
-  const charWorld = activeCharacter?.world.trim() ?? ''
-  const worldLocked = Boolean(charWorld)
-  const world = charWorld || pickWorld(prefs.world, myWorlds, allWorlds)
-  const prevCharWorld = useRef(charWorld)
+  const world = useActiveWorld()
+  // Another world: its own boot, detected again.
+  const prevWorld = useRef(world)
   useEffect(() => {
-    if (charWorld && charWorld !== prevCharWorld.current && prefs.bootMode === 'manual') {
+    if (world && world !== prevWorld.current && prefs.bootMode === 'manual') {
       update({ bootMode: 'auto' })
     }
-    prevCharWorld.current = charWorld
-  }, [charWorld, prefs.bootMode, update])
+    prevWorld.current = world
+  }, [world, prefs.bootMode, update])
   const detected = detectedBoot(saveData, world, now)
   const auto = prefs.bootMode === 'auto'
   const boot: BootTime = auto ? (detected?.boot ?? DEFAULT_BOOT) : (parseBootTime(prefs.boot) ?? DEFAULT_BOOT)
@@ -210,9 +193,6 @@ export function MonsterCheckerProvider({ children }: { children: ReactNode }) {
     update,
     now,
     world,
-    worldLocked,
-    myWorlds,
-    allWorlds,
     saveData,
     saveLoading,
     boot,

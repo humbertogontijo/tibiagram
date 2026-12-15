@@ -6,7 +6,10 @@
   "scripts": {
     "staticdata": "bun run scripts/staticdata.ts",
     "mapdata": "bun run scripts/mapdata.ts",
-    "typecheck": "tsc --noEmit"
+    "wheel": "bun run scripts/wheel.ts",
+    "typecheck": "tsc --noEmit",
+    "imbuing": "bun run scripts/imbuing.ts",
+    "charms": "bun run scripts/charms.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.13",

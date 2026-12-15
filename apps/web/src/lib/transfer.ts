@@ -31,9 +31,9 @@ type TransferRead =
   /** One of our character files: the whole character, its own id and details. */
   | { kind: 'file'; character: Character }
 
-/** The auction id in a shared Char Bazaar link (`…/snapshot/auction#<id>`). */
+/** The auction id in a shared Char Bazaar link (`…/snapshot/auction#<id>`, or open on a category: `…/auction/<category>#<id>`). */
 function auctionInLink(text: string): number | null {
-  const m = /\/snapshot\/auction#(\d+)$/.exec(text.trim())
+  const m = /\/snapshot\/auction(?:\/[\w-]+)?\/?#(\d+)$/.exec(text.trim())
   const id = m ? Number(m[1]) : NaN
   return Number.isInteger(id) && id > 0 ? id : null
 }

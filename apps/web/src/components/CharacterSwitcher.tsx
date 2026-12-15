@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCatalogState } from '../data/CatalogProvider'
-import { setActiveCharacter, useActiveCharacter, useCharacters, type Character } from '../data/characters'
+import { setActiveCharacter, useActiveCharacter, useCharacters, useSiteWorld, type Character } from '../data/characters'
 import { useCountResets, useScoreParts } from '../data/prefs'
 import { completionOf, formatCompletion } from '../lib/completion'
 import { Avatar, characterMeta } from './CharacterBits'
 import { useObserverStatus } from '../observer/ObserverPromo'
-import { IconArrowRight, IconChevronDown, IconCollection, IconPaste, IconPlus, IconUser } from './icons'
+import { IconArrowRight, IconChevronDown, IconCollection, IconMapPin, IconPaste, IconPlus, IconUser } from './icons'
+import { WorldDialog } from './WorldPicker'
 import { useCollections } from '../data/collections'
 import { ImportCharacterDialog } from './CharacterTransfer'
 import { Menu } from './ui'
@@ -16,7 +17,8 @@ import { useT } from '../i18n'
  * The top bar's account menu, and the site's one character picker. The button shows the selected
  * character (a person icon with none); Tibia Observer's status is in its label. The menu: the account page,
  * "no character" and the saved characters to select (yours first, by score, then shared ones; picking
- * one keeps you on the page, which then shows it), Collections, and add / paste.
+ * one keeps you on the page, which then shows it), the site's world while no character is selected
+ * (WorldPicker), Collections, and add / paste.
  */
 export function CharacterSwitcher() {
   const characters = useCharacters()
@@ -24,6 +26,8 @@ export function CharacterSwitcher() {
   const [parts] = useScoreParts()
   const [resets] = useCountResets()
   const [pasting, setPasting] = useState(false)
+  const [pickingWorld, setPickingWorld] = useState(false)
+  const siteWorld = useSiteWorld()
   const active = useActiveCharacter()
   const observer = useObserverStatus()
   const collections = useCollections()
@@ -119,6 +123,14 @@ export function CharacterSwitcher() {
             <div className="menu-sep" />
           </>
         )}
+        {!active && (
+          <>
+            <button type="button" role="menuitem" onClick={() => setPickingWorld(true)}>
+              <IconMapPin /> <span className="grow">{siteWorld ? t('acct.world', { world: siteWorld }) : t('acct.pickWorld')}</span>
+            </button>
+            <div className="menu-sep" />
+          </>
+        )}
         <Link to="/collections" role="menuitem" className="menu-link">
           <IconCollection /> <span className="grow">{t('nav.collections')}</span>
           {collections.length > 0 && <span className="muted small">{collections.length}</span>}
@@ -132,6 +144,7 @@ export function CharacterSwitcher() {
         </button>
       </Menu>
       <ImportCharacterDialog open={pasting} onClose={() => setPasting(false)} />
+      {pickingWorld && <WorldDialog open onClose={() => setPickingWorld(false)} />}
     </>
   )
 }

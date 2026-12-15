@@ -8,7 +8,7 @@
 import { useMemo, useState } from 'react'
 import type { EventEntry } from '@tibiagram/shared/siteData'
 import type { AnyEntry, Catalog, Metric, OutfitEntry } from '../data/catalog'
-import { hasComplete, type Character } from '../data/characters'
+import { hasComplete, useActiveWorld, type Character } from '../data/characters'
 import { outfitComplete } from '../lib/insights'
 import { eventCalendar, eventMonth, monthGrid, type CalendarBar, type EventRow, type Run } from '../lib/eventCalendar'
 import { useSharedEvents } from '../nostr/hooks'
@@ -129,9 +129,10 @@ function EventCalendar({ catalog, character }: { catalog: Catalog; character: Ch
   }, [cal])
   const [shown, setShown] = useState<YM>(here)
   const [picked, setPicked] = useState<CalendarBar | null>(null)
+  const activeWorld = useActiveWorld()
   // The events other players' Observer shared on the days shown (Nostr), for the days past.
   const grid = monthGrid(shown.year, shown.month)
-  const log = useSharedEvents(character?.world ?? '', ymd(grid.from), ymd(grid.to))
+  const log = useSharedEvents(character?.world.trim() || activeWorld, ymd(grid.from), ymd(grid.to))
   const weeks = useMemo(() => {
     const seen = log.map((e) => {
       const [year, month, day] = e.day.split('-').map(Number) as [number, number, number]

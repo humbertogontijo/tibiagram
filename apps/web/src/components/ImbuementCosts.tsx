@@ -5,12 +5,14 @@
  * Yana for Gold Tokens, the cheaper way marked (`lib/imbuements.ts`). A material is bought at its
  * sell offers average (what buying costs), else its buy offers average.
  *
- * A sortable list, as everywhere else on the site; the world is the Market tool's.
+ * On top, the client's imbuing window for one imbuement (`imbuing/ImbuingWindow.tsx`); below, all of
+ * them in a sortable list, as everywhere else on the site, a row opening it in the window. The world
+ * is the site's (`useActiveWorld`).
  */
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { MarketImbuement } from '@tibiagram/shared/siteData'
-import type { Character } from '../data/characters'
-import { PREFS_KEY, useMarketFile } from '../data/market'
+import { useActiveWorld } from '../data/characters'
+import { useMarketFile } from '../data/market'
 import { useMarketPrices } from '../data/marketPrices'
 import { imbuementCost, type ImbuementCost, type UnitPrice } from '../lib/imbuements'
 import { ageText, goldShort, isStale, type ShownPrice } from '../lib/market'
@@ -18,7 +20,8 @@ import { InfoTip } from './InfoTip'
 import { ListBar } from './ListControls'
 import { MarketInputButton } from './MarketInput'
 import { useListView } from './useListView'
-import { useToolWorld, WorldSelect } from './WorldSelect'
+import { ImbuingWindow } from './imbuing/ImbuingWindow'
+import { ClientPanel } from './ClientPanel'
 import { fmt, locale, useT } from '../i18n'
 
 type Row = { imb: MarketImbuement; cost: ImbuementCost }
@@ -34,11 +37,10 @@ export function unitPrice(p: ShownPrice | undefined): UnitPrice | null {
   return p && gold != null ? { gold, at: p.at } : null
 }
 
-export function ImbuementCosts({ character }: { character: Character | null }) {
+export function ImbuementCosts() {
   const t = useT()
   const { file, failed: fileFailed } = useMarketFile()
-  const worldState = useToolWorld(character, PREFS_KEY)
-  const { world } = worldState
+  const world = useActiveWorld()
   const { prices, market } = useMarketPrices(world, file)
   const now = Date.now()
   const loc = locale()
@@ -50,6 +52,14 @@ export function ImbuementCosts({ character }: { character: Character | null }) {
     [file, prices, goldTokenId],
   )
   const slots = useMemo(() => [...new Set(rows.flatMap((r) => r.imb.slots))].sort(), [rows])
+  const [chosen, setChosen] = useState('Powerful Vampirism')
+  const [slot, setSlot] = useState('')
+  const selected = rows.find((r) => r.imb.name === chosen) ?? rows[0] ?? null
+  const open = (name: string) => {
+    setChosen(name)
+    const r = rows.find((x) => x.imb.name === name)
+    if (r && slot && !r.imb.slots.includes(slot)) setSlot('')
+  }
 
   const list = useListView<Row, Sort>(rows, {
     scope: 'tools.imbuements',
@@ -94,17 +104,34 @@ export function ImbuementCosts({ character }: { character: Character | null }) {
     cheaper == null ? gold(n) : cheaper === side ? <b title={t('imb.cheaper')}>{gold(n)}</b> : <span className="muted">{gold(n)}</span>
 
   return (
-    <section className="card card-pad stack gap-3">
+    <div className="stack gap-3">
       <p className="muted small">
         {t('imb.intro')} <InfoTip>{t('imb.introHelp')}</InfoTip>
       </p>
-      <div className="row gap-2 wrap">
-        <WorldSelect state={worldState} />
-        {market.loading && <span className="muted small">{t('market.loading')}</span>}
-        {market.untracked && <span className="muted small">{t('market.untracked')}</span>}
-        <span className="grow" />
-        <MarketInputButton world={world} items={file.items} />
-      </div>
+      <ImbuingWindow
+        rows={rows}
+        selected={selected}
+        onSelect={open}
+        slot={slot}
+        onSlot={(s) => {
+          setSlot(s)
+          // Keep the tier; take the first imbuement there that goes on it.
+          if (s && selected && !selected.imb.slots.includes(s)) {
+            const next = rows.find((r) => r.imb.tier === selected.imb.tier && r.imb.slots.includes(s))
+            if (next) setChosen(next.imb.name)
+          }
+        }}
+        nameOf={nameOf}
+        priceOf={(id) => unitPrice(prices.get(id))}
+        toolbar={
+          <>
+            {market.loading && <span className="muted small">{t('market.loading')}</span>}
+            {market.untracked && <span className="muted small">{t('market.untracked')}</span>}
+            <MarketInputButton world={world} items={file.items} />
+          </>
+        }
+      />
+    <ClientPanel title={t('imb.win.all')}>
       <ListBar
         list={list}
         search={{ label: t('imb.search', { n: rows.length }), placeholder: t('imb.search', { n: rows.length }) }}
@@ -126,9 +153,11 @@ export function ImbuementCosts({ character }: { character: Character | null }) {
         </thead>
         <tbody>
           {list.items.map(({ imb, cost }) => (
-            <tr key={imb.name}>
+            <tr key={imb.name} className={imb.name === selected?.imb.name ? "imbuing-row-on" : undefined}>
               <td>
-                <b>{imb.name}</b>
+                <button type="button" className="imbuing-open" onClick={() => open(imb.name)} title={t('imb.win.show')}>
+                  <b>{imb.name}</b>
+                </button>
                 <div className="muted small">
                   {imb.category}
                   {imb.effect.length > 0 && ` ${imb.effect.join(' / ')}`} · {imb.slots.join(', ')}
@@ -164,6 +193,7 @@ export function ImbuementCosts({ character }: { character: Character | null }) {
       </table>
       {!list.items.length && <p className="muted small">{t('filter.nothingMatches')}</p>}
       <p className="muted small">{t('imb.source')}</p>
-    </section>
+    </ClientPanel>
+    </div>
   )
 }

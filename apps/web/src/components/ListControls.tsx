@@ -192,7 +192,7 @@ export function ListBar<T, S extends string>({
   const countEl = count && <span className="filters-count muted small num">{count(list.items.length)}</span>
   return (
     <div className="list-bar mb-4 gap-0 rounded-lg border bg-card">
-      {(search || panel.length > 0 || actions) && (
+      {(search || panel.length > 0 || settings || actions) && (
         <div className="list-bar-top border-b p-3">
           {search && (
             <label className="search">
@@ -207,7 +207,7 @@ export function ListBar<T, S extends string>({
               />
             </label>
           )}
-          {panel.length > 0 && <FiltersButton list={list} settings={settings} />}
+          {(panel.length > 0 || settings) && <FiltersButton list={list} settings={settings} />}
           {actions}
         </div>
       )}

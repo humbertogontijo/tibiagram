@@ -61,3 +61,43 @@ export function imbuementCost(imb: MarketImbuement, priceOf: (id: number) => Uni
   const best = cheaper === 'tokens' ? tokens!.gold : (market.gold ?? tokens?.gold ?? null)
   return { fee, market, tokens, cheaper, total: best == null ? null : fee + best }
 }
+
+/**
+ * Each imbuement type's first icon in the client's imbuing strip (`public/imbuing/imbuement-icons.png`,
+ * 64 px cells), the server's `iconid` for its Basic tier; Intricate and Powerful follow it. The order
+ * is the client's too, so it sorts the imbuing window's grid.
+ */
+export const IMBUEMENT_ICONS: Readonly<Record<string, number>> = {
+  Strike: 1,
+  Reap: 4,
+  Venom: 7,
+  Electrify: 10,
+  Scorch: 13,
+  Frost: 19,
+  'Lich Shroud': 25,
+  'Snake Skin': 28,
+  'Cloud Fabric': 31,
+  'Dragon Hide': 34,
+  'Demon Presence': 37,
+  'Quara Scale': 40,
+  Vampirism: 46,
+  Void: 49,
+  Chop: 52,
+  Bash: 55,
+  Precision: 58,
+  Punch: 61,
+  Epiphany: 64,
+  Blockade: 67,
+  Slash: 70,
+  Swiftness: 73,
+  Featherweight: 76,
+  Vibrancy: 79,
+}
+
+const TIER_STEP: Record<MarketImbuement['tier'], number> = { Basic: 0, Intricate: 1, Powerful: 2 }
+
+/** The imbuement's icon in the client's strip; 0 (the empty slot) for a type it doesn't know. */
+export function imbuementIcon(imb: Pick<MarketImbuement, 'type' | 'tier'>): number {
+  const base = IMBUEMENT_ICONS[imb.type]
+  return base == null ? 0 : base + TIER_STEP[imb.tier]
+}

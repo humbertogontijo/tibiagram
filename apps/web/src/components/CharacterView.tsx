@@ -28,7 +28,7 @@ import { CompletionCard, SourceBanner } from "./Completion";
 import { IconCheck, IconEdit, IconImage, IconPaste, IconPlus, IconTrophy } from "./icons";
 import { AchievementImportDialog } from "./AchievementImportDialog";
 import { AddItemsDialog } from "./AddItemsDialog";
-import { AXIS_TABS, axisOfTab, CategoryNav, PART_METRIC, parsePart, partSlug } from "./PartTabs";
+import { AXIS_TABS, axisOfTab, CategoryNav, PART_METRIC, parsePart, usePartPath } from "./PartTabs";
 import { TitlesPanel } from "./TitlesPanel";
 import { OutfitEditor } from "./OutfitEditor";
 import { ExtrasPanel } from "./ExtrasPanel";
@@ -73,30 +73,21 @@ export function CharacterView({
   /** Under the completion card, above the category lists (the character's collections). */
   afterSummary?: ReactNode;
 }) {
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const [parts, togglePart, resetParts] = useScoreParts();
   const [resets] = useCountResets();
   const lang = useLang();
-  // Without `?tab=`, the page reopens on the category last looked at (first: the first one counted).
+  // Without a category in the path, the page reopens on the category last looked at (first: the first one counted).
   const [lastTab, setLastTab] = useStoredChoice<PartKey>(
     "tibiagram.tab",
     TABS,
     parsePart(null, parts.find((k): k is PartKey => k !== "echo") ?? "charm"),
   );
-  const part = parsePart(params.get("tab"), lastTab);
-  // A tab the page doesn't know (a typo, an old name) is shown as the one opened instead.
-  const rawTab = params.get("tab");
+  const { part, current, go: goTab } = usePartPath("tab", lastTab);
+  // The category opened (from the tabs, the sidebar or a link) is the one the page reopens on.
   useEffect(() => {
-    if (rawTab == null || rawTab === partSlug(part)) return;
-    setParams(
-      (p) => {
-        const next = new URLSearchParams(p);
-        next.set("tab", partSlug(part));
-        return next;
-      },
-      { replace: true },
-    );
-  }, [rawTab, part, setParams]);
+    if (current && part !== lastTab) setLastTab(part);
+  }, [current, part, lastTab, setLastTab]);
   // The score card: the full card, or a strip that leaves the room to the lists.
   const [cardPref, setCardPref] = useStoredChoice<"auto" | "full" | "compact">(
     "tibiagram.card",
@@ -105,14 +96,8 @@ export function CharacterView({
   );
   const tabsRef = useRef<HTMLDivElement>(null);
   const go = (next: PartKey, scroll = false) => {
-    const p = new URLSearchParams(params);
-    p.set("tab", partSlug(next));
-    setLastTab(next);
-    // Older links carried a sub-list of the bestiary tab.
-    p.delete("sub");
-    // Older links carried the To do / All view, now one list.
-    p.delete("list");
-    setParams(p, { replace: true });
+    // Older links carried a sub-list of the bestiary tab (`sub`) and the To do / All view (`list`).
+    goTab(next, ["sub", "list"]);
     if (scroll)
       requestAnimationFrame(() => {
         const section = tabsRef.current;

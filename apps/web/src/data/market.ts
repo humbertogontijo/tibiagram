@@ -9,8 +9,7 @@ import { fetchMarketValues, fetchWorldData, spaced, type MarketValue } from '@ti
 import type { MarketFile } from '@tibiagram/shared/siteData'
 import { assetUrl } from '../lib/paths'
 
-/** Where the tool keeps its world, and its list's sort scope. */
-export const PREFS_KEY = 'tibiagram.market.prefs.v1'
+/** The tool's list's sort scope. */
 export const LIST_SCOPE = 'tools.market'
 
 const CACHE_KEY = 'tibiagram.market.v1'

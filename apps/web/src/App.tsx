@@ -6,6 +6,7 @@ import { CatalogProvider } from './data/CatalogProvider'
 import { MonsterCheckerProvider } from './data/monsterChecker'
 import { NotificationsProvider } from './data/notifications'
 import { routerBasename } from './lib/paths'
+import { pagePath } from './lib/siteNav'
 import { HomePage } from './pages/Home'
 
 /**
@@ -31,10 +32,10 @@ const SharePage = page(() => import('./pages/Share'), 'SharePage')
 const NostrPostPage = page(() => import('./pages/Share'), 'NostrPostPage')
 
 function ScrollToTop() {
-  const { pathname } = useLocation()
+  const page = pagePath(useLocation().pathname)
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [pathname])
+  }, [page])
   return null
 }
 
@@ -51,14 +52,14 @@ export default function App() {
                 <Route element={<Layout />}>
                   <Route index element={<HomePage />} />
                   <Route path="add" element={<AddCharacterPage />} />
-                  <Route path="character" element={<CharacterPage />} />
-                  <Route path="snapshot/auction" element={<SnapshotPage />} />
+                  <Route path="character/:tab?" element={<CharacterPage />} />
+                  <Route path="snapshot/auction/:tab?" element={<SnapshotPage />} />
                   {/* Every share link: a character, a collection, a day's reading, a reader (pages/Share.tsx). */}
-                  <Route path="s" element={<SharePage />} />
-                  <Route path="n/:code" element={<NostrPostPage />} />
+                  <Route path="s/:tab?" element={<SharePage />} />
+                  <Route path="n/:code/:tab?" element={<NostrPostPage />} />
                   <Route path="today" element={<BriefPage />} />
                   <Route path="compare" element={<ComparePage />} />
-                  <Route path="explore" element={<ExplorePage />} />
+                  <Route path="explore/:cat?" element={<ExplorePage />} />
                   <Route path="collections" element={<CollectionsPage />} />
                   <Route path="collections/:id" element={<CollectionPage />} />
                   <Route path="account" element={<AccountPage />} />

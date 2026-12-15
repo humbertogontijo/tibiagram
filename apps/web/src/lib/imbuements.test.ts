@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { MarketImbuement } from '@tibiagram/shared/siteData'
-import { imbuementCost, type UnitPrice } from './imbuements'
+import { imbuementCost, imbuementIcon, type UnitPrice } from './imbuements'
 
 const TOKEN = 22721
 const imb = (over: Partial<MarketImbuement>): MarketImbuement => ({
@@ -45,5 +45,14 @@ describe('imbuementCost', () => {
 
   test('nothing priced: no total', () => {
     expect(imbuementCost(imb({}), () => null, TOKEN).total).toBeNull()
+  })
+})
+
+describe('imbuement icons', () => {
+  test('the client strip: a type\'s Basic icon, then Intricate and Powerful', () => {
+    expect(imbuementIcon({ type: 'Vampirism', tier: 'Basic' })).toBe(46)
+    expect(imbuementIcon({ type: 'Vampirism', tier: 'Powerful' })).toBe(48)
+    expect(imbuementIcon({ type: 'Vibrancy', tier: 'Intricate' })).toBe(80)
+    expect(imbuementIcon({ type: 'Unknown', tier: 'Basic' })).toBe(0)
   })
 })

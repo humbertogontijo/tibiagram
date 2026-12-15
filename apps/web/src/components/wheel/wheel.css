@@ -1,0 +1,683 @@
+/*
+ * The Wheel of Destiny planner: the client's dialog (panels in frames with a caption bar, the tabs
+ * with their icons, the wheel between the selection and the summary) in the site's tokens. The
+ * client's art keeps its pixels (`.wheel-pixel`). Linted with styles.css (styles.test.ts).
+ */
+
+.wheel-planner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.wheel-pixel {
+  image-rendering: pixelated;
+}
+
+/* ---- toolbar ---- */
+
+.wheel-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.wheel-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.wheel-num {
+  width: 6.5em;
+}
+
+.wheel-points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.wheel-points.over strong {
+  color: var(--danger);
+}
+
+.wheel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.wheel-import {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* ---- the client's tabs ---- */
+
+.wheel-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.wheel-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-3);
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+  transition: background var(--dur), color var(--dur);
+}
+
+.wheel-tab img {
+  width: 20px;
+  height: 20px;
+}
+
+.wheel-tab:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.wheel-tab[aria-current='page'] {
+  background: var(--surface-3);
+  border-color: var(--accent-border);
+  color: var(--text);
+}
+
+/* ---- the wheel tab ---- */
+
+.wheel-layout {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1100px) {
+  .wheel-layout {
+    grid-template-columns: minmax(220px, 1fr) minmax(0, 522px) minmax(240px, 1fr);
+  }
+
+  /* The columns beside the wheel take its height, not their content's; their cards scroll. */
+  .wheel-layout > .wheel-side {
+    contain: size;
+  }
+
+  .wheel-layout .wheel-fill {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+}
+
+/* The information card keeps its size whatever is under the pointer. */
+.wheel-fixed {
+  flex: none;
+  height: 260px;
+}
+
+/* The columns beside the wheel: the client's stacked cards. */
+.wheel-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Without a pointer that hovers there's nothing for the information card to show. */
+@media (hover: none) {
+  .wheel-hover-only {
+    display: none;
+  }
+}
+
+.wheel-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wheel-summary-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.wheel-summary-toggle[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.wheel-sum-sub {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.wheel-sep {
+  width: 100%;
+  margin: var(--space-1) 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.wheel-sum-icon {
+  flex: none;
+}
+
+.wheel-centre {
+  display: flex;
+  justify-content: center;
+  order: -1;
+}
+
+@media (min-width: 1100px) {
+  .wheel-centre {
+    order: 0;
+  }
+}
+
+.wheel-graphic {
+  width: 100%;
+  max-width: 522px;
+  height: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.wheel-add {
+  mix-blend-mode: plus-lighter;
+  pointer-events: none;
+}
+
+.wheel-noevents {
+  pointer-events: none;
+}
+
+.wheel-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.wheel-selection {
+  fill: none;
+  stroke: var(--map-ink);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.wheel-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.wheel-info-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wheel-info-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.wheel-slice-points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.wheel-meter {
+  position: relative;
+  height: var(--control-xs);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--accent-soft) var(--meter), transparent var(--meter));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.wheel-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-1);
+}
+
+.wheel-warn {
+  margin: 0;
+  color: var(--warn);
+}
+
+.wheel-hint {
+  margin: 0;
+}
+
+.wheel-on {
+  color: var(--ok);
+}
+
+.wheel-aug {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1-5);
+  font-size: var(--fs-sm);
+}
+
+.wheel-aug img {
+  margin-top: var(--space-1);
+}
+
+.wheel-rich ul {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.wheel-rich li {
+  margin: 0;
+}
+
+/* The client's stage colours: the reached stage in white, the others dimmed. */
+.wheel-rich font[color='#3f3f3f'] {
+  color: var(--muted);
+}
+
+.wheel-rich font[color='#ffffff'] {
+  color: var(--ok);
+  font-weight: var(--fw-semibold);
+}
+
+.wheel-inline-icon {
+  vertical-align: middle;
+  image-rendering: pixelated;
+}
+
+/* ---- summary ---- */
+
+.wheel-sum-head {
+  margin: 0;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.wheel-sum {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wheel-sum-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 22px;
+  font-size: var(--fs-sm);
+}
+
+.wheel-sum-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* ---- icon strips ---- */
+
+.wheel-strip {
+  display: inline-block;
+  flex: none;
+  width: var(--cell);
+  height: var(--cell-h, var(--cell));
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.wheel-strip-sm {
+  zoom: 0.6;
+}
+
+/* ---- gem atelier ---- */
+
+.wheel-atelier,
+.wheel-workshop {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 900px) {
+  .wheel-workshop {
+    grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+
+/* The vessels: one row as in the client; two columns on narrow screens. */
+.wheel-vessels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 720px) {
+  .wheel-vessels {
+    display: flex;
+  }
+}
+
+.wheel-vessels-item {
+  display: flex;
+  flex: 1 1 auto;
+}
+
+.wheel-vessel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1-5);
+  width: 100%;
+  padding: var(--space-2) var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color var(--dur), opacity var(--dur);
+}
+
+.wheel-vessel[data-closed] {
+  opacity: 0.5;
+}
+
+.wheel-vessel[aria-pressed='true'],
+.wheel-gem[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  opacity: 1;
+}
+
+.wheel-socket {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 39px;
+}
+
+.wheel-socket > * {
+  grid-area: 1 / 1;
+}
+
+.wheel-vessel-mods,
+.wheel-gem-mods {
+  display: flex;
+  justify-content: center;
+}
+
+/* A mod in its grade frame; the supreme icons sit a little up and right, as in the client. */
+.wheel-modslot {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.wheel-modslot > * {
+  grid-area: 1 / 1;
+}
+
+.wheel-modslot-supreme {
+  translate: 3px -2px;
+}
+
+.wheel-modslot-sm {
+  zoom: 0.7;
+}
+
+.wheel-atelier-row {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1100px) {
+  .wheel-atelier-row {
+    grid-template-columns: minmax(230px, 250px) minmax(0, 1fr) minmax(180px, 200px);
+  }
+}
+
+.wheel-atelier-side .client-panel-body > .btn {
+  width: 100%;
+}
+
+.wheel-reshape {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.wheel-reshape-effect {
+  text-align: center;
+}
+
+.wheel-reshape-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wheel-reshape-pick {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.wheel-reshape-pick select {
+  width: 100%;
+}
+
+.wheel-reshape-cost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.wheel-inventory {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.wheel-inventory-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wheel-inventory-bar .input {
+  width: auto;
+  min-width: 0;
+  flex: 1 1 140px;
+}
+
+.wheel-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.wheel-gems {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  list-style: none;
+}
+
+@media (min-width: 720px) {
+  .wheel-gems {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.wheel-gem {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1-5);
+  width: 100%;
+  padding: var(--space-3) var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.wheel-gem-socketed {
+  position: absolute;
+  top: var(--space-1-5);
+  right: var(--space-1-5);
+}
+
+.wheel-gems-empty {
+  padding: var(--space-6) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-align: center;
+}
+
+.wheel-reveal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+
+.wheel-reveal-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ---- fragment workshop ---- */
+
+.wheel-mods {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wheel-mod {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.wheel-mod:last-child {
+  border-bottom: 0;
+}
+
+.wheel-mod-text {
+  min-width: 0;
+  font-size: var(--fs-sm);
+}
+
+.wheel-socketed {
+  display: inline-block;
+  margin-left: var(--space-1);
+  vertical-align: middle;
+  width: 14px;
+  height: 14px;
+}
+
+.wheel-grades {
+  display: flex;
+  gap: var(--space-0-5);
+}
+
+.wheel-grades button {
+  display: grid;
+  place-items: center;
+  width: var(--control-xs);
+  height: var(--control-xs);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  cursor: pointer;
+  opacity: 0.6;
+}
+
+.wheel-grades button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  opacity: 1;
+}
+
+.wheel-notes {
+  display: grid;
+  gap: var(--space-0-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

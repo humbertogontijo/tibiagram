@@ -8,10 +8,11 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const SRC = import.meta.dir
-const FILES = ['styles.css', 'ds.css', 'observer/observer.css', 'pages/styleguide.css']
+const FILES = ['styles.css', 'ds.css', 'observer/observer.css', 'pages/styleguide.css', 'components/wheel/wheel.css', 'components/clientPanel.css', 'components/imbuing/imbuing.css', 'components/cyclopedia/cyclopedia.css',
+  'components/map/satellite.css', 'components/map/mapWindow.css']
 const BREAKPOINTS = new Set([559, 560, 719, 720, 899, 900, 1099, 1100])
 /** Variables a component sets on its element (`style={{ '--slot': … }}`), not tokens. */
-const INLINE_VARS = new Set(['--slot', '--look-size', '--meter'])
+const INLINE_VARS = new Set(['--slot', '--look-size', '--meter', '--cell', '--cell-h'])
 /** Text set in an SVG's own units, not CSS pixels. */
 const SVG_TEXT = new Set(['.radar-name', '.radar-pct'])
 

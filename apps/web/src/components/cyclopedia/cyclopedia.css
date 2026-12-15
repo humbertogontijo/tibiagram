@@ -1,0 +1,608 @@
+/*
+ * The Cyclopedia's item tab (`ItemsCyclopedia.tsx`): the client's list on the left and the item on
+ * the right, its pictures drawn pixel-sharp in the client's sunken slots.
+ */
+
+.cyc {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 900px) {
+  .cyc {
+    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .cyc-list {
+    max-height: 520px;
+  }
+}
+
+.cyc-detail-anchor {
+  min-width: 0;
+  scroll-margin-top: calc(var(--topbar-h) + var(--space-3));
+}
+
+.cyc-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.cyc-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 300px;
+  margin: 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  list-style: none;
+}
+
+.cyc-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-0-5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cyc-row:hover {
+  background: var(--surface-2);
+}
+
+.cyc-row[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.cyc-row-name {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The client's item slot: a sunken square with the 32 px sprite. */
+.cyc-slot {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.cyc-slot-lg {
+  zoom: 2;
+}
+
+.cyc-sprite {
+  width: 32px;
+  height: 32px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.cyc-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cyc-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.cyc-name {
+  font-size: var(--fs-md);
+}
+
+.cyc-desc {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-style: italic;
+  color: var(--text-2);
+}
+
+.cyc-trades {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1100px) {
+  .cyc-trades {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.cyc-offers {
+  min-width: 0;
+}
+
+.cyc-h {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cyc-table-scroll {
+  /* Some items have 50 NPCs (a mug, a crowbar): about ten rows, then scroll under the header. */
+  max-height: 300px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.cyc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.cyc-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border-strong);
+  font-weight: var(--fw-semibold);
+  text-align: left;
+  color: var(--text-2);
+}
+
+.cyc-table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.cyc-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cyc-drops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* Common drops (gold coins) have hundreds of monsters: about three rows of slots, then scroll. */
+  max-height: 216px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.cyc-drop {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+}
+
+button.cyc-drop {
+  cursor: pointer;
+}
+
+button.cyc-drop:hover .slot {
+  border-color: var(--border-strong);
+}
+
+button.cyc-drop:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/*
+ * The Cyclopedia's charm tab (`CharmsCyclopedia.tsx`): the client's charm cards on the left, the
+ * charm picked and the balance on the right.
+ */
+
+.charms-cyc {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 900px) {
+  .charms-cyc {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+    align-items: start;
+  }
+}
+
+.charms-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.charm-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.charm-tab {
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.charm-tab img {
+  width: 20px;
+  height: 20px;
+}
+
+.charm-tab[aria-selected='true'] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.charm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.charm-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1-5);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.charm-card:hover {
+  border-color: var(--accent-border);
+}
+
+.charm-card[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.charm-card-name {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  text-align: center;
+}
+
+/* The client's charm slot: a sunken square, the grade frame behind the 32 px icon. */
+.charm-slot {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.charm-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.charm-icon {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.charm-locked .charm-icon {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.charm-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.charm-cost img {
+  width: 12px;
+  height: 12px;
+  image-rendering: pixelated;
+}
+
+.charm-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.charm-grades {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.charm-grades li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) max-content;
+  align-items: start;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+}
+
+.charm-grades li.on {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.charm-grade-n {
+  font-weight: var(--fw-semibold);
+  color: var(--accent);
+}
+
+.charm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.charm-pool-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.charm-left {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+}
+
+.charm-left.neg {
+  color: var(--danger);
+}
+
+.charm-add {
+  align-self: flex-start;
+}
+
+/*
+ * The Cyclopedia's houses tab (`HousesCyclopedia.tsx`, `HouseMap.tsx`): the filters on top, the
+ * house picked on the left and the town's houses on the right, as in the client's window.
+ */
+
+.houses-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.houses {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Stacked, the list comes first and the house under it; side by side, the house is on the left. */
+.houses-detail {
+  order: 2;
+}
+
+@media (min-width: 900px) {
+  .houses {
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .houses-detail {
+    order: 0;
+  }
+
+  .houses-list {
+    max-height: 640px;
+  }
+}
+
+.houses-list-col {
+  min-width: 0;
+}
+
+.houses-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: 420px;
+  margin: 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  list-style: none;
+}
+
+.house-row {
+  display: grid;
+  gap: var(--space-0-5);
+  width: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.house-row:hover {
+  border-color: var(--accent-border);
+}
+
+.house-row[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.house-row-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+
+.house-row-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.house-state {
+  color: var(--text-2);
+}
+
+.house-state-auction {
+  color: var(--warn);
+}
+
+.house-state-free {
+  color: var(--ok);
+}
+
+.house-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.house-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.house-facts dt {
+  color: var(--muted);
+}
+
+.house-facts dd {
+  margin: 0;
+}
+
+/* The house on the map: a fixed window on the floor, the house's fields filled in. */
+.house-map {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.house-map-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.house-map-layer img,
+.house-map-layer canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.house-map-layer img.map-sat {
+  image-rendering: auto;
+}
+
+.house-map-fields {
+  opacity: 0.45;
+  outline: 0.25px solid var(--accent);
+}
+
+.house-map-buttons {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: grid;
+  gap: var(--space-1);
+}
+
+.house-map-floors {
+  top: auto;
+  bottom: var(--space-2);
+}
+
+.house-map-floor {
+  position: absolute;
+  left: var(--space-2);
+  bottom: var(--space-2);
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--scrim);
+  color: var(--map-ink);
+  font-size: var(--fs-xs);
+  pointer-events: none;
+}
+
+.house-coords {
+  font-family: var(--mono);
+}
+
+/* An empty list isn't drawn (its `display` would beat `hidden`). */
+.cyc-list[hidden],
+.houses-list[hidden] {
+  display: none;
+}

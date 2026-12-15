@@ -11,18 +11,18 @@
 import { useMemo } from 'react'
 import { TIBIAMARKET_SITE } from '@tibiagram/tibiamarket'
 import type { MarketFileItem } from '@tibiagram/shared/siteData'
-import type { Character } from '../data/characters'
-import { LIST_SCOPE, PREFS_KEY, useMarketFile } from '../data/market'
+import { useActiveWorld } from '../data/characters'
+import { LIST_SCOPE, useMarketFile } from '../data/market'
 import { useMarketPrices } from '../data/marketPrices'
 import { ageText, goldShort, isStale, type ShownPrice } from '../lib/market'
 import { MarketInputButton } from './MarketInput'
 import { SharedStampLabel } from './NostrAuthor'
 import { ListBar } from './ListControls'
 import { useListView } from './useListView'
-import { useToolWorld, WorldSelect } from './WorldSelect'
 import { Grid, Stat } from './ds'
 import { InfoTip } from './InfoTip'
 import { fmt, locale, tr, useT } from '../i18n'
+import { ItemSlot } from './ItemSlot'
 
 type Row = { item: MarketFileItem; value: ShownPrice | null }
 type Sort = 'name' | 'sell' | 'buy' | 'trades'
@@ -32,12 +32,11 @@ const byName = (a: Row, b: Row) => a.item.name.localeCompare(b.item.name)
 /** Rows without a price sort after the rest whichever way the list runs. */
 const priceLast = { when: (r: Row) => r.value == null, compare: byName }
 
-/** `character`: the one selected in the account menu; its world is the one shown (else the world picked here). */
-export function MarketPrices({ character }: { character: Character | null }) {
+/** The site's world (`useActiveWorld`: the selected character's, else the one picked for the site). */
+export function MarketPrices() {
   const t = useT()
   const { file, failed: fileFailed } = useMarketFile()
-  const worldState = useToolWorld(character, PREFS_KEY)
-  const { world } = worldState
+  const world = useActiveWorld()
   const { prices, market, shared } = useMarketPrices(world, file)
   const now = Date.now()
   const loc = locale()
@@ -115,7 +114,6 @@ export function MarketPrices({ character }: { character: Character | null }) {
         {t('market.intro')} <InfoTip>{t('market.introHelp')}</InfoTip>
       </p>
       <div className="row gap-2 wrap">
-        <WorldSelect state={worldState} />
         {market.loading && <span className="muted small">{t('market.loading')}</span>}
         {market.failed && <span className="muted small">{market.values ? t('market.failedKept') : t('market.failed')}</span>}
         {market.untracked && <span className="muted small">{t('market.untracked')}</span>}
@@ -172,8 +170,13 @@ export function MarketPrices({ character }: { character: Character | null }) {
           {list.items.map(({ item, value }) => (
             <tr key={item.id} className={value && isStale(value.at, now) ? 'muted' : undefined}>
               <td>
-                <b>{item.name}</b>
-                {item.imbuements && <div className="muted small">{item.imbuements.join(', ')}</div>}
+                <div className="item-cell">
+                  <ItemSlot name={item.name} id={item.id} size={34} />
+                  <div>
+                    <b>{item.name}</b>
+                    {item.imbuements && <div className="muted small">{item.imbuements.join(', ')}</div>}
+                  </div>
+                </div>
               </td>
               <td className="num">{gold(value?.buy.avg)}</td>
               <td className="num">{gold(value?.sell.avg)}</td>

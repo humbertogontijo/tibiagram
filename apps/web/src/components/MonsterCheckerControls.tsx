@@ -7,7 +7,6 @@
 import { formatBootTime, lastServerSaveMs, parseBootTime, type ScheduledCheck } from '../lib/monsterChecks'
 import { useMonsterChecker } from '../data/monsterChecker'
 import { locale, useT } from '../i18n'
-import { ObserverHint } from '../observer/ObserverPromo'
 
 export const timeFmt = {
   format: (ms: number) => new Date(ms).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
@@ -33,7 +32,7 @@ export function orderChecks(checks: ScheduledCheck[], alarms: ReadonlySet<string
 export function ServerBootSettings() {
   const c = useMonsterChecker()
   const t = useT()
-  const { update, world, worldLocked, myWorlds, allWorlds, saveData, saveLoading, boot, auto, detected, setManualBoot, now, plan } = c
+  const { update, world, saveData, saveLoading, boot, auto, detected, setManualBoot, now, plan } = c
   const { observerBewitched, bewitchedRun, bewitched, autoBewitched } = c
   const bootText = formatBootTime(boot)
   const bootLocal = timeFmt.format(plan.anchorMs)
@@ -51,31 +50,6 @@ export function ServerBootSettings() {
   return (
     <>
       <div className="row gap-2 wrap items-end">
-        <label className="field field-grow" title={worldLocked ? t('tools.worldLocked') : undefined}>
-          <span className="field-label">{t('char.world')}</span>
-          <select className="select" value={world} disabled={worldLocked} onChange={(e) => update({ world: e.target.value, bootMode: 'auto' })}>
-            {!world && <option value="">{t('tools.chooseWorld')}</option>}
-            {myWorlds.length > 0 && (
-              <optgroup label={t('tools.yourChars')}>
-                {myWorlds.map((w) => (
-                  <option key={w} value={w}>
-                    {w}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            <optgroup label={t('tools.allWorlds')}>
-              {allWorlds
-                .filter((w) => !myWorlds.includes(w))
-                .map((w) => (
-                  <option key={w} value={w}>
-                    {w}
-                  </option>
-                ))}
-              {world && !myWorlds.includes(world) && !allWorlds.includes(world) && <option value={world}>{world}</option>}
-            </optgroup>
-          </select>
-        </label>
         <label className="field field-grow">
           <span className="field-label">{t('tools.bootTime')}</span>
           <input
@@ -116,7 +90,6 @@ export function ServerBootSettings() {
           </span>
         </span>
       </label>
-      <ObserverHint id="checker-bewitched">{t('tools.bewHint')}</ObserverHint>
     </>
   )
 }

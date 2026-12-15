@@ -13,6 +13,22 @@ import { coerceLabel, type SignedLabel } from './verification'
 
 export type Sex = 'male' | 'female'
 
+/**
+ * A skill as the game shows it (loyalty included): level and "% left" to the next (100 = just
+ * reached). Used by exercise weapons; `melee` is sword / axe / club (whichever the player trains).
+ */
+export type CharacterSkill = { level: number; percentLeft: number }
+
+/** Skill levels the player recorded for this character (not on tibia.com's public profile). */
+export type CharacterSkills = {
+  magic?: CharacterSkill
+  melee?: CharacterSkill
+  fist?: CharacterSkill
+  distance?: CharacterSkill
+  shielding?: CharacterSkill
+  loyaltyPoints?: number
+}
+
 /** A character-file entry we can't place (a charm, a store outfit, a quest in progress…). */
 export type ForeignEntry = { [field: string]: unknown }
 
@@ -71,6 +87,11 @@ export type Character = {
   /** The look picked in the outfit editor. Unset: the rarest owned outfit is shown. */
   look?: CharacterLook
   profile?: TibiaProfile
+  /**
+   * Skill levels (and loyalty) the player typed for tools like exercise weapons. Not from
+   * tibia.com: the public profile doesn't list them.
+   */
+  skills?: CharacterSkills
   /**
    * The signer's label saying the player's Nostr key owns this character (its tibia.com comment had
    * the key's npub): `verification.ts`. Lasts 30 days and is renewed while the comment still has it.
@@ -231,6 +252,17 @@ function readActiveId(): string {
   try {
     const id = localStorage.getItem(ACTIVE_KEY)
     if (id !== null) return id
+    // Pre-rename (Tibia100 → Tibiagram): keep the pick after the key moved.
+    const legacy = localStorage.getItem('tibia100.activeChar')
+    if (legacy != null) {
+      try {
+        localStorage.setItem(ACTIVE_KEY, legacy)
+        localStorage.removeItem('tibia100.activeChar')
+      } catch {
+        /* write blocked: still use the old value this visit */
+      }
+      return legacy
+    }
   } catch {
     /* storage blocked */
   }
@@ -272,6 +304,58 @@ export function useActiveCharacter(): Character | null {
   const id = useActiveCharacterId()
   const all = useCharacters()
   return (id && all.find((c) => c.id === id)) || null
+}
+
+// ---- the world, without a character -------------------------------------------------------------
+// The site shows one world: the selected character's. With no character selected (or one without a
+// world), it's the world picked for the site (the account menu, or a tool that needs one asks). Kept
+// like the selected character: localStorage, followed by every open tab.
+
+const WORLD_KEY = 'tibiagram.world'
+const worldListeners = new Set<() => void>()
+let memoryWorld = ''
+
+function readSiteWorld(): string {
+  try {
+    return localStorage.getItem(WORLD_KEY) ?? memoryWorld
+  } catch {
+    return memoryWorld
+  }
+}
+
+/** Picks the world the site shows while no character is selected. */
+export function setSiteWorld(world: string): void {
+  memoryWorld = world
+  try {
+    localStorage.setItem(WORLD_KEY, world)
+  } catch {
+    /* storage blocked: memoryWorld holds it */
+  }
+  for (const l of worldListeners) l()
+}
+
+function subscribeWorld(fn: () => void) {
+  worldListeners.add(fn)
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === WORLD_KEY || e.key === null) fn()
+  }
+  window.addEventListener('storage', onStorage)
+  return () => {
+    worldListeners.delete(fn)
+    window.removeEventListener('storage', onStorage)
+  }
+}
+
+/** The world picked for the site ('' for none), whether or not a character is selected. */
+export function useSiteWorld(): string {
+  return useSyncExternalStore(subscribeWorld, readSiteWorld, () => '')
+}
+
+/** The world the site shows: the selected character's, else the one picked for the site ('' for none). */
+export function useActiveWorld(): string {
+  const character = useActiveCharacter()
+  const site = useSiteWorld()
+  return character?.world.trim() || site
 }
 
 // ---- the main character -------------------------------------------------------------------------
@@ -486,6 +570,30 @@ function coerceProfile(v: unknown): TibiaProfile | undefined {
   return { achievementPoints: num(o.achievementPoints), titles: num(o.titles), checkedAt: o.checkedAt }
 }
 
+const SKILL_KEYS = ['magic', 'melee', 'fist', 'distance', 'shielding'] as const
+
+function coerceSkill(v: unknown): CharacterSkill | undefined {
+  if (!v || typeof v !== 'object') return undefined
+  const o = v as Record<string, unknown>
+  const level = typeof o.level === 'number' && Number.isFinite(o.level) ? Math.max(0, Math.min(200, Math.trunc(o.level))) : null
+  if (level == null) return undefined
+  const pct = typeof o.percentLeft === 'number' && Number.isFinite(o.percentLeft) ? Math.max(0, Math.min(100, o.percentLeft)) : 100
+  return { level, percentLeft: pct }
+}
+
+function coerceSkills(v: unknown): CharacterSkills | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined
+  const o = v as Record<string, unknown>
+  const out: CharacterSkills = {}
+  for (const k of SKILL_KEYS) {
+    const s = coerceSkill(o[k])
+    if (s) out[k] = s
+  }
+  if (typeof o.loyaltyPoints === 'number' && Number.isFinite(o.loyaltyPoints))
+    out.loyaltyPoints = Math.max(0, Math.min(100_000, Math.trunc(o.loyaltyPoints)))
+  return Object.keys(out).length ? out : undefined
+}
+
 function coerceList(v: unknown): Character[] {
   if (!Array.isArray(v)) return []
   return v.map(coerce).filter((c): c is Character => c != null)
@@ -534,6 +642,7 @@ function coerce(v: unknown): Character | null {
     echo: strList(o.echo),
     animus: strList(o.animus),
     ...(coerceProfile(o.profile) ? { profile: coerceProfile(o.profile) } : {}),
+    ...(coerceSkills(o.skills) ? { skills: coerceSkills(o.skills) } : {}),
     ...(coerceLook(o.look) ? { look: coerceLook(o.look) } : {}),
     ...(coerceLabel(o.verification) ? { verification: coerceLabel(o.verification) } : {}),
     ...(strList(o.showcase).length ? { showcase: strList(o.showcase).slice(0, 3) } : {}),

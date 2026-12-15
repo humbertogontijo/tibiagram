@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { animusPct, echoPct, holderPct, titlePct, type AnyEntry, type Catalog, type Metric, type OutfitEntry } from '../data/catalog'
 import {
   AXES,
@@ -26,7 +27,34 @@ export const PART_METRIC: Partial<Record<PartKey, Metric>> = {
   mounts: 'mount',
 }
 
-export { parsePart, partSlug } from '../lib/siteNav'
+import { parsePart, partSlug } from '../lib/siteNav'
+export { parsePart, partSlug }
+
+/**
+ * A page's category, the last segment of its path (`/explore/<slug>`, `/character/<slug>`). Without
+ * one (or with one the page doesn't know, or an old link's `?<param>=`), the path is set to the one
+ * shown, so the sidebar marks it. `current`: the path already names it.
+ */
+export function usePartPath(param: string, fallback: PartKey) {
+  const { [param]: raw } = useParams()
+  const [params] = useSearchParams()
+  const { pathname, hash } = useLocation()
+  const navigate = useNavigate()
+  const part = parsePart(raw ?? params.get(param), fallback)
+  const base = raw != null ? pathname.replace(/\/[^/]*\/?$/, '') : pathname.replace(/\/$/, '')
+  const pathOf = (k: PartKey, drop: string[] = []) => {
+    const p = new URLSearchParams(params)
+    for (const d of [param, ...drop]) p.delete(d)
+    const q = p.toString()
+    return `${base}/${partSlug(k)}${q ? `?${q}` : ''}${hash}`
+  }
+  const current = raw === partSlug(part) && !params.has(param)
+  const want = pathOf(part)
+  useEffect(() => {
+    if (!current) navigate(want, { replace: true })
+  }, [current, want, navigate])
+  return { part, current, go: (k: PartKey, drop?: string[]) => navigate(pathOf(k, drop), { replace: true }) }
+}
 
 /** How many entries in the category are held by under 1% of characters (or nobody seen). */
 function rareCount(catalog: Catalog, part: PartKey): number {
@@ -58,6 +86,7 @@ export function PartTabs({
   onSelect,
   completion,
   tabs = TABS,
+  className,
 }: {
   catalog: Catalog
   selected: PartKey
@@ -65,6 +94,7 @@ export function PartTabs({
   /** With a character's completion, each tab says what's left; without one, the category's size. */
   completion?: Completion
   tabs?: PartKey[]
+  className?: string
 }) {
   const t = useT()
   const ref = useRef<HTMLDivElement>(null)
@@ -79,7 +109,7 @@ export function PartTabs({
   }, [selected])
 
   return (
-    <div ref={ref} className="tabs tabs-detail" role="tablist" aria-label={t('tabs.categories')}>
+    <div ref={ref} className={className ? `tabs tabs-detail ${className}` : 'tabs tabs-detail'} role="tablist" aria-label={t('tabs.categories')}>
       {tabs.map((k) => (
         <PartTab key={k} k={k} catalog={catalog} completion={completion} selected={selected === k} onSelect={onSelect} />
       ))}
@@ -134,7 +164,7 @@ export const axisOfTab = (k: PartKey): Axis => AXES.find((a) => AXIS_TABS[a].inc
 
 /**
  * The character page's category picker: the score card picks the area; this shows that area's
- * categories (nothing when the area is a single category).
+ * categories (nothing when the area is a single category). From `lg` up the sidebar lists them instead.
  */
 export function CategoryNav({
   catalog,
@@ -151,7 +181,7 @@ export function CategoryNav({
   const tabs = AXIS_TABS[axisOfTab(selected)]
   if (tabs.length < 2) return null
   return (
-    <div className="tabs tabs-detail" role="tablist" aria-label={t('tabs.categories')}>
+    <div className="tabs tabs-detail lg:hidden" role="tablist" aria-label={t('tabs.categories')}>
       {tabs.map((k) => (
         <PartTab key={k} k={k} catalog={catalog} completion={completion} selected={selected === k} onSelect={onSelect} />
       ))}

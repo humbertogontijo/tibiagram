@@ -1,53 +1,35 @@
 /**
- * One monster of the spawn chances list, opened from its row: the same details the bestiary and
- * bosstiary lists open (its Cyclopedia sheet with the character's progress, loot, rarity), with
- * its spawn statistics on the picked world. A world spawn in neither list gets the statistics alone.
+ * Opening one monster of a spawn list from its row: the same details the bestiary and bosstiary
+ * lists open (the site's details dialog, with Back: DetailsStack), with its spawn statistics on the
+ * site's world. A world spawn in neither list gets the statistics alone, in `dialog`.
  */
+import { useState, type ReactNode } from 'react'
 import type { Catalog, MonsterMetric } from '../data/catalog'
 import type { Character } from '../data/characters'
 import { useT } from '../i18n'
-import { EntryDetailsDialog } from './EntryDetails'
-import { canUpdate, useSaveCharacter } from './EntryEditor'
 import { MonsterSpawn } from './MonsterSpawn'
+import { useOpenEntry } from './OpenEntry'
 import { Dialog } from './ui'
 
-export function SpawnChanceDialog({
-  monsterKey,
-  name,
-  world,
-  catalog,
-  character,
-  onClose,
-}: {
-  monsterKey: string | null
-  name: string
-  world: string
-  catalog: Catalog
-  /** The selected character: its progress on the monster is shown. */
-  character: Character | null
-  onClose: () => void
-}) {
+export function useSpawnDetails({ catalog, world, nameOf }: { catalog: Catalog; world: string; nameOf: (key: string) => string }): {
+  open: (monsterKey: string) => void
+  /** The statistics-only dialog, for a monster in neither list (or outside a details provider). */
+  dialog: ReactNode
+} {
   const t = useT()
-  const save = useSaveCharacter()
-  const metric = monsterKey ? monsterMetric(catalog, monsterKey) : null
-  if (monsterKey && metric) {
-    return (
-      <EntryDetailsDialog
-        catalog={catalog}
-        metric={metric}
-        entry={catalog.index[metric].get(monsterKey) ?? null}
-        onClose={onClose}
-        character={character ?? undefined}
-        world={world}
-        onUpdate={character && canUpdate(character) ? (next) => save(character, next) : undefined}
-      />
-    )
+  const openEntry = useOpenEntry()
+  const [alone, setAlone] = useState<string | null>(null)
+  const open = (key: string) => {
+    const metric = monsterMetric(catalog, key)
+    if (metric && openEntry) openEntry({ metric, key })
+    else setAlone(key)
   }
-  return (
-    <Dialog open={!!monsterKey} onClose={onClose} title={name} subtitle={t('spawnCh.onWorld', { world })} wide={640}>
-      {monsterKey && <MonsterSpawn monsterKey={monsterKey} world={world} />}
+  const dialog = (
+    <Dialog open={!!alone} onClose={() => setAlone(null)} title={alone ? nameOf(alone) : ''} subtitle={t('spawnCh.onWorld', { world })} wide={640}>
+      {alone && <MonsterSpawn monsterKey={alone} world={world} />}
     </Dialog>
   )
+  return { open, dialog }
 }
 
 /** Which cyclopedia list a monster is in: the bosstiary first (as the list's sprites). */

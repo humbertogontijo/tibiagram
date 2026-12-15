@@ -107,6 +107,7 @@ describe('transfer', () => {
 
   test('auction links and junk', () => {
     expect(readTransfer('https://tibiagram.test/snapshot/auction#123', cat)).toEqual({ kind: 'auction', auctionId: 123 })
+    expect(readTransfer('https://tibiagram.test/snapshot/auction/bestiary#123', cat)).toEqual({ kind: 'auction', auctionId: 123 })
     expect(readTransfer('{"hello": 1}', cat)).toBeNull()
     expect(readTransfer('not a link', cat)).toBeNull()
     expect(readTransfer('   ', cat)).toBeNull()

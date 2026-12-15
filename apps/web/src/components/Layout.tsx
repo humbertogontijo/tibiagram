@@ -5,13 +5,14 @@
  */
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { CalendarDays, Compass, GitCompareArrows, House, Info, Map as MapIcon, Menu, Search, User, Wrench } from 'lucide-react'
+import { CalendarDays, ChevronRight, Compass, GitCompareArrows, House, Info, Menu, Search, User, Wrench } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
   SidebarMenu,
+  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
@@ -22,13 +23,16 @@ import {
 } from '@/components/shadcn/sidebar'
 import { Button } from '@/components/shadcn/button'
 import { Kbd } from '@/components/shadcn/kbd'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/shadcn/collapsible'
 import { cn } from '@/lib/utils'
 import { CHARACTER_PATH } from './OpenCharacter'
 import { MapDialogHost, MapProvider } from './map/MapDialog'
 import { EntryDetailsProvider } from './OpenEntry'
+import { ItemDetailsHost, ItemDetailsProvider } from './ItemDetails'
+import { DetailsStackProvider } from './DetailsStack'
 import { NpcDetailsProvider } from './NpcDetails'
 import { SearchPalette } from './SearchPalette'
-import { useActiveCharacter, useCharacters } from '../data/characters'
+import { useActiveCharacter, useActiveWorld, useCharacters } from '../data/characters'
 import { useTheme } from '../data/theme'
 import { useUnsavedChanges } from '../data/storageHealth'
 import { useCatalogState } from '../data/CatalogProvider'
@@ -36,7 +40,7 @@ import { CharacterSwitcher } from './CharacterSwitcher'
 import { MonsterAlarmMenu } from './MonsterAlarmMenu'
 import { BrandMark, IconAlert, IconMoon, IconSun } from './icons'
 import { useSyncSiteCharacters } from '../observer/siteSync'
-import { EXPLORE, partSlug, TOOLS } from '../lib/siteNav'
+import { CHARACTER_AREAS, EXPLORE_AREAS, TOOL_AREAS, type NavArea } from '../lib/siteNav'
 import { fmt, fmtDate, LANGS, setLang, useLang, useT, type Lang } from '../i18n'
 
 export function Layout() {
@@ -171,7 +175,6 @@ function AppSidebar() {
   const { setOpenMobile } = useSidebar()
   // A page opened from the drawer closes it.
   useEffect(() => setOpenMobile(false), [pathname, search, setOpenMobile])
-  const cat = pathname === '/explore' ? new URLSearchParams(search).get('cat') : null
 
   return (
     <Sidebar className="top-12 h-[calc(100svh-3rem)] border-r-0" aria-label={t('nav.main')}>
@@ -180,21 +183,25 @@ function AppSidebar() {
           <SidebarMenu className="gap-0.5">
             <NavRow to="/" end icon={<House />} label={t('nav.home')} />
             <NavRow to="/today" icon={<CalendarDays />} label={t('nav.today')} />
-            <NavRow to={CHARACTER_PATH} icon={<User />} label={t('nav.character')} />
+          </SidebarMenu>
+        </SidebarGroup>
+
+        <NavSection to={CHARACTER_PATH} icon={<User />} label={t('nav.character')}>
+          <AreaTree areas={CHARACTER_AREAS} />
+        </NavSection>
+
+        <SidebarGroup className="mt-3 p-0">
+          <SidebarMenu className="gap-0.5">
             <NavRow to="/compare" icon={<GitCompareArrows />} label={t('nav.compare')} />
           </SidebarMenu>
         </SidebarGroup>
 
         <NavSection to="/explore" icon={<Compass />} label={t('nav.explore')}>
-          {EXPLORE.map((x) => (
-            <SubRow key={x.key} to={x.href} active={cat === partSlug(x.key)} label={x.label()} />
-          ))}
+          <AreaTree areas={EXPLORE_AREAS} />
         </NavSection>
 
         <NavSection to="/tools" icon={<Wrench />} label={t('nav.tools')}>
-          {TOOLS.map((x) => (
-            <SubRow key={x.id} to={`/tools/${x.id}`} active={pathname === `/tools/${x.id}`} label={t(x.label)} icon={x.id === 'map' ? <MapIcon /> : undefined} />
-          ))}
+          <AreaTree areas={TOOL_AREAS} />
         </NavSection>
       </SidebarContent>
       <SidebarFooter className="border-t px-2 py-3">
@@ -221,28 +228,80 @@ function NavRow({ to, end, icon, label }: { to: string; end?: boolean; icon: Rea
   )
 }
 
-/** A page with its parts listed under it (Explore's categories, the tools). */
+/**
+ * A page with its parts listed under it (Explore's categories, the tools). Only the section you're in
+ * is open; one you open (or close) by hand stays so until you enter or leave that section.
+ */
 function NavSection({ to, icon, label, children }: { to: string; icon: ReactNode; label: string; children: ReactNode }) {
+  const t = useT()
   const { pathname } = useLocation()
   const here = pathname === to || pathname.startsWith(`${to}/`)
+  // A choice made by hand, tied to where you were when you made it.
+  const [manual, setManual] = useState<{ here: boolean; open: boolean } | null>(null)
+  const open = manual && manual.here === here ? manual.open : here
   return (
     <SidebarGroup className="mt-3 p-0">
       <SidebarMenu>
-        <SidebarMenuItem>
-          <SidebarMenuButton asChild className={cn('h-8 text-md font-semibold [&>svg]:size-4', here ? 'text-foreground' : 'text-sidebar-foreground')}>
-            <Link to={to}>
-              {icon}
-              <span>{label}</span>
-            </Link>
-          </SidebarMenuButton>
-          <SidebarMenuSub className="mx-0 ml-4 gap-0 border-sidebar-border px-0 pl-2">{children}</SidebarMenuSub>
-        </SidebarMenuItem>
+        <Collapsible asChild open={open} onOpenChange={(o) => setManual({ here, open: o })}>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild className={cn('h-8 pr-8 text-md font-semibold [&>svg]:size-4', here ? 'text-foreground' : 'text-sidebar-foreground')}>
+              <Link to={to}>
+                {icon}
+                <span>{label}</span>
+              </Link>
+            </SidebarMenuButton>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuAction
+                aria-label={t('layout.toggleSection', { name: label })}
+                className="top-1.5 text-sidebar-foreground [&>svg]:transition-transform data-[state=open]:[&>svg]:rotate-90"
+              >
+                <ChevronRight />
+              </SidebarMenuAction>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <SidebarMenuSub className="mx-0 ml-4 gap-0 border-sidebar-border px-0 pl-2">{children}</SidebarMenuSub>
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible>
       </SidebarMenu>
     </SidebarGroup>
   )
 }
 
-function SubRow({ to, active, label, icon }: { to: string; active: boolean; label: string; icon?: ReactNode }) {
+/** A section's pages in groups; only the group you're in lists its pages. */
+function AreaTree({ areas }: { areas: NavArea[] }) {
+  const { pathname } = useLocation()
+  return areas.map((a) => {
+    const open = a.parts.some((p) => p.href === pathname)
+    // A group of one page is that page.
+    if (a.parts.length < 2) return <SubRow key={a.key} to={a.href} active={open} label={a.label()} />
+    return (
+      <SubRow key={a.key} to={a.href} active={false} here={open} label={a.label()}>
+        {open && a.parts.map((p) => <SubRow key={p.key} to={p.href} active={p.href === pathname} label={p.label()} />)}
+      </SubRow>
+    )
+  })
+}
+
+/**
+ * A part of a section; with children, a group of parts (the character's score areas) that lists
+ * them while you're in it.
+ */
+function SubRow({
+  to,
+  active,
+  here,
+  label,
+  icon,
+  children,
+}: {
+  to: string
+  active: boolean
+  here?: boolean
+  label: string
+  icon?: ReactNode
+  children?: ReactNode
+}) {
   return (
     <SidebarMenuSubItem>
       <SidebarMenuSubButton
@@ -252,6 +311,7 @@ function SubRow({ to, active, label, icon }: { to: string; active: boolean; labe
           'relative h-7 text-sm text-sidebar-foreground hover:text-foreground data-[active=true]:bg-transparent',
           activeBar,
           'before:-left-[9px]',
+          here && 'font-semibold text-foreground',
         )}
       >
         <Link to={to}>
@@ -259,6 +319,7 @@ function SubRow({ to, active, label, icon }: { to: string; active: boolean; labe
           <span>{label}</span>
         </Link>
       </SidebarMenuSubButton>
+      {children && <SidebarMenuSub className="mx-0 ml-2.5 gap-0 border-sidebar-border px-0 pl-2">{children}</SidebarMenuSub>}
     </SidebarMenuSubItem>
   )
 }
@@ -290,10 +351,18 @@ function Footer() {
 function SiteDetails({ children }: { children: ReactNode }) {
   const { catalog } = useCatalogState()
   const character = useActiveCharacter() ?? undefined
+  const world = useActiveWorld()
   return (
-    <EntryDetailsProvider catalog={catalog} character={character}>
-      <NpcDetailsProvider world={character?.world.trim() ?? ''}>{children}</NpcDetailsProvider>
-    </EntryDetailsProvider>
+    <DetailsStackProvider>
+      <ItemDetailsProvider>
+        <EntryDetailsProvider catalog={catalog} character={character}>
+          <NpcDetailsProvider world={world}>
+            {children}
+            <ItemDetailsHost />
+          </NpcDetailsProvider>
+        </EntryDetailsProvider>
+      </ItemDetailsProvider>
+    </DetailsStackProvider>
   )
 }
 

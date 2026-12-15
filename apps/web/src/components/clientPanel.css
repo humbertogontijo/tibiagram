@@ -1,0 +1,53 @@
+/*
+ * The client's captioned frames (a caption bar over the content), in the site's theme: the Wheel of
+ * Destiny and imbuing tools lay out their windows with them.
+ */
+
+.client-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.client-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-3);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.client-panel-head h3 {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+}
+
+.client-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  overflow: auto;
+}
+
+/* A caption's "?": the client's help marker, its text in the tooltip. */
+.client-help {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-round);
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+  cursor: help;
+}

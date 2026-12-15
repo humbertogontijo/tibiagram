@@ -128,17 +128,15 @@ function CopyLinkButton() {
 /** The way to the current page, from the route: a tool or an Explore category under its page. */
 function useRouteCrumbs(title: ReactNode): Crumb[] {
   const t = useT()
-  const { pathname, search } = useLocation()
+  const { pathname } = useLocation()
   const [seg, sub] = pathname.split('/').filter(Boolean)
   if (!seg) return []
   if (seg === 'tools' && sub) {
     const tool = TOOLS.find((x) => x.id === sub)
     return [{ label: t('nav.tools'), to: '/tools' }, { label: tool ? t(tool.label) : title }]
   }
-  if (seg === 'explore') {
-    const cat = new URLSearchParams(search).get('cat')
-    return [{ label: t('nav.explore'), to: '/explore' }, ...(cat ? [{ label: PART_LABEL[parsePart(cat, 'achievements')] }] : [])]
-  }
+  if (seg === 'explore')
+    return [{ label: t('nav.explore'), to: '/explore' }, ...(sub ? [{ label: PART_LABEL[parsePart(sub, 'achievements')] }] : [])]
   if (seg === 'collections' && sub) return [{ label: t('nav.collections'), to: '/collections' }, { label: title }]
   return [{ label: title }]
 }

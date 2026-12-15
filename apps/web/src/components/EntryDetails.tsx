@@ -38,16 +38,19 @@ import { completeAddons, outfitCompleteHolders, outfitFullPct } from '../lib/ins
 import { hasEcho } from '../lib/progress'
 import { ownedTitles, titleName } from '../lib/titles'
 import { formatPct, oneIn, tierOf } from '../lib/rarity'
-import { EntryArt, Slot } from './Slot'
+import { EntryArt } from './Slot'
 import { EntryBadges } from './EntryControls'
 import { MonsterArt } from './LookSprite'
-import { ITEM_ATLAS_URL, itemCell, useItemAtlas } from '../data/items'
+import { ItemSlot } from './ItemSlot'
 import { CategoryIcon } from './CategoryIcon'
 import { assetUrl } from '../lib/paths'
 import { MONSTER_ELEMENTS, useMonsterStats, type MonsterElement } from '../data/monsters'
 import { killThresholds } from '../data/characterFile'
 import { asBossClass, BOSS_STEP_POINTS, monsterCharmPoints, monsterEchoPoints } from '@tibiagram/shared/completion'
 import { Dialog, Segmented, StepBar, TierBadge } from './ui'
+import type { DialogStack } from './DetailsStack'
+import { useDetailsTabs } from './DetailsTabs'
+import { useSpawnTracked } from '../data/spawnChances'
 import { MapLink, MonsterMapLink } from './map/MapDialog'
 import { spawnMapFor } from '../lib/monsterChecks'
 import { MonsterSpawn } from './MonsterSpawn'
@@ -66,8 +69,9 @@ const fmtDay = (d: string) => {
 export type DetailsEntry = AnyEntry | TitleEntry
 
 /**
- * A details dialog's content. `DetailsFrame` always shows the sections in this order; a kind leaves
- * out the ones it has nothing for.
+ * A details dialog's content, in tabs (DetailsTabs): Overview (sheet, status, about, related),
+ * Spawns (spawns) and Rarity (rarity, soldWith). A kind leaves out what it has nothing for, and a
+ * tab left with nothing isn't shown.
  */
 type DetailsSections = {
   /** What it is: its art and the facts that identify it (a monster's is the Cyclopedia page: its
@@ -77,8 +81,10 @@ type DetailsSections = {
   status?: ReactNode
   /** How to get it. */
   about?: ReactNode
-  /** The kind's own sections, each with its heading (a monster's spawn statistics). */
-  extra?: ReactNode
+  /** A world-spawning monster's spawn statistics (its own tab). */
+  spawns?: ReactNode
+  /** What it's tied to (a monster's loot). */
+  related?: ReactNode
   /** How many bazaar characters have it. */
   rarity?: ReactNode
   /** The bazaar auctions that had it: one list, or several to switch between (a monster's completed
@@ -95,27 +101,53 @@ function DetailsFrame({
   subtitle,
   wide,
   onClose,
+  stack,
   footer,
-  sections: { sheet, status, about, extra, rarity, soldWith },
+  sections: { sheet, status, about, spawns, related, rarity, soldWith },
 }: {
   catalog: Catalog
   title: string
   subtitle: string
   wide?: boolean
   onClose: () => void
+  stack?: DialogStack
   /** The character's update (its button, or its controls once open). */
   footer?: ReactNode
   sections: DetailsSections
 }) {
   const t = useT()
+  const hasSold = !!soldWith && soldWith.length > 0
+  const { nav, content } = useDetailsTabs(
+    [
+      {
+        id: 'overview',
+        label: t('details.tabOverview'),
+        content: (
+          <>
+            {sheet}
+            {status && <DetailsSection title={t('details.progress')}>{status}</DetailsSection>}
+            {about}
+            {related}
+          </>
+        ),
+      },
+      !!spawns && { id: 'spawns', label: t('details.tabSpawns'), content: spawns },
+      (!!rarity || hasSold) && {
+        id: 'rarity',
+        label: t('details.rarity'),
+        content: (
+          <>
+            {rarity}
+            {hasSold && <SoldWith catalog={catalog} sources={soldWith} onNavigate={onClose} />}
+          </>
+        ),
+      },
+    ],
+    stack,
+  )
   return (
-    <Dialog open wide={wide} onClose={onClose} title={title} subtitle={<span className="capitalize">{subtitle}</span>} footer={footer}>
-      {sheet}
-      {status && <DetailsSection title={t('details.progress')}>{status}</DetailsSection>}
-      {about}
-      {extra}
-      {rarity && <DetailsSection title={t('details.rarity')}>{rarity}</DetailsSection>}
-      {soldWith && soldWith.length > 0 && <SoldWith catalog={catalog} sources={soldWith} onNavigate={onClose} />}
+    <Dialog open wide={wide} stack={stack} nav={nav} onClose={onClose} title={title} subtitle={<span className="capitalize">{subtitle}</span>} footer={footer}>
+      {content}
     </Dialog>
   )
 }
@@ -141,11 +173,14 @@ export function EntryDetailsDialog({
   compare,
   world,
   onUpdate,
+  stack,
 }: {
   catalog: Catalog
   metric: EntryKind
   entry: DetailsEntry | null
   onClose: () => void
+  /** In the site's details stack (DetailsStack): Back, and one size for every details dialog. */
+  stack?: DialogStack
   /** The character whose hold on it is shown (none: nobody's). */
   character?: Character
   /** Characters side by side: which of them has it. Replaces `character`. */
@@ -165,6 +200,7 @@ export function EntryDetailsDialog({
     () => (edits && character && entry ? edits.reduce((c, e) => applyEdit(catalog, c, metric, entry.key, e), character) : null),
     [edits, character, catalog, metric, entry],
   )
+  const spawnTracked = useSpawnTracked(entry && metric !== 'title' && isMonsterMetric(metric) ? entry.key : null)
   if (!entry) return null
   const shown = draft ?? character
   const owners = (compare ?? (shown ? [shown] : [])).map((c) => ownerOf(catalog, c, metric, entry))
@@ -209,6 +245,7 @@ export function EntryDetailsDialog({
         title={titleName(e, { sex: character?.sex ?? 'male' })}
         subtitle={t('details.kindTitle')}
         onClose={onClose}
+        stack={stack}
         footer={footer}
         sections={titleSections(ctx, e)}
       />
@@ -221,9 +258,10 @@ export function EntryDetailsDialog({
       subtitle={METRIC_SINGULAR[metric]}
       wide={isMonsterMetric(metric)}
       onClose={onClose}
+      stack={stack}
       footer={footer}
       sections={
-        isMonsterMetric(metric) ? monsterSections(ctx, metric, entry as AnyEntry, world) : itemSections(ctx, metric, entry as AnyEntry)
+        isMonsterMetric(metric) ? monsterSections(ctx, metric, entry as AnyEntry, world, spawnTracked) : itemSections(ctx, metric, entry as AnyEntry)
       }
     />
   )
@@ -343,23 +381,21 @@ function monsterSections(
   metric: MonsterMetric,
   entry: AnyEntry,
   world: string | undefined,
+  /** The kill statistics track its spawns (`useSpawnTracked`). */
+  spawnTracked: boolean,
 ): DetailsSections {
   const b = metric === 'bestiary' ? (entry as BestiaryEntry) : null
   const steps = (entry as BestiaryEntry | BosstiaryEntry).steps
   // Monsters with step counts show their rarity per step.
   const reach = steps != null && steps.reduce((a, c) => a + c, 0) > 0
   return {
-    // The Cyclopedia's page: the sheet and the loot.
-    sheet: (
-      <>
-        <MonsterSheet catalog={catalog} metric={metric} entry={entry} owner={single} />
-        <MonsterFacts entry={entry} />
-      </>
-    ),
+    // The Cyclopedia's page: the sheet, and the loot below as the monster's related items.
+    sheet: <MonsterSheet catalog={catalog} metric={metric} entry={entry} owner={single} />,
+    related: <MonsterFacts entry={entry} />,
     // One character's step, Animus Mastery and Echo Warden are on the sheet (its kill bar and the
     // art's corner marks); only compared characters get a list.
     status: single == null && owners.length > 0 && <OwnerList kind={metric} owners={owners} />,
-    extra: <MonsterSpawn monsterKey={entry.key} world={world} />,
+    spawns: spawnTracked && <MonsterSpawn monsterKey={entry.key} world={world} />,
     rarity: (
       <>
         {reach ? (
@@ -797,7 +833,6 @@ const LOOT_ROWS = [
 function MonsterFacts({ entry }: { entry: AnyEntry }) {
   const t = useT()
   const s = useMonsterStats()?.[entry.key]
-  const atlas = useItemAtlas()
   const loot = s?.loot ?? []
   if (loot.length === 0) return null
   const known = new Set<string>(LOOT_ROWS.flatMap(([, wiki]) => wiki))
@@ -813,33 +848,11 @@ function MonsterFacts({ entry }: { entry: AnyEntry }) {
           <div key={label} className="loot-row">
             <span className="loot-rarity">{label}</span>
             <ul className="loot-items">
-              {items.map(([name], i) => {
-                const cell = atlas ? itemCell(atlas, name) : undefined
-                return (
-                  <li key={name + i} title={name}>
-                    <Slot rated={false} size={36}>
-                      {atlas && cell != null ? (
-                        <span
-                          className="item-sprite"
-                          role="img"
-                          aria-label={name}
-                          style={
-                            {
-                              '--atlas': `url(${ITEM_ATLAS_URL})`,
-                              '--ix': `${-(cell % atlas.cols) * atlas.size}px`,
-                              '--iy': `${-Math.floor(cell / atlas.cols) * atlas.size}px`,
-                            } as CSSProperties
-                          }
-                        />
-                      ) : (
-                        <span className="item-unknown" aria-label={name}>
-                          ?
-                        </span>
-                      )}
-                    </Slot>
-                  </li>
-                )
-              })}
+              {items.map(([name], i) => (
+                <li key={name + i}>
+                  <ItemSlot name={name} />
+                </li>
+              ))}
             </ul>
           </div>
         ))}

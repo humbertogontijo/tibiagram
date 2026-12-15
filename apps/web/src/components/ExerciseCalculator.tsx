@@ -4,7 +4,9 @@
  * from an NPC in gold and from the Store in Tibia Coins (turned into gold at the world's Tibia Coin
  * price, as the Market tab shows it), and how long it takes.
  *
- * The form starts from the selected character's vocation and is kept in this browser.
+ * The selected character's vocation, skills (and loyalty) and world drive the form; the rest is kept
+ * in this browser. Remount when the selected character changes (`key` in Tools) so those refresh.
+ * Editing skill-now / % left / loyalty with a character selected writes them onto that character.
  */
 import { useMemo, useState } from 'react'
 import {
@@ -20,16 +22,25 @@ import {
   type Training,
   type Vocation,
 } from '@tibiagram/shared/exercise'
-import type { Character } from '../data/characters'
-import { PREFS_KEY, useMarketFile } from '../data/market'
+import { saveCharacter, useActiveWorld, type Character, type CharacterSkills } from '../data/characters'
+import { useMarketFile } from '../data/market'
 import { useMarketPrices } from '../data/marketPrices'
 import { ageText, goldShort, isStale } from '../lib/market'
 import { Grid, Group, Stat } from './ds'
 import { InfoTip } from './InfoTip'
-import { useToolWorld, WorldSelect } from './WorldSelect'
 import { fmt, locale, useT } from '../i18n'
+import { ItemSlot } from './ItemSlot'
 
 const KEY = 'tibiagram.exercise.v1'
+/** The exercise weapon pictured for each skill (melee could be an axe or club too, magic a wand). */
+const WEAPON_KIND: Record<Skill, string> = {
+  magic: 'rod',
+  melee: 'sword',
+  fist: 'wraps',
+  distance: 'bow',
+  shielding: 'shield',
+}
+
 type Form = Omit<Training, 'vocation'> & { vocation: Vocation | '' }
 
 /** "Elite Knight" → "Knight"; anything else → ''. */
@@ -38,7 +49,13 @@ export function baseVocation(v: string): Vocation | '' {
 }
 
 /** The skill a vocation trains most. */
-const MAIN: Record<Vocation, Skill> = { Knight: 'melee', Paladin: 'distance', Sorcerer: 'magic', Druid: 'magic', Monk: 'fist' }
+const MAIN: Record<Vocation, Skill> = {
+  Knight: 'melee',
+  Paladin: 'distance',
+  Sorcerer: 'magic',
+  Druid: 'magic',
+  Monk: 'fist',
+}
 
 function load(): Partial<Form> {
   try {
@@ -53,30 +70,80 @@ const num = (s: string, min: number, max: number) => {
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min
 }
 
+/** Skill level / % left / loyalty from the character, when recorded. */
+function fromCharacter(character: Character | null, skill: Skill): Partial<Form> {
+  const skills = character?.skills
+  if (!skills) return {}
+  const s = skills[skill]
+  return {
+    ...(s ? { from: s.level, percentLeft: s.percentLeft } : {}),
+    ...(skills.loyaltyPoints != null ? { loyaltyPoints: skills.loyaltyPoints } : {}),
+  }
+}
+
+/**
+ * Defaults: the selected character's vocation, main skill and recorded skill values win over what
+ * this browser kept. Target and the toggles stay as kept.
+ */
+function initialForm(character: Character | null): Form {
+  const kept = load()
+  const charVoc = baseVocation(character?.vocation ?? '')
+  const vocation = (charVoc || kept.vocation || 'Knight') as Vocation
+  const skill = charVoc && kept.vocation === charVoc && kept.skill ? kept.skill : charVoc ? MAIN[charVoc] : (kept.skill ?? MAIN[vocation])
+  const recorded = fromCharacter(character, skill)
+  const from = recorded.from ?? kept.from ?? 80
+  return {
+    from,
+    percentLeft: recorded.percentLeft ?? kept.percentLeft ?? 100,
+    to: kept.to ?? Math.min(200, from + 10),
+    loyaltyPoints: recorded.loyaltyPoints ?? kept.loyaltyPoints ?? 0,
+    houseDummy: false,
+    doubleEvent: false,
+    ...kept,
+    vocation,
+    skill,
+    ...recorded,
+  }
+}
+
+/** Persist skill-now / % left / loyalty onto the selected character. */
+function writeSkills(character: Character, skill: Skill, form: Pick<Form, 'from' | 'percentLeft' | 'loyaltyPoints'>) {
+  const skills: CharacterSkills = {
+    ...character.skills,
+    [skill]: { level: form.from, percentLeft: form.percentLeft },
+    loyaltyPoints: form.loyaltyPoints,
+  }
+  saveCharacter({ ...character, skills })
+}
+
 export function ExerciseCalculator({ character }: { character: Character | null }) {
   const t = useT()
   const loc = locale()
-  const worldState = useToolWorld(character, PREFS_KEY)
+  const world = useActiveWorld()
   const { file } = useMarketFile()
-  const { prices } = useMarketPrices(worldState.world, file)
-  const [form, setForm] = useState<Form>(() => {
-    const kept = load()
-    const vocation = kept.vocation || baseVocation(character?.vocation ?? '') || 'Knight'
-    const skill = kept.skill ?? MAIN[vocation as Vocation]
-    return { vocation, skill, from: 80, percentLeft: 100, to: 90, loyaltyPoints: 0, houseDummy: false, doubleEvent: false, ...kept }
-  })
+  const { prices } = useMarketPrices(world, file)
+  const charVoc = baseVocation(character?.vocation ?? '')
+  const [form, setForm] = useState<Form>(() => initialForm(character))
   const set = (patch: Partial<Form>) =>
     setForm((f) => {
       const next = { ...f, ...patch }
+      // Switching skill loads that skill's recorded values from the character.
+      if (patch.skill && character && patch.skill !== f.skill) {
+        const recorded = fromCharacter(character, patch.skill)
+        Object.assign(next, recorded)
+      }
       try {
         localStorage.setItem(KEY, JSON.stringify(next))
       } catch {
         /* kept for this visit */
       }
+      if (character && character.source.kind !== 'shared' && (patch.from != null || patch.percentLeft != null || patch.loyaltyPoints != null)) {
+        writeSkills(character, next.skill, next)
+      }
       return next
     })
 
-  const vocation = (form.vocation || 'Knight') as Vocation
+  const vocation = (charVoc || form.vocation || 'Knight') as Vocation
   const training: Training = { ...form, vocation }
   const charges = chargesNeeded(training)
   const mix = useMemo(() => weaponMix(charges), [charges])
@@ -106,10 +173,24 @@ export function ExerciseCalculator({ character }: { character: Character | null 
       <p className="muted small">
         {t('ex.intro')} <InfoTip>{t('ex.introHelp')}</InfoTip>
       </p>
+      {character && character.source.kind !== 'shared' && (
+        <p className="muted small">{character.skills?.[form.skill] ? t('ex.fromCharacter', { name: character.name }) : t('ex.saveSkills', { name: character.name })}</p>
+      )}
       <Grid cols={3}>
         {field(
           t('ex.vocation'),
-          <select className="select" value={vocation} onChange={(e) => set({ vocation: e.target.value as Vocation, skill: MAIN[e.target.value as Vocation] })}>
+          <select
+            className="select"
+            value={vocation}
+            disabled={!!charVoc}
+            title={charVoc ? t('tools.worldLocked') : undefined}
+            onChange={(e) =>
+              set({
+                vocation: e.target.value as Vocation,
+                skill: MAIN[e.target.value as Vocation],
+              })
+            }
+          >
             {VOCATIONS.map((v) => (
               <option key={v} value={v}>
                 {v}
@@ -131,7 +212,9 @@ export function ExerciseCalculator({ character }: { character: Character | null 
         {field(
           t('ex.loyalty'),
           numberInput(form.loyaltyPoints, (s) => set({ loyaltyPoints: num(s, 0, 100_000) })),
-          t('ex.loyaltyHint', { pct: Math.round((loyaltyBonus(form.loyaltyPoints) - 1) * 100) }),
+          t('ex.loyaltyHint', {
+            pct: Math.round((loyaltyBonus(form.loyaltyPoints) - 1) * 100),
+          }),
         )}
         {field(
           t('ex.from'),
@@ -172,7 +255,11 @@ export function ExerciseCalculator({ character }: { character: Character | null 
               note={
                 storeGold != null && coin ? (
                   <span className={isStale(coin.at, now) ? 'muted' : undefined}>
-                    ≈ {gold(storeGold)} · {t('ex.coinAt', { price: goldShort(coinGold!, loc), age: ageText(coin.at, now, loc) })}
+                    ≈ {gold(storeGold)} ·{' '}
+                    {t('ex.coinAt', {
+                      price: goldShort(coinGold!, loc),
+                      age: ageText(coin.at, now, loc),
+                    })}
                     {storeGold < mix.gold ? ` · ${t('ex.cheaper')}` : ''}
                   </span>
                 ) : (
@@ -182,12 +269,13 @@ export function ExerciseCalculator({ character }: { character: Character | null 
             />
           </Grid>
           <Group label={t('ex.buy')}>
+            <div className="row gap-2 wrap">
+              {(['lasting', 'durable', 'regular'] as const).map((tier) =>
+                mix[tier] ? <ItemSlot key={tier} name={`${tier === 'regular' ? '' : `${tier} `}exercise ${WEAPON_KIND[form.skill]}`} count={mix[tier]} /> : null,
+              )}
+            </div>
             <p>
-              {[
-                mix.lasting && t('ex.nLasting', { n: mix.lasting }),
-                mix.durable && t('ex.nDurable', { n: mix.durable }),
-                mix.regular && t('ex.nRegular', { n: mix.regular }),
-              ]
+              {[mix.lasting && t('ex.nLasting', { n: mix.lasting }), mix.durable && t('ex.nDurable', { n: mix.durable }), mix.regular && t('ex.nRegular', { n: mix.regular })]
                 .filter(Boolean)
                 .join(' + ')}{' '}
               <span className="muted small">{t('ex.chargesBought', { n: fmt(mix.charges) })}</span>
@@ -196,8 +284,7 @@ export function ExerciseCalculator({ character }: { character: Character | null 
         </>
       )}
       <div className="row gap-2 wrap">
-        <WorldSelect state={worldState} />
-        <span className="muted small">{t('ex.worldNote')}</span>
+        <span className="muted small">{world ? t('ex.worldNote', { world }) : t('ex.noWorld')}</span>
       </div>
       <p className="muted small">{t('ex.source')}</p>
     </section>

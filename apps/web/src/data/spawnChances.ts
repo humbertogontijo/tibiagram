@@ -11,8 +11,7 @@ import { lastServerSaveMs, serverParts } from '../lib/monsterChecks'
 import { catchUp, RECHECK_MS, tibiamapsSource, type RecentKills, type SavedKills } from '@tibiagram/kill-stats'
 import type { SpawnChancesFile } from '@tibiagram/shared/siteData'
 
-/** Where the tool keeps its world and sort, and the Tools tab it was last on. */
-export const PREFS_KEY = 'ttf.spawnChances.v1'
+/** The tool's list's sort scope. */
 export const LIST_SCOPE = 'tools.spawnChances'
 
 /** The server day (it starts at server save) of an instant, `YYYY-MM-DD`. */
@@ -57,6 +56,23 @@ export function useSpawnChances(): { file: SpawnChancesFile | null; failed: bool
     }
   }, [])
   return state
+}
+
+/** Whether the kill statistics track a monster's spawns (false until they load; none read for null). */
+export function useSpawnTracked(monsterKey: string | null): boolean {
+  const [file, setFile] = useState<SpawnChancesFile | null>(null)
+  useEffect(() => {
+    if (!monsterKey) return
+    let live = true
+    loadSpawnChances().then(
+      (f) => live && setFile(f),
+      () => {},
+    )
+    return () => {
+      live = false
+    }
+  }, [monsterKey])
+  return !!monsterKey && !!file?.monsters[monsterKey]
 }
 
 const KILLS_KEY = 'tibiagram.spawnKills.v1'

@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -13,7 +14,8 @@ import {
 } from 'react'
 import { STEP_LABEL, STEP_MAX, type MonsterMetric } from '../data/catalog'
 import { formatPct, tierOf, TIER_LABEL, type Tier } from '../lib/rarity'
-import { IconCheck, IconX } from './icons'
+import { IconCheck, IconChevronLeft, IconX } from './icons'
+import type { DialogStack } from './DetailsStack'
 import { fmt, useLang, useT } from '../i18n'
 
 // ---- rarity ------------------------------------------------------------------------------
@@ -190,6 +192,8 @@ export function Dialog({
   children,
   footer,
   wide,
+  stack,
+  nav,
 }: {
   open: boolean
   onClose: () => void
@@ -199,6 +203,11 @@ export function Dialog({
   footer?: ReactNode
   /** true: 760px; a number: that width in px. */
   wide?: boolean | number
+  /** A details dialog in the site's details stack (DetailsStack): one size for all of them (no
+   * `wide`), Back when there are details to go back to, and the body's scroll kept for it. */
+  stack?: DialogStack
+  /** Between the head and the body, not scrolling with it (a details dialog's tabs). */
+  nav?: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -207,17 +216,24 @@ export function Dialog({
   // closes the browser made while we still wanted it open, or it would undo a newer state.
   const openRef = useRef(open)
   openRef.current = open
-  useEffect(() => {
+  // Before paint: details in the stack swap one dialog for the next, and the page mustn't show
+  // between them.
+  useLayoutEffect(() => {
     const d = ref.current
     if (!d) return
     if (open && !d.open) d.showModal()
     if (!open && d.open) d.close()
   }, [open])
+  const bodyRef = stack?.bodyRef
+  const scroll = stack?.scroll ?? 0
+  useLayoutEffect(() => {
+    if (open && bodyRef?.current) bodyRef.current.scrollTop = scroll
+  }, [open, bodyRef, scroll])
   return (
     <dialog
       ref={ref}
-      className="dialog"
-      style={wide ? { width: `min(${wide === true ? 760 : wide}px, calc(100vw - 24px))` } : undefined}
+      className={stack ? 'dialog dialog-details' : 'dialog'}
+      style={wide && !stack ? { width: `min(${wide === true ? 760 : wide}px, calc(100vw - 24px))` } : undefined}
       aria-labelledby={titleId}
       onClose={() => {
         if (openRef.current) onClose()
@@ -233,6 +249,11 @@ export function Dialog({
       {open && (
         <>
           <div className="dialog-head">
+            {stack?.onBack && (
+              <button type="button" className="btn btn-ghost btn-icon btn-sm dialog-back" onClick={stack.onBack} aria-label={t('common.back')} title={t('common.back')}>
+                <IconChevronLeft />
+              </button>
+            )}
             <div className="grow">
               <h2 id={titleId}>{title}</h2>
               {subtitle && <p>{subtitle}</p>}
@@ -241,7 +262,10 @@ export function Dialog({
               <IconX />
             </button>
           </div>
-          <div className="dialog-body">{children}</div>
+          {nav}
+          <div className="dialog-body" ref={bodyRef}>
+            {children}
+          </div>
           {footer && <div className="dialog-foot">{footer}</div>}
         </>
       )}

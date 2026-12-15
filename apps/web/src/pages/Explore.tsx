@@ -1,14 +1,12 @@
 import { useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
 import { EntryDetailsProvider } from "../components/OpenEntry";
 import { CategoryPanel } from "../components/CategoryPanel";
 import { MonsterExtraPanel } from "../components/MonsterExtraPanel";
 import {
   PART_METRIC,
-  parsePart,
   partSize,
-  partSlug,
   PartTabs,
+  usePartPath,
 } from "../components/PartTabs";
 import { Page, PageHeader } from "../components/ds";
 import { TitlesPanel } from "../components/TitlesPanel";
@@ -24,32 +22,15 @@ import { fmt, fmtDate, tr, useT } from '../i18n'
 export function ExplorePage() {
   const { catalog } = useCatalogState();
   const character = useActiveCharacter() ?? undefined;
-  const [params, setParams] = useSearchParams();
   const [lastTab, setLastTab] = useStoredChoice<PartKey>("tibiagram.explore.tab", PARTS, "achievements");
-  const rawCat = params.get("cat");
-  const part = parsePart(rawCat, lastTab);
+  const { part, current, go } = usePartPath("cat", lastTab);
   const metric = PART_METRIC[part];
   const charId = character?.id ?? "";
   const t = useT();
-
-  const set = (k: string, v: string) => {
-    const p = new URLSearchParams(params);
-    if (v) p.set(k, v);
-    else p.delete(k);
-    setParams(p, { replace: true });
-  };
-  // A category the page doesn't know (a typo, an old name) is shown as the one opened instead.
+  // The category opened (from the tabs, the sidebar or a link) is the one the page reopens on.
   useEffect(() => {
-    if (rawCat == null || rawCat === partSlug(part)) return;
-    setParams(
-      (p) => {
-        const next = new URLSearchParams(p);
-        next.set("cat", partSlug(part));
-        return next;
-      },
-      { replace: true },
-    );
-  }, [rawCat, part, setParams]);
+    if (current && part !== lastTab) setLastTab(part);
+  }, [current, part, lastTab, setLastTab]);
 
   if (!catalog) return <PageSkeleton />;
 
@@ -82,11 +63,9 @@ export function ExplorePage() {
         <PartTabs
           catalog={catalog}
           tabs={PARTS}
+          className="lg:hidden"
           selected={part}
-          onSelect={(k) => {
-            setLastTab(k);
-            set("cat", partSlug(k));
-          }}
+          onSelect={(k) => go(k)}
         />
 
           {metric ? (

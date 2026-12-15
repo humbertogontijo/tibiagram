@@ -18,8 +18,10 @@ it verifies, which Tibia players avoid (PvP, makers).
 - **Structured posts only:** snapshots, milestones, collections and days, with an optional short
   caption, and NIP-22 comments under them. No free-text timeline.
 - **Public relays only.** No relay of ours, no storage on a Worker.
-- **No moderator.** Each browser decides from verification, proof of work, follows, votes and NIP-56
-  reports weighted like votes. The signer attests ownership and nothing else.
+- **No moderator.** Each browser decides from verification, follows, votes and NIP-56 reports
+  weighted like votes. The signer attests ownership and nothing else.
+- **Unverified keys are read-only.** Posts, comments, votes, follows and reports count only from a
+  verified character. Proof of work no longer lets a stranger count, day posts included.
 - **A key per character,** chosen by the site-wide character picker. Characters are linked only
   when the player links them.
 

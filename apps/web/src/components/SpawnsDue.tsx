@@ -4,7 +4,7 @@
  * other world spawn is on the spawn chances tool. A spawn nobody killed moves the boss on to its
  * next interval, so nothing is ever "overdue".
  */
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Catalog } from '../data/catalog'
 import type { Character } from '../data/characters'
@@ -14,7 +14,7 @@ import { Tile, Tiles } from './ds'
 import { MonsterArt } from './LookSprite'
 import { pct } from './MonsterSpawn'
 import { openRowProps } from './OpenEntry'
-import { SpawnChanceDialog } from './SpawnChanceDialog'
+import { useSpawnDetails } from './SpawnChanceDialog'
 import { WhenGroup } from './WhenGroup'
 import { useT } from '../i18n'
 
@@ -22,7 +22,7 @@ export function SpawnsDue({ catalog, character }: { catalog: Catalog; character:
   const t = useT()
   const world = character.world.trim()
   const loaded = useWorldChances(world)
-  const [openKey, setOpenKey] = useState<string | null>(null)
+  const spawn = useSpawnDetails({ catalog, world, nameOf: (k) => loaded?.names[k] ?? k })
   if (!loaded) return <p className="muted small">{t('common.loading')}</p>
   const { due, dueTotal } = dueToday(worldBossesOf(loaded.chances, loaded.worldBosses))
   const name = (key: string) => loaded.names[key] ?? key
@@ -41,7 +41,7 @@ export function SpawnsDue({ catalog, character }: { catalog: Catalog; character:
                 title={name(c.key)}
                 sub={t('due.chance', { p: pct(c.chance) })}
                 aside={<span className={`badge ${tone}`}>{label}</span>}
-                {...openRowProps(() => setOpenKey(c.key))}
+                {...openRowProps(() => spawn.open(c.key))}
               />
             )
           })}
@@ -53,14 +53,7 @@ export function SpawnsDue({ catalog, character }: { catalog: Catalog; character:
     <div className="stack gap-4">
       {group(t('world.spawnPhase.window'), due, dueTotal, 'badge-ok')}
       {!due.length && <p className="muted small">{t('due.none', { world })}</p>}
-      <SpawnChanceDialog
-        monsterKey={openKey}
-        name={openKey ? name(openKey) : ''}
-        world={world}
-        catalog={catalog}
-        character={character}
-        onClose={() => setOpenKey(null)}
-      />
+      {spawn.dialog}
     </div>
   )
 }
@@ -86,7 +79,7 @@ export function RaidChances({ catalog, character, fallback = null }: { catalog: 
   const t = useT()
   const world = character.world.trim()
   const loaded = useWorldChances(world)
-  const [openKey, setOpenKey] = useState<string | null>(null)
+  const spawn = useSpawnDetails({ catalog, world, nameOf: (k) => loaded?.names[k] ?? k })
   if (!loaded) return fallback
   const list = raidChances(catalog.raid ?? [], loaded.chances)
   if (!list.length) return fallback
@@ -103,20 +96,13 @@ export function RaidChances({ catalog, character, fallback = null }: { catalog: 
               art={<MonsterArt metric={boss || !entry ? 'bosstiary' : 'bestiary'} entry={entry ?? { key: r.boss, name: name(r.boss) }} />}
               title={r.raid.name}
               sub={t('raidChance.sub', { p: pct(r.chance), boss: name(r.boss) })}
-              {...openRowProps(() => setOpenKey(r.boss))}
+              {...openRowProps(() => spawn.open(r.boss))}
             />
           )
         })}
       </Tiles>
       <p className="muted small">{t('raidChance.note')}</p>
-      <SpawnChanceDialog
-        monsterKey={openKey}
-        name={openKey ? name(openKey) : ''}
-        world={world}
-        catalog={catalog}
-        character={character}
-        onClose={() => setOpenKey(null)}
-      />
+      {spawn.dialog}
     </WhenGroup>
   )
 }

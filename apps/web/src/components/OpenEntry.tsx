@@ -3,12 +3,13 @@
  * `useOpenEntry`) and the small pieces that use it (`EntryInfoButton`, `openRowProps`). The dialog
  * itself is `EntryDetailsDialog`.
  */
-import { createContext, useContext, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { createContext, useContext, useId, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { AnyEntry, Catalog, EntryKind } from '../data/catalog'
-import type { Character } from '../data/characters'
+import { useActiveWorld, type Character } from '../data/characters'
 import { useT } from '../i18n'
 import { EntryDetailsDialog, type DetailsEntry } from './EntryDetails'
 import { canUpdate, useSaveCharacter } from './EntryEditor'
+import { useDetailsFrame } from './DetailsStack'
 import { IconInfo } from './icons'
 
 /** Something to open in the details dialog: a catalog entry by list and key, or a title. */
@@ -27,7 +28,8 @@ export const useOpenEntry = () => useContext(OpenEntry)
 
 /**
  * Lets anything under it (plan rows, title lists, showcase badges) open the details dialog, the same
- * one the category lists use, with the character's ownership when there is one. The layout has one
+ * one the category lists use, with the character's ownership when there is one. Details open over
+ * what's open, with Back (DetailsStack). The layout has one
  * for the whole site (the active character); a page with its own character (or two) has its own.
  */
 export function EntryDetailsProvider({
@@ -47,7 +49,10 @@ export function EntryDetailsProvider({
   onUpdate?: ((next: Character) => void) | null
   children: ReactNode
 }) {
-  const [target, setTarget] = useState<EntryTarget | null>(null)
+  const frame = useDetailsFrame<EntryTarget>(useId())
+  const target = frame.data
+  // Without a character (or one without a world), monsters' spawn chances are on the site's world.
+  const activeWorld = useActiveWorld()
   const save = useSaveCharacter()
   const update =
     onUpdate !== undefined
@@ -56,18 +61,19 @@ export function EntryDetailsProvider({
         ? (next: Character) => save(character, next)
         : undefined
   return (
-    <OpenEntry.Provider value={setTarget}>
+    <OpenEntry.Provider value={(t) => frame.open(`${t.metric}:${t.key}`, t)}>
       {children}
       {catalog && target && (
         <EntryDetailsDialog
-          key={`${target.metric}:${target.key}`}
+          key={frame.frameKey}
           catalog={catalog}
           metric={target.metric}
           entry={entryOf(catalog, target)}
-          onClose={() => setTarget(null)}
+          onClose={frame.close}
+          stack={frame.stack}
           character={character}
           compare={compare}
-          world={character?.world}
+          world={character?.world.trim() || activeWorld}
           onUpdate={update}
         />
       )}

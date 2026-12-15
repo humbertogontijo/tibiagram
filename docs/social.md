@@ -21,10 +21,14 @@ free text.
    structured post and as comments under one. This is what makes rules 2 and 4 hold: our own kinds
    find themselves on public relays (no hashtag anyone can spam), and every post but its caption is
    validated against game data.
-4. **Nobody moderates.** Each reader's browser decides what to show from verification, proof of
-   work, follows, votes and reports. The signer only attests who owns a character; it never refuses
-   one for behaviour.
-5. **One key per character.** Characters of the same player can't be linked from what's published,
+4. **Nobody moderates.** Each reader's browser decides what to show from verification, follows,
+   votes and reports. The signer only attests who owns a character; it never refuses one for
+   behaviour.
+5. **Unverified keys are read-only** (decided 2026-12-15). Reading needs nothing. Posting, comments,
+   votes, follows and reports count only from a verified character: a character costs real
+   playtime, a key costs nothing. This replaces proof of work as the way strangers count, day posts
+   included (ADR 0007), and the site asks to verify before anything is sent.
+6. **One key per character.** Characters of the same player can't be linked from what's published,
    unless the player links them.
 
 ## Identity: one key per character
@@ -62,7 +66,7 @@ All are Nostr events with our codecs (`share/kinds/`), signed by the character's
 | Post | Kind | Replaces | Notes |
 |---|---|---|---|
 | **Snapshot** | 36102 (exists, links only today) | The character's previous snapshot (`d` `character:<name>`) | The character's latest progress, what a profile shows. Goes to relays only when the player shares progress |
-| **Milestone** | new, regular (not replaceable), number picked in Phase 0 | Nothing: each is its own post | A thing that happened, found by diffing two snapshots: a category at 100%, a new title, a boss at Mastery, the score crossing a ten. Content: what changed plus the numbers it's checked against, and a snapshot `a` reference |
+| **Milestone** | 4102, regular (not replaceable) | Nothing: each is its own post | A thing that happened, found by diffing two snapshots: a category at 100%, a new title, a boss at Mastery, the score crossing a ten. Content: what changed plus the numbers it's checked against, and a snapshot `a` reference |
 | **Collection** | 36103 (exists, links only today) | The same collection | Published when the player shares it |
 | **Day** | 36107 (exists) | The same world-day | Unchanged; shows in the feed as one card per day |
 | **Comment** | 1111 (NIP-22) | Nothing | On any of the above (`A` for addressable, `E` for regular). Plain text, short |
@@ -95,11 +99,11 @@ points at and with the catalog (`@tibiagram/shared/completion`); a snapshot's co
 
 ## Trust and moderation (all in the browser)
 
-What exists stays: verification, proof of work for strangers (16 bits), follows weighing 3,
-mutes on this device, `compareSharers`. Added:
+What exists stays: verification, follows weighing 3, mutes on this device, `compareSharers`. Proof
+of work no longer lets strangers count (unverified keys are read-only). Added:
 
-- **What reaches a feed:** posts from followed characters. Comments from verified characters or with
-  proof of work; from followed ones first.
+- **What reaches a feed:** posts from followed characters. Comments from verified characters only;
+  from followed ones first.
 - **Reports** (NIP-56, kind 1984, type `spam`, `impersonation`, `illegal`, `other`): weighted like
   votes (3 from someone followed, 1 from another verified character, 0 from the reported author or
   unverified keys). A post or comment whose report weight reaches a threshold is folded ("hidden by
@@ -107,7 +111,7 @@ mutes on this device, `compareSharers`. Added:
   everywhere. Each reader computes this; nobody decides it.
 - **Votes from alts.** One player with several verified characters votes several times. Votes and
   reports on a day count only from characters verified on that world (as guide answers already do),
-  and one per player only when characters are linked. Revisit a minimum level if it's abused.
+  and one per player when characters are linked. Revisit a minimum level if it's abused.
 - **The signer stays neutral:** it signs any character whose comment holds the key. No bans.
 
 ## Suggesting Nostr
@@ -127,15 +131,37 @@ Privacy notice, updated:
 
 ## Phases
 
-### Phase 0: Spike and ADR
+### Phase 0: Spike and ADR (spike done 2026-12-15)
 
-- ADR 0009 accepted; docs/nostr.md amended where it says "offline is the base".
-- **Kinds:** pick the milestone kind (regular range) free in the NIPs list and registry of kinds.
-- **Relays:** do the defaults accept a snapshot (size: measure `characterPayload` for a large
-  character; relays commonly cap events around 64–128 KB), kind 1111 with `#A`, kind 1984, and
-  `#l` queries on labels? Write down what each turned down in relay health.
-- **Feed cost:** time to load a feed of 50, 200 and 500 followed keys (one filter with `authors`,
-  split if relays cap it).
+- ADR 0009 accepted; docs/nostr.md amended where it says "offline is the base" and where proof of
+  work lets strangers count.
+
+**Results.** Read-only queries, then test events from a throwaway key, all expiring within the hour.
+
+- **Snapshot size.** `characterPayload` for a character with everything in the catalog (every
+  achievement, bestiary and bosstiary entry with kills, every Animus Mastery, Echo Warden, outfit,
+  mount, quest and title) is 95 KB of JSON; a mid-game one about 49 KB. Deflated and base64 they
+  are 28 KB and 14 KB.
+- **What the relays took:**
+
+  | Relay | Up to 50 KB | Over 64 KB | 4102, 1111, 1984 | Notes |
+  |---|---|---|---|---|
+  | nos.lol | ✓ | ✗ "event too large" | ✓ | strfry, 64 KB events |
+  | relay.primal.net | ✓ | ✓ (95 KB) | ✓ | strfry, 1 MB messages |
+  | nostr.mom | ✓ | ✗ "event too large" | ✓ | strfry, 64 KB events |
+  | offchain.pub | sometimes | ✗ "event too large" | ✓ | Refuses some events from keys outside its web of trust ("Policy violated…"), not by size: a 4 KB snapshot was refused, 8–20 KB ones taken a moment later |
+
+  **Decision:** a snapshot's `content` is deflated and base64 (28 KB at most today), marked with an
+  `encoding` tag, so it fits every default's 64 KB with room for the catalog to grow. Links already
+  deflate. The outbox retries and relay health reports offchain.pub's refusals; three of four relays
+  taking a post is enough.
+- **Queries.** `#l` on kind 1985 labels and `#A` on kind 1111 comments answer in 170–520 ms on every
+  relay. A filter with 1,000 `authors` answers in 170–320 ms on all four. One REQ is capped by
+  `max_message_length` (128 KB on three of them: about 1,800 keys), so the feed splits its authors
+  in filters of 500.
+- **Feed.** 200 events from 50–200 authors in 0.4–1.2 s per relay.
+- **Kinds.** 4102 is free in the registry of kinds (2026-12-15) and outside NIP-90's 5000–6999.
+  1111 (NIP-22), 1984 (NIP-56), 1985 (NIP-32) are Nostr's own.
 
 ### Phase 1: A key per character
 
@@ -178,7 +204,6 @@ Privacy notice, updated:
 
 ## Open decisions
 
-- The milestone kind number and which changes count as milestones.
+- Which changes count as milestones.
 - The report threshold, and whether it scales with how many followers the reader has.
-- Whether unverified keys may comment at all (with proof of work), or only verified characters.
 - Whether replies to your posts notify (by sound, per the notifications rule) or only show in the feed.

@@ -1508,6 +1508,21 @@ html:has(dialog.dialog[open]) {
 .dialog-foot {
   flex: none;
 }
+/* Details (monsters, entries, items, NPCs: DetailsStack.tsx) open each other in one dialog, so
+   they share one size: going back and forth doesn't resize it under the pointer. */
+.dialog-details {
+  width: min(760px, calc(100vw - 24px));
+  height: min(680px, calc(100dvh - 48px));
+}
+.dialog-back {
+  margin-left: calc(-1 * var(--space-2));
+}
+/* A details dialog's tabs (DetailsTabs.tsx), under its head and over the scrolling body. */
+.details-tabs {
+  flex: none;
+  margin: var(--space-3) 0 0;
+  padding: 0 var(--space-4);
+}
 .dialog-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -5238,43 +5253,6 @@ button.showcase-badge {
   font-size: var(--fs-sm);
 }
 
-/* Character tool pages (charms, Fragment Workshop). */
-
-.workshop-head > :first-child {
-  flex: 1 1 200px;
-}
-.workshop-head {
-  display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
-  flex-wrap: wrap;
-}
-.workshop-search {
-  max-width: 320px;
-  margin: var(--space-2) 0 var(--space-1);
-}
-.workshop-list {
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-}
-/* Mod names run long ("Revelation Mastery … - Promotion Points"): they wrap, the grade's effect sits under them. */
-.workshop-list .charm-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0 var(--space-2-5);
-  min-height: var(--control-md);
-  padding: var(--space-1-5) 0;
-}
-.workshop-list .charm-name {
-  white-space: normal;
-  line-height: var(--lh-snug);
-}
-.workshop-list .charm-next {
-  grid-column: 1 / -1;
-  min-width: 0;
-  text-align: left;
-}
-
 /* Home: what recent updates added. */
 .update-list {
   display: grid;
@@ -7619,6 +7597,10 @@ button.compact-axis {
 .loot-grid {
   display: grid;
   gap: var(--space-1-5);
+  /* Archdemons drop 75 items: about eight rows of slots, then scroll. */
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .loot-row {
   display: grid;
@@ -7655,6 +7637,45 @@ button.compact-axis {
 .item-unknown {
   font-weight: var(--fw-bold);
   color: var(--muted);
+}
+/* An item in a slot (ItemSlot.tsx): a button that opens the item's details, its stack count in the
+   corner as the client draws it. */
+.item-slot {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+button.item-slot {
+  cursor: pointer;
+}
+button.item-slot:hover .slot {
+  border-color: var(--border-strong);
+}
+button.item-slot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.item-slot-count {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+  text-shadow: 0 0 2px var(--bg), 0 0 2px var(--bg);
+  pointer-events: none;
+}
+.item-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 @media (max-width: 559px) {
   .loot-row {
@@ -8306,4 +8327,5 @@ button.compact-axis {
   align-items: center;
   gap: var(--space-1);
 }
+
 
