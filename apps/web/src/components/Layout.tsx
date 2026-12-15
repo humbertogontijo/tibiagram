@@ -105,7 +105,7 @@ function TopBar({ onSearch }: { onSearch: () => void }) {
         <Link to="/" aria-label={t('layout.home')} className="flex items-center gap-2 font-brand text-2xl font-semibold tracking-tight whitespace-nowrap text-foreground hover:text-foreground">
           <BrandMark />
           <span className="max-sm:hidden">
-            tibia<span className="text-primary">100</span>
+            tibia<span className="text-primary">gram</span>
           </span>
         </Link>
       </div>
