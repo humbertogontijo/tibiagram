@@ -23,6 +23,7 @@ import { IconCheck, IconFollow } from './icons'
 import { GuideTiles } from './WorldChanges'
 import { VoteButtons } from './VoteButtons'
 import { locale, useT } from '../i18n'
+import { GuideStateText } from './GuideState'
 
 const time = (ms: number) => new Date(ms).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
 
@@ -240,7 +241,7 @@ function SharerPlainPreview({ world, sharer: s }: { world: string; sharer: Share
         s.guide.map((g) => (
           <li key={g.change}>
             <b>{g.change}</b> <span className="muted small">· {time(Date.parse(g.at))}</span>
-            <q className="ti-quote">{g.says[0]}</q>
+            <GuideStateText className="ti-quote" change={g.change} says={g.says[0] ?? ''} />
           </li>
         )),
       )}

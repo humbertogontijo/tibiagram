@@ -1,22 +1,30 @@
 /**
  * A world-spawning monster's spawn statistics, as a section of its details (`EntryDetails`): its
- * chance today and over the next days on a world, how many days usually pass between its kills
- * (every world, last year), and how it stands on the other worlds. Without a world, only the last
+ * chance to spawn today and over the next days on a world, its spawn interval (every world, since
+ * the statistics started), and how it stands on the other worlds. Without a world, only the last
  * two. Nothing for a monster the kill statistics don't track (`spawn-chances.json`).
  */
 import { useMemo, useState } from 'react'
 import type { SpawnChancesFile, SpawnRespawn } from '@tibia100/shared/siteData'
-import { acrossWorlds, forecast, gapShares, worldChances, type SpawnChance } from '../lib/spawnChances'
+import { acrossWorlds, forecast, worldChances, type SpawnChance } from '../lib/spawnChances'
 import { useRecentKills, useServerDay, useSpawnChances } from '../data/spawnChances'
 import { useWorlds } from '../data/worlds'
-import { fmt, fmtDate, useT } from '../i18n'
+import { fmt, fmtDate, t as tr, useT } from '../i18n'
 import { Grid, Stat } from './ds'
 
-export const pct = (x: number) => (x <= 0 ? '0%' : x < 0.01 ? '<1%' : x > 0.99 && x < 1 ? '>99%' : `${fmt(Math.round(x * 100))}%`)
+/** A chance as a percentage; `–` when there's none. */
+export const pct = (x: number | null) => (x == null ? '–' : x <= 0 ? '0%' : x < 0.01 ? '<1%' : x > 0.99 && x < 1 ? '>99%' : `${fmt(Math.round(x * 100))}%`)
 
 const DAY = 86_400_000
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * DAY).toISOString().slice(0, 10)
 const dateText = (d: string) => fmtDate(`${d}T12:00:00Z`, { month: 'short', day: 'numeric' })
+
+/** Its last kill on the world, or on a new world with none, since when the world waits for its first spawn. */
+export function sinceText(c: SpawnChance, t: typeof tr): string {
+  if (c.opened != null) return t('spawnCh.sinceOpened', { n: c.daysSince!, date: dateText(c.opened) })
+  if (c.daysSince == null) return t('spawnCh.notInYear')
+  return t('spawnCh.daysAgo', { n: c.daysSince, date: dateText(c.lastKill!) })
+}
 
 /** `world`: the one to give today's chance on (a character's, or the one the tool picked). */
 export function MonsterSpawn({ monsterKey, world }: { monsterKey: string; world?: string }) {
@@ -40,7 +48,11 @@ export function MonsterSpawn({ monsterKey, world }: { monsterKey: string; world?
       <h3 className="details-h">{w ? t('spawnCh.title', { world: w }) : t('spawnCh.titleAll')}</h3>
       <div className="stack gap-16 spawn-detail">
         {chance && <Today c={chance} />}
-        <GapChart respawn={respawn} daysSince={chance?.daysSince ?? null} />
+        {respawn.unit === 'month' ? (
+          <p className="small">{t('spawnCh.monthly', { day: respawn.dom ?? 1 })}</p>
+        ) : (
+          <GapChart respawn={respawn} daysSince={chance?.daysSince ?? null} />
+        )}
         {chance && <NextDays c={chance} today={today} />}
         <Worlds keyName={monsterKey} world={w} today={today} file={file} />
       </div>
@@ -51,18 +63,23 @@ export function MonsterSpawn({ monsterKey, world }: { monsterKey: string; world?
 function Today({ c }: { c: SpawnChance }) {
   const t = useT()
   const [lo, mid, hi] = c.respawn.window
-  const within = useMemo(() => forecast(c, 7).at(-1)!.within, [c])
-  const since =
-    c.daysSince == null ? t('spawnCh.notInYear') : t('spawnCh.daysAgo', { n: c.daysSince, date: dateText(c.lastKill!) })
+  const within = useMemo(() => forecast(c, 7).at(-1)?.within ?? null, [c])
+  const since = sinceText(c, t)
+  const every =
+    c.respawn.unit === 'month'
+      ? lo === hi
+        ? t('spawnCh.everyMonths', { n: mid })
+        : t('spawnCh.everyMonthsRange', { lo, hi, mid })
+      : lo === hi
+        ? t('spawnCh.every', { n: mid })
+        : t('spawnCh.everyRange', { lo, hi, mid })
   return (
-    <Grid cols={4} min={2}>
+    <Grid cols={3} min={2}>
       <Stat label={t('spawnCh.chance')} value={pct(c.chance)} note={t(`spawnCh.phase.${c.phase}`)} />
       <Stat label={t('spawnCh.within7')} value={pct(within)} />
       <Stat label={t('spawnCh.lastKill')} value={since} />
-      <Stat
-        label={t('spawnCh.respawn')}
-        value={lo === hi ? t('spawnCh.every', { n: mid }) : t('spawnCh.everyRange', { lo, hi, mid })}
-      />
+      <Stat label={t('spawnCh.respawn')} value={every} />
+      <Stat label={t('spawnCh.killedHere')} value={pct(c.kill)} note={t('spawnCh.killedHereNote')} />
     </Grid>
   )
 }
@@ -70,6 +87,7 @@ function Today({ c }: { c: SpawnChance }) {
 function NextDays({ c, today }: { c: SpawnChance; today: string }) {
   const t = useT()
   const days = useMemo(() => forecast(c, 7), [c])
+  if (!days.length) return null
   return (
     <section className="stack gap-8">
       <h4 className="spawn-detail-h">{t('spawnCh.nextDays')}</h4>
@@ -106,7 +124,7 @@ function GapChart({ respawn, daysSince }: { respawn: SpawnRespawn; daysSince: nu
   const t = useT()
   const [lo, mid, hi] = respawn.window
   const span = Math.min(180, Math.max(10, Math.ceil(hi * 1.3), (daysSince ?? 0) + 2))
-  const shares = useMemo(() => gapShares(respawn, span), [respawn, span])
+  const shares = useMemo(() => Array.from({ length: span }, (_, i) => respawn.interval[i] ?? 0), [respawn, span])
   const top = Math.max(...shares, 0.001)
   const [hover, setHover] = useState<number | null>(null)
 

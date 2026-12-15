@@ -85,14 +85,21 @@ const titleCase = (s: string) =>
     .join(' ')
 
 /** Wiki monsters by `nameKey`: a bosstiary monster wins over a bestiary one with the same name. */
-function wikiMonsters(): Map<string, { key: string; name: string }> {
-  const index = new Map<string, { key: string; name: string }>()
+function wikiMonsters(): Map<string, { key: string; name: string; hp?: number }> {
+  const index = new Map<string, { key: string; name: string; hp?: number }>()
   for (const c of [...bosstiaryWiki, ...bestiaryWiki]) {
     const k = nameKey(c.name)
-    if (!index.has(k)) index.set(k, { key: creatureKey(c.name), name: c.name })
+    if (!index.has(k)) index.set(k, { key: creatureKey(c.name), name: c.name, hp: c.hp })
   }
   return index
 }
+
+/**
+ * World bosses: the world spawns that take a team, the ones Today lists. Told by hit points, with
+ * Orshabaal's as the bar (the weakest of the bosses players gather for); the wiki's estimates count
+ * ("750000?" for The Abomination).
+ */
+const WORLD_BOSS_HP_OF = 'Orshabaal'
 
 /**
  * `spawn-chances.json`: how world-spawning monsters respawn and when each world last killed them (the
@@ -107,6 +114,9 @@ function spawnChancesFile(): SpawnChancesFile {
   const monsters: SpawnChancesFile['monsters'] = {}
   const names: SpawnChancesFile['names'] = {}
   const races: SpawnChancesFile['races'] = {}
+  const worldBosses: string[] = []
+  const minHp = wiki.get(nameKey(WORLD_BOSS_HP_OF))?.hp
+  if (!minHp) throw new Error(`spawn-chances: no hit points for ${WORLD_BOSS_HP_OF} on the wiki`)
   for (const [race, stats] of Object.entries(killStats.bosses)) {
     const n = nameKey(race)
     const hit = wiki.get(n) ?? wiki.get(n.replace(/es$/, '')) ?? wiki.get(n.replace(/s$/, ''))
@@ -114,6 +124,7 @@ function spawnChancesFile(): SpawnChancesFile {
     races[race] = key
     names[key] = hit?.name ?? titleCase(race)
     monsters[key] = stats as SpawnChancesFile['monsters'][string]
+    if ((hit?.hp ?? 0) >= minHp) worldBosses.push(key)
   }
   const day = (d: string) => Date.parse(`${d}T00:00:00Z`) / 86_400_000
   const lastKill: SpawnChancesFile['lastKill'] = {}
@@ -125,7 +136,16 @@ function spawnChancesFile(): SpawnChancesFile {
     }
     lastKill[world] = out
   }
-  return { source: killStats.source, asOf, monsters, names, races, lastKill }
+  const opened: SpawnChancesFile['opened'] = {}
+  for (const [world, date] of Object.entries(killStats.opened as Record<string, string>)) opened[world] = Math.round(day(asOf) - day(date))
+  const killRate: SpawnChancesFile['killRate'] = {}
+  for (const [world, rates] of Object.entries(killStats.killRate as Record<string, Record<string, number>>)) {
+    const out: Record<string, number> = {}
+    for (const [race, k] of Object.entries(rates)) if (races[race]) out[races[race]] = k
+    killRate[world] = out
+  }
+  const start = Math.round(day(asOf) - day(killStats.start))
+  return { source: killStats.source, asOf, monsters, names, races, lastKill, opened, start, killRate, worldBosses: worldBosses.sort() }
 }
 
 /** Name for matching wiki places to subareas: lowercase letters and digits. */

@@ -14,9 +14,13 @@ function intField(raw: Record<string, unknown>, key: string): number | null {
   return Number.isInteger(n) && n > 0 ? n : null
 }
 
-/** A plain number from an infobox field ("1000", "1.56", "120%"); null for "?", "--", ranges. */
-function numField(raw: Record<string, unknown>, key: string): number | null {
-  const s = strField(raw, key)?.replace(/%$/, '').replace(/,/g, '')
+/**
+ * A plain number from an infobox field ("1000", "1.56", "120%"); null for "?", "--", ranges.
+ * `unsure`: a number the wiki marks as a guess ("750000?") counts too.
+ */
+function numField(raw: Record<string, unknown>, key: string, unsure = false): number | null {
+  let s = strField(raw, key)?.replace(/%$/, '').replace(/,/g, '')
+  if (unsure) s = s?.replace(/\s*\?$/, '')
   if (!s || !/^\d+(\.\d+)?$/.test(s)) return null
   return Number(s)
 }
@@ -37,8 +41,10 @@ const ELEMENT_FIELD: Record<MonsterElement, string> = {
 /** HP, experience, armour, speed, mitigation, element modifiers and loot, where the wiki says. */
 export function creatureStats(raw: Record<string, unknown>): MonsterStats {
   const out: MonsterStats = {}
+  // Hit points and experience the wiki only estimates ("750000?") are kept: a boss's size matters
+  // more than its exact figure (world bosses are told by it, see the site data's `world.ts`).
   for (const [k, f] of [['hp', 'hp'], ['exp', 'exp'], ['armor', 'armor'], ['speed', 'speed'], ['mitigation', 'mitigation']] as const) {
-    const n = numField(raw, f)
+    const n = numField(raw, f, k === 'hp' || k === 'exp')
     if (n != null) out[k] = n
   }
   const res: NonNullable<MonsterStats['res']> = {}
@@ -78,6 +84,17 @@ export function splitExpandedCreatures(creaturesRaw: unknown): {
   const bestiary: BestiaryCatalogEntry[] = []
   const bosstiary: BosstiaryCatalogEntry[] = []
 
+  // A creature's in-game name → the most hit points any of its pages gives. The wiki sometimes puts
+  // them only on a variant's page ("Feroxa (Killable Werewolf)", actual name "Feroxa").
+  const hpByActual = new Map<string, number>()
+  for (const row of creaturesRaw) {
+    if (!row || typeof row !== 'object') continue
+    const raw = row as Record<string, unknown>
+    const actual = String(raw.actualname ?? raw.name ?? '').trim()
+    const hp = creatureStats(raw).hp
+    if (actual && hp != null && hp > (hpByActual.get(actual) ?? 0)) hpByActual.set(actual, hp)
+  }
+
   for (const row of creaturesRaw) {
     if (!row || typeof row !== 'object') continue
     const raw = row as Record<string, unknown>
@@ -96,6 +113,8 @@ export function splitExpandedCreatures(creaturesRaw: unknown): {
     const raceId = intField(raw, 'race_id')
     const implemented = strField(raw, 'implemented') ?? strField(raw, 'implementation')
     const stats = creatureStats(raw)
+    stats.hp ??= hpByActual.get(String(raw.actualname ?? displayName).trim())
+    if (stats.hp == null) delete stats.hp
 
     if (bestiaryClass) {
       bestiary.push({

@@ -11,7 +11,7 @@ import { applyHunt, markImported, parseHuntLog, planHunt, wasImported, type Hunt
 import { entryRow } from '../lib/entryRow'
 import { fmt, useT } from '../i18n'
 import { EntryRow } from './CategoryRow'
-import { GameInputDialog } from './GameInput'
+import { GameInputDialog, type GameInputTabs } from './GameInput'
 import { CheckButton } from './ui'
 
 const gainId = (g: HuntGain) => `${g.metric}:${g.key}`
@@ -21,14 +21,14 @@ export function HuntLogImport({
   character,
   onApply,
   onClose,
-  onBack,
+  tabs,
 }: {
   catalog: Catalog
   character: Character
   onApply: (next: Character, n: number) => void
   onClose: () => void
-  /** Back to "Input from the game"'s chooser. */
-  onBack?: () => void
+  /** The other ways in ("Input from the game"'s tabs). */
+  tabs?: GameInputTabs<'scan' | 'hunt'>
 }) {
   const t = useT()
   const [text, setText] = useState('')
@@ -53,8 +53,8 @@ export function HuntLogImport({
     <GameInputDialog
       open
       onClose={onClose}
-      onBack={onBack}
-      source={t('game.hunt')}
+      tabs={tabs}
+      source={`${t('metric.bestiary')} · ${t('metric.bosstiary')}`}
       how={t('hunt.how')}
       help={t('hunt.intro')}
       input={

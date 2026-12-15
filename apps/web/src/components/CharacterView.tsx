@@ -38,7 +38,7 @@ import { MonsterExtraPanel } from "./MonsterExtraPanel";
 import { useToast } from "./ui";
 import { ScreenshotImport } from "./ScreenshotImport";
 import { HuntLogImport } from "./HuntLogImport";
-import { GameInputButton, GameInputChooser } from "./GameInput";
+import { GameInputButton, type GameInputTabs } from "./GameInput";
 import { t, tr, useLang } from '../i18n'
 
 
@@ -131,7 +131,20 @@ export function CharacterView({
     part === "echo" || part === "animus" ? "bestiary" : metric && isMonsterMetric(metric) ? metric : null;
   const toast = useToast();
   const saveWithUndo = useSaveCharacter(onChange ?? noSave);
-  const [dialog, setDialog] = useState<"achievements" | "add" | "game" | "scan" | "hunt" | null>(null);
+  const [dialog, setDialog] = useState<"achievements" | "add" | "scan" | "hunt" | null>(null);
+  // "Input from the game" opens on the tab used last.
+  const [gameTab, setGameTab] = useState<"scan" | "hunt">("scan");
+  const gameTabs: GameInputTabs<"scan" | "hunt"> = {
+    items: [
+      { key: "scan", icon: <IconImage />, label: t("game.cyclopedia"), title: t("game.cyclopediaText") },
+      { key: "hunt", icon: <IconPaste />, label: t("game.hunt"), title: t("game.huntText") },
+    ],
+    active: gameTab,
+    onPick: (key) => {
+      setGameTab(key);
+      setDialog(key);
+    },
+  };
   const [lookOpen, setLookOpen] = useState(false);
   // Edits go to a draft that only reaches the saved character on Apply.
   const [draft, setDraft] = useState<Character | null>(null);
@@ -502,7 +515,7 @@ export function CharacterView({
             )}
             {/* Bestiary and bosstiary progress from the game: Cyclopedia pages, or a hunting session. */}
             {gameMetric && (
-              <GameInputButton className="btn btn-accent edit-bar-import" onClick={() => setDialog("game")} />
+              <GameInputButton className="btn btn-accent edit-bar-import" onClick={() => setDialog(gameTab)} />
             )}
             <button
               type="button"
@@ -565,28 +578,6 @@ export function CharacterView({
                 }}
               />
             )}
-            {gameMetric && (
-              <GameInputChooser
-                open={dialog === "game"}
-                onClose={() => setDialog(null)}
-                options={[
-                  {
-                    key: "scan",
-                    icon: <IconImage />,
-                    title: t("game.cyclopedia"),
-                    text: t("game.cyclopediaText"),
-                    onPick: () => setDialog("scan"),
-                  },
-                  {
-                    key: "hunt",
-                    icon: <IconPaste />,
-                    title: t("game.hunt"),
-                    text: t("game.huntText"),
-                    onPick: () => setDialog("hunt"),
-                  },
-                ]}
-              />
-            )}
             {gameMetric && dialog === "scan" && (
               <ScreenshotImport
                 key={gameMetric}
@@ -594,7 +585,7 @@ export function CharacterView({
                 character={character}
                 metric={gameMetric}
                 onClose={() => setDialog(null)}
-                onBack={() => setDialog("game")}
+                tabs={gameTabs}
                 onApply={(next, n) => {
                   setDialog(null);
                   commit(next, t("scan.inDraft", { n }));
@@ -606,7 +597,7 @@ export function CharacterView({
                 catalog={catalog}
                 character={character}
                 onClose={() => setDialog(null)}
-                onBack={() => setDialog("game")}
+                tabs={gameTabs}
                 onApply={(next, n) => {
                   setDialog(null);
                   commit(next, t("hunt.inDraft", { n }));

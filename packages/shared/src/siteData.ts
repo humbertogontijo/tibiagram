@@ -448,18 +448,23 @@ export type BossPin = [number, number, number]
 // ---- spawn-chances.json ---------------------------------------------------------------------------
 
 /**
- * How a boss that spawns in the world respawns, from the days between its kills on every world
- * over a year of kill statistics (`scrapers/kill-stats`).
+ * How a boss that spawns in the world spawns, apart from whether anyone kills it: its spawn interval
+ * and the share of spawns killed, fitted to the kills on every world (`@tibia100/kill-stats`' spawn
+ * model, built by `scrapers/kill-stats`).
  */
 export type SpawnRespawn = {
-  /** Gaps between kills observed. */
+  /** Spawns killed, over every world (a spawn killed on two days in a row counts once). */
   n: number
-  /** Days between kills: 5th, 50th and 95th percentile. */
+  /** Its spawn interval counts days, or months (it comes back on the same day of the month, `dom`). */
+  unit: 'day' | 'month'
+  /** Month unit: the server day of the month it spawns on. */
+  dom?: number
+  /** `interval[x - 1]`: the share of spawn intervals `x` steps (days or months) long. */
+  interval: number[]
+  /** The spawn interval, in steps: 5th, 50th and 95th percentile. */
   window: [number, number, number]
-  /** `hazard[d - 1]`: the chance it is killed `d` days after the last kill, given none since. */
-  hazard: number[]
-  /** That chance on any day past the end of `hazard`. */
-  tail: number
+  /** The share of its spawns killed, over every world. */
+  kill: number
 }
 
 /**
@@ -476,8 +481,16 @@ export type SpawnChancesFile = {
   names: Record<string, string>
   /** Kill-statistics race name → catalog key (the Worker records kills by race name). */
   races: Record<string, string>
-  /** World → catalog key → days before `asOf` of its last kill there (absent: none in a year). */
+  /** World → catalog key → days before `asOf` of its last kill there (absent: none recorded). */
   lastKill: Record<string, Record<string, number>>
+  /** New worlds (started after the statistics did) → days before `asOf` of their first statistics day. */
+  opened: Record<string, number>
+  /** Days before `asOf` the statistics started (the first day most worlds have). */
+  start: number
+  /** World → catalog key → the share of its spawns killed there. */
+  killRate: Record<string, Record<string, number>>
+  /** The world bosses (catalog keys): the world spawns that take a team (see the site data's `world.ts`). */
+  worldBosses: string[]
 }
 
 // ---- areas.json ----------------------------------------------------------------------------------

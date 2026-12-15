@@ -191,9 +191,10 @@ export function drawLook(
 
 // ---- monsters ---------------------------------------------------------------------------
 
-/** Monster look vectors from `outfit-sprites.py`: keyed by catalog entry and by race id. */
+/** Monster look vectors from `outfit-sprites.py`: keyed by catalog entry and by race id; `item`
+ * holds, by race id, the item a creature is drawn as instead (Megasylvan Yselda). */
 export type MonsterLooks = Partial<
-  Record<'bestiary' | 'bosstiary' | 'race', Record<string, number[]>>
+  Record<'bestiary' | 'bosstiary' | 'race', Record<string, number[]>> & { item: Record<string, number> }
 >
 
 /** Resolve a monster's look: catalog key first, then its race id (`gid`, shared across metrics). */
@@ -207,6 +208,12 @@ export function lookForMonster(
     (entry.gid != null ? looks.race?.[String(entry.gid)] : undefined) ??
     looks[metric === 'bestiary' ? 'bosstiary' : 'bestiary']?.[entry.key]
   )
+}
+
+/** The picture of a creature the client draws as an item (`creature-items.py`), if it is one. */
+export function itemArtForMonster(looks: MonsterLooks, entry: { gid?: number }): string | undefined {
+  const item = entry.gid != null ? looks.item?.[String(entry.gid)] : undefined
+  return item != null ? assetUrl(`outfits/items/${item}.png`) : undefined
 }
 
 let monstersPromise: Promise<MonsterLooks> | null = null

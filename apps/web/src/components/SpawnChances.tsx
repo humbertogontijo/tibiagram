@@ -16,7 +16,7 @@ import { ListBar } from './ListControls'
 import { useListView } from './useListView'
 import { MonsterArt } from './LookSprite'
 import { SpawnChanceDialog, monsterMetric, progressOf } from './SpawnChanceDialog'
-import { pct } from './MonsterSpawn'
+import { pct, sinceText } from './MonsterSpawn'
 import { StepBar } from './ui'
 import { InfoTip } from './InfoTip'
 import { fmtDate, useT } from '../i18n'
@@ -104,8 +104,6 @@ export function SpawnChances({ catalog, character }: { catalog: Catalog; charact
   if (!file) return <p className="muted">{t('common.loading')}</p>
 
   const dateText = (d: string) => fmtDate(`${d}T12:00:00Z`, { month: 'short', day: 'numeric' })
-  const sinceText = (c: SpawnChance) =>
-    c.daysSince == null ? t('spawnCh.notInYear') : t('spawnCh.daysAgo', { n: c.daysSince, date: dateText(c.lastKill!) })
 
   return (
     <section className="card card-pad stack gap-12 spawn-chances">
@@ -176,8 +174,7 @@ export function SpawnChances({ catalog, character }: { catalog: Catalog; charact
                   <b>{pct(c.chance)}</b>
                 </td>
                 <td className="small">
-                  {sinceText(c)}
-                  {c.phase === 'late' && <span className="muted"> · {t('spawnCh.late')}</span>}
+                  {sinceText(c, t)}
                 </td>
                 {character && (
                   <td className="spawn-progress-cell">

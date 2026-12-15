@@ -3,10 +3,9 @@
  * per world per day, each creature's kills on the last day).
  *
  * A boss that spawns in the world is killed about once a spawn, so the days between kills on a
- * world follow its respawn time. Pooling those gaps over every world gives, for each number of days
- * since the last kill, how often the next kill came on that day (the hazard): the chance it is
- * killed today. Bosses fought through a lever or a quest are killed several times a day on busy
- * worlds; they have no respawn to predict and are left out.
+ * world follow its spawn interval (`@tibia100/kill-stats`' spawn model fits it). Bosses fought
+ * through a lever or a quest are killed several times a day on busy worlds; they have no respawn to
+ * predict and are left out.
  */
 
 const DAY = 86_400_000
@@ -33,43 +32,16 @@ export function gapsOf(dates: string[], killDays: string[]): number[] {
   return gaps
 }
 
-export type BossStats = {
-  /** Gaps observed (over all worlds). */
-  n: number
-  /** Days between kills: 5th, 50th and 95th percentile. */
-  window: [number, number, number]
-  /** `hazard[d - 1]`: chance of a kill `d` days after the last one, given none before. */
-  hazard: number[]
-  /** The daily chance past the end of `hazard` (kills beyond it, spread over the days they took). */
-  tail: number
-}
-
-/** `hazard` stops where fewer gaps than this are left to count from. */
-const MIN_AT_RISK = 20
-
-export function bossStats(gaps: number[]): BossStats {
-  const g = [...gaps].sort((a, b) => a - b)
-  const q = (p: number) => g[Math.min(g.length - 1, Math.floor(p * g.length))]!
-  const count = new Map<number, number>()
-  for (const x of g) count.set(x, (count.get(x) ?? 0) + 1)
-  const hazard: number[] = []
-  let atRisk = g.length
-  let d = 1
-  for (; atRisk >= MIN_AT_RISK; d++) {
-    const c = count.get(d) ?? 0
-    hazard.push(Math.round((c / atRisk) * 1000) / 1000)
-    atRisk -= c
-  }
-  // Beyond the table: geometric over what's left (kills / days those gaps spent past it).
-  const past = g.filter((x) => x >= d)
-  const days = past.reduce((s, x) => s + (x - d + 1), 0)
-  const tail = days ? Math.round((past.length / days) * 1000) / 1000 : (hazard.at(-1) ?? 0)
-  return { n: g.length, window: [q(0.05), q(0.5), q(0.95)], hazard, tail }
-}
+/**
+ * Gaps a creature needs, over every world, to be told apart from a one-off. The rarest bosses (the
+ * archdemons, back about every 170 days) leave about one gap per world in the year the statistics
+ * hold, so a higher bar drops them.
+ */
+const MIN_GAPS = 20
 
 /** Killed about once per kill day, a few days apart: a boss that respawns on its own. */
 export function isWorldSpawn(gaps: number[], killsPerKillDay: number): boolean {
-  if (gaps.length < 50) return false
+  if (gaps.length < MIN_GAPS) return false
   const sorted = [...gaps].sort((a, b) => a - b)
   return killsPerKillDay <= 1.3 && sorted[Math.floor(sorted.length / 2)]! >= 3
 }

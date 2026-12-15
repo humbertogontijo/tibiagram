@@ -19,15 +19,16 @@
       "vars": { "SHARD": "0" },
       "durable_objects": { "bindings": [{ "name": "SERVER_SAVE_STORE", "class_name": "ServerSaveStore", "script_name": "server-save" }] },
       // Cron Triggers run on UTC only. Server save is 10:00 Berlin: 08:00Z in summer, 09:00Z in
-      // winter. Every minute 08:00–10:59 UTC covers both, from SS to the 90-minute deadline; the
-      // handler works out Berlin time and skips the minutes outside today's window.
-      "triggers": { "crons": ["* 8-10 * * *"] }
+      // winter. Every minute 08:00–14:59 UTC covers both, from SS to the 6-hour deadline (forced
+      // complete a minute before it); the handler works out Berlin time and skips the minutes
+      // outside today's window.
+      "triggers": { "crons": ["* 8-14 * * *"] }
     },
     "shard1": {
       "name": "server-save-1",
       "vars": { "SHARD": "1" },
       "durable_objects": { "bindings": [{ "name": "SERVER_SAVE_STORE", "class_name": "ServerSaveStore", "script_name": "server-save" }] },
-      "triggers": { "crons": ["* 8-10 * * *"] }
+      "triggers": { "crons": ["* 8-14 * * *"] }
     }
   }
 }

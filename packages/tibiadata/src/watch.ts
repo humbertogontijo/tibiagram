@@ -233,8 +233,11 @@ const MIN = 60_000
 const DAY = 24 * 3_600_000
 /** Don't declare done before this, so slow worlds that still read "online" can flip. */
 export const SETTLE_MS = 15 * MIN
-/** Stop watching this long after SS, whatever is still offline. */
-export const DEADLINE_MS = 90 * MIN
+/**
+ * Stop watching this long after SS, whatever is still offline. Saves have run past four hours, and
+ * on 2026-12-15 tibia.com itself was down for the first hour of one, so this is generous.
+ */
+export const DEADLINE_MS = 6 * 60 * MIN
 
 /** The server-save date being watched at `now`, or null outside the watch window. */
 export function watchDate(now: Date): string | null {

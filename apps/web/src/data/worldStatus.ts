@@ -78,6 +78,16 @@ export function saveWorldStatus(status: WorldStatus): void {
   write(next)
 }
 
+/** Forgets today's answers about `changes` on `world` (picked back to "not asked"). */
+export function forgetWorldGuide(world: string, changes: string[]): void {
+  const k = keyOf(world)
+  const status = read()[k]
+  if (!status || !changes.length) return
+  const guide = { ...status.guide }
+  for (const c of changes) delete guide[c]
+  write({ ...read(), [k]: { ...status, guide } })
+}
+
 /** Forgets today's guide answers for `world` on this device. */
 export function clearWorldStatus(world: string): void {
   const all = { ...read() }

@@ -4,8 +4,9 @@
  * the kill statistics and kept in localStorage (`@tibia100/kill-stats`). Loaded by the spawn chances tool
  * and by the details of a monster that spawns in the world.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { assetUrl } from '../lib/paths'
+import { worldChances, type SpawnChance } from '../lib/spawnChances'
 import { lastServerSaveMs, serverParts } from '../lib/monsterChecks'
 import { catchUp, RECHECK_MS, tibiamapsSource, type RecentKills, type SavedKills } from '@tibia100/kill-stats'
 import type { SpawnChancesFile } from '@tibia100/shared/siteData'
@@ -116,4 +117,15 @@ export function useRecentKills(world: string, file: SpawnChancesFile | null): Re
     }
   }, [world, file])
   return kills?.world === world ? kills.data : null
+}
+
+/** Today's chances on `world` with each monster's name and which are world bosses; null until loaded or without a world. */
+export function useWorldChances(world: string): { chances: SpawnChance[]; names: Record<string, string>; worldBosses: string[] } | null {
+  const { file } = useSpawnChances()
+  const today = useServerDay()
+  const recent = useRecentKills(world, file)
+  return useMemo(
+    () => (file && world ? { chances: worldChances(file, world, today, recent, (race) => file.races[race]).chances, names: file.names, worldBosses: file.worldBosses ?? [] } : null),
+    [file, world, today, recent],
+  )
 }

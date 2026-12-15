@@ -24,7 +24,7 @@ import { entryRow } from '../lib/entryRow'
 import { progressWords } from '../lib/rowChange'
 import { useT } from '../i18n'
 import { EntryRow } from './CategoryRow'
-import { GameInputDialog } from './GameInput'
+import { GameInputDialog, type GameInputTabs } from './GameInput'
 import { InfoTip } from './InfoTip'
 import { CheckButton } from './ui'
 import { useLiveCapture } from './useLiveCapture'
@@ -103,11 +103,11 @@ export function ScreenshotImport({
   metric,
   onApply,
   onClose,
-  onBack,
+  tabs,
 }: {
   onClose: () => void
-  /** Back to "Input from the game"'s chooser. */
-  onBack?: () => void
+  /** The other ways in ("Input from the game"'s tabs). */
+  tabs?: GameInputTabs<'scan' | 'hunt'>
   catalog: Catalog
   character: Character
   /** The tab being edited: only its Cyclopedia pages are read. */
@@ -372,8 +372,8 @@ export function ScreenshotImport({
     <GameInputDialog
       open
       onClose={onClose}
-      onBack={onBack}
-      source={t('game.cyclopedia')}
+      tabs={tabs}
+      source={metric === 'bestiary' ? t('metric.bestiary') : t('metric.bosstiary')}
       how={metric === 'bestiary' ? t('scan.howBestiary') : t('scan.howBosstiary')}
       help={metric === 'bestiary' ? t('scan.introBestiary') : t('scan.introBosstiary')}
       input={

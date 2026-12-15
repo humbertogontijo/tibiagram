@@ -89,7 +89,10 @@ describe('tick', () => {
     expect(await tick(store, 0, at('09:17'), snap('09:17', {}), noPages)).toContain('complete')
     const other = memoryStore()
     await tick(other.store, 0, at('09:01'), snap('09:01', { Antica: 'offline' }), noPages)
+    // A long save: still open well past the old 90-minute deadline.
     await tick(other.store, 0, at('10:29'), snap('10:29', { Antica: 'offline' }), noPages)
+    expect(other.cycle().complete).toBe(false)
+    await tick(other.store, 0, at('14:59'), snap('14:59', { Antica: 'offline' }), noPages)
     expect(other.cycle().complete).toBe(true)
   })
 })

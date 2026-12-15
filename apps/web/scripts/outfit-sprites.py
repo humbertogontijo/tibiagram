@@ -14,13 +14,15 @@ mounts):
   public/outfits/index.json       {"<looktype>": [walk frames, size, "o" | "m" | "c", idle frames, idle ms]}
   public/outfits/creatures.json   {
                                     "bestiary" | "bosstiary": {"<key>": [looktype, head, body, legs, feet, addons]},
-                                    "race": {"<raceId>": [looktype, head, body, legs, feet, addons]}
+                                    "race": {"<raceId>": [looktype, head, body, legs, feet, addons]},
+                                    "item": {"<raceId>": item id}   creatures the client draws as an item
                                   }
 
 Creatures (bestiary and bosstiary) get their looks first from the game client's own static data
 (`data/tibia-client/staticdata.json`, refreshed by `bun run --cwd scrapers/tibia-client
 staticdata`): the look the Cyclopedia draws for each race id, colours and addons included. A creature
-the client shows as an item (`lookEx`) gets no look. What the client doesn't list falls back to
+the client shows as an item (`lookEx`) gets no look; its item id goes in `item` instead, and its
+picture is cut by `scripts/creature-items.py`. What the client doesn't list falls back to
 crystalserver's monster files
 (`monster.outfit = { lookType = … }`, matched to the catalog by `monster.raceId` /
 `bosstiary.bossRaceId` / catalog `gid`, then by name) when the crystalserver folder is given;
@@ -199,6 +201,15 @@ def boss_chance_looks(
     return out
 
 
+def client_item_looks() -> dict[str, int]:
+    """Race id → item id, for creatures the client's static data draws as an item (`lookEx`)."""
+    if not CLIENT_IDS.exists():
+        return {}
+    raw = json.loads(CLIENT_IDS.read_text())
+    out = {str(r["id"]): int(r["lookEx"]) for t in ("monster", "boss") for r in raw.get(t) or [] if r.get("lookEx")}
+    return dict(sorted(out.items(), key=lambda kv: int(kv[0])))
+
+
 def client_looks() -> dict[str, dict[int, list[int]]]:
     """`monster` / `boss` race id → look (or `ITEM_LOOK`), from the client's static data."""
     if not CLIENT_IDS.exists():
@@ -358,6 +369,7 @@ def main() -> None:
             metric: {k: v for k, v in sorted(found.items()) if str(v[0]) in index} for metric, found in creatures.items()
         }
         packed_creatures["race"] = {k: v for k, v in sorted(race_looks.items(), key=lambda kv: int(kv[0])) if str(v[0]) in index}
+        packed_creatures["item"] = client_item_looks()
         (DEST / "creatures.json").write_text(json.dumps(packed_creatures, separators=(",", ":")) + "\n")
     print(f"{len(index)} looktypes packed into {DEST}")
     if missing:

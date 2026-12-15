@@ -2,10 +2,10 @@
  * Today (`/today`, the daily brief, for the character selected in the account menu): one page a player opens each day (or whenever a raid might be
  * on) to see how their character's world is going. Today's boosted monster and boss (the same on
  * every world), the character's daily status on Observer, the travelling traders, the Dream Scar boss and Tibiadrome
- * rotation, events on now and next (the whole calendar a click away), the world changes with most
+ * rotation, the world bosses due and overdue, events on now and next (the whole calendar a click away), the world changes with most
  * still to get (all of them a click away) beside its mini world changes (Observer's and the World
  * Board's as a player last read it, `WorldReport.tsx`), and its raids (always shown, so players
- * know where they'd appear).
+ * know where they'd appear). "Message" copies all of it as one chat message (`BriefMessage.tsx`).
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -20,6 +20,8 @@ import { Rotations } from '../components/Rotations'
 import { WorldChangesLink, WorldChangesToday } from '../components/WorldChanges'
 import { MiniWorldChanges, MiniWorldChangesLink } from '../components/WorldReport'
 import { NetworkButton } from '../components/Network'
+import { BriefMessageButton } from '../components/BriefMessage'
+import { SpawnsDue, SpawnsDueLink } from '../components/SpawnsDue'
 import { IconAlert, IconArrowRight, IconCheck, IconGift, IconSun } from '../components/icons'
 import type { Catalog } from '../data/catalog'
 import { useCatalogState } from '../data/CatalogProvider'
@@ -169,6 +171,7 @@ function Brief({ catalog, character }: { catalog: Catalog; character: Character 
               <IconSun /> {today}
             </span>
             <NetworkButton world={world} />
+            {world && <BriefMessageButton catalog={catalog} character={character} />}
           </span>
         }
       />
@@ -186,6 +189,12 @@ function Brief({ catalog, character }: { catalog: Catalog; character: Character 
       <Section title={t('rot.title')}>
         <Rotations catalog={catalog} character={character} />
       </Section>
+
+      {world && (
+        <Section title={t('due.title', { world })} actions={<SpawnsDueLink />}>
+          <SpawnsDue catalog={catalog} character={character} />
+        </Section>
+      )}
 
       <Section title={t('events.title')} actions={<EventCalendarLink catalog={catalog} character={character} />}>
         <EventsToday catalog={catalog} character={character} />

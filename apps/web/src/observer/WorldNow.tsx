@@ -634,7 +634,7 @@ function PossibleRaids({ catalog, raids, offers, name, world }: { catalog: Catal
  * that stands in its respawn as a badge: too soon, due (in its usual window), overdue (past it: as
  * likely as it gets, though the last kill may have gone unrecorded) or no recent kill.
  */
-const PHASE_TONE: Record<SpawnChance['phase'], string> = { early: 'badge-muted', window: 'badge-ok', late: 'badge-warn', unknown: 'badge-muted' }
+const PHASE_TONE: Record<SpawnChance['phase'], string> = { early: 'badge-muted', window: 'badge-ok', first: 'badge-muted', unknown: 'badge-muted' }
 
 function SpawnChanceLine({ chance }: { chance: SpawnChance }) {
   const t = useT()

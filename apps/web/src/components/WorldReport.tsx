@@ -12,21 +12,23 @@
  *   players' Observer shared).
  */
 import { useEffect, useMemo, useState, type ChangeEvent, type ClipboardEvent, type ReactNode } from 'react'
-import { GUIDE_ANSWERS, parseConsole, type GuideReport, type ParsedConsole } from '@tibia100/shared/worldStatus'
+import { GUIDE_ANSWERS, parseConsole, sentenceIndex, type GuideReport, type ParsedConsole } from '@tibia100/shared/worldStatus'
 import type { SharedStamp } from '@tibia100/tibia-observer'
 import type { Catalog } from '../data/catalog'
 import type { Character } from '../data/characters'
 import { useImported } from '../data/imported'
-import { clearWorldStatus, saveWorldStatus, useWorldStatus } from '../data/worldStatus'
+import { clearWorldStatus, forgetWorldGuide, saveWorldStatus, useWorldStatus } from '../data/worldStatus'
 import { lastServerSaveMs } from '../lib/monsterChecks'
 import { publishGuideLater, useSharedWorldDay } from '../nostr/hooks'
 import { useNostrSettings } from '../nostr/settings'
 import type { Author } from '../nostr/trust'
 import { useObserverLive } from '../observer/useObserver'
+import { GuideStateText } from './GuideState'
+import { guideStateAt, guideStateLine } from '../lib/guideStates'
 import { TileGrid, WorldNow, type PlainTile } from '../observer/WorldNow'
 import { listedOffers } from './EventCalendar'
-import { GameInputButton, GameInputDialog } from './GameInput'
-import { IconAlert, IconCheck, IconCopy, IconInfo, IconPaste, IconX } from './icons'
+import { GameInputButton, GameInputDialog, type GameInputTabs } from './GameInput'
+import { IconAlert, IconCheck, IconCopy, IconEdit, IconInfo, IconPaste, IconX } from './icons'
 import { AuthorName, SharedStampLabel } from './NostrAuthor'
 import { Dialog, useToast } from './ui'
 import { locale, tr, useT } from '../i18n'
@@ -38,6 +40,8 @@ const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().t
 
 /** The guide keywords to say, in the order guides list them. */
 const KEYWORDS = GUIDE_ANSWERS.map((g) => g.keywords[0]!)
+/** The world changes that can be picked by hand: the ones whose answers we know. */
+const PICKABLE = GUIDE_ANSWERS.filter((g) => g.says.length > 0)
 
 export function WorldReportButton({ character, className = 'btn btn-sm' }: { character: Character; className?: string }) {
   const [open, setOpen] = useState(false)
@@ -62,6 +66,27 @@ function WorldReportDialog({ character, onClose }: { character: Character; onClo
   const otherChar = !!parsed?.askers.length && !parsed.askers.some((a) => sameName(a, character.name))
   const found = parsed?.guide.length ?? 0
   const publish = useNostrSettings().share
+  const [tab, setTab] = useState<'chat' | 'pick'>('chat')
+  const tabs: GameInputTabs<'chat' | 'pick'> = {
+    items: [
+      { key: 'chat', icon: <IconPaste />, label: t('wr.tabChat') },
+      { key: 'pick', icon: <IconEdit />, label: t('wr.tabPick') },
+    ],
+    active: tab,
+    onPick: setTab,
+  }
+
+  // Picking by hand: each world change's answer today (its index in `says`; -1: not asked), starting
+  // from what's known today (read here, or shared).
+  const today = useGuideToday(world)
+  const own = useWorldStatus(world)
+  const known = useMemo(
+    () => Object.fromEntries(PICKABLE.map((g) => [g.change, today[g.change] ? sentenceIndex(g, today[g.change]!.says[0] ?? '') : -1])),
+    [today],
+  )
+  const [picks, setPicks] = useState<Record<string, number>>({})
+  const pickOf = (change: string) => picks[change] ?? known[change] ?? -1
+  const changed = PICKABLE.filter((g) => picks[g.change] != null && picks[g.change] !== known[g.change])
 
   const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
     e.preventDefault()
@@ -73,6 +98,15 @@ function WorldReportDialog({ character, onClose }: { character: Character; onClo
     if (!files.length) return
     setText((await Promise.all(files.map((f) => f.text()))).join('\n'))
   }
+  const savePicks = () => {
+    const at = new Date().toISOString()
+    const reports: GuideReport[] = changed.filter((g) => pickOf(g.change) >= 0).map((g) => ({ change: g.change, at, says: [g.says[pickOf(g.change)]!] }))
+    const forget = changed.filter((g) => pickOf(g.change) < 0 && own?.guide[g.change]).map((g) => g.change)
+    if (reports.length) saveWorldStatus({ world, guide: Object.fromEntries(reports.map((g) => [g.change, g])) })
+    forgetWorldGuide(world, forget)
+    publishGuideLater(world, reports)
+    onClose()
+  }
   const save = () => {
     if (!parsed) return
     saveWorldStatus({ world, guide: Object.fromEntries(parsed.guide.map((g) => [g.change, g])) })
@@ -80,10 +114,55 @@ function WorldReportDialog({ character, onClose }: { character: Character; onClo
     onClose()
   }
 
+  const saveLabel = t(publish ? 'wr.saveShare' : 'wr.save')
+  const publishNote = publish ? <span className="muted small">{t('wr.publishNote')}</span> : null
+
+  if (tab === 'pick')
+    return (
+      <GameInputDialog
+        open
+        onClose={onClose}
+        tabs={tabs}
+        source={t('wr.source', { world })}
+        how={t('wr.pickHow')}
+        help={<p>{t(publish ? 'wr.subPublish' : 'wr.sub', { world })}</p>}
+        body={
+          <ul className="wr-pick">
+            {PICKABLE.map((g) => (
+              <li key={g.change}>
+                <label htmlFor={`wr-pick-${g.change}`}>
+                  <b>{g.change}</b>
+                </label>
+                <select
+                  id={`wr-pick-${g.change}`}
+                  className="select"
+                  value={pickOf(g.change)}
+                  onChange={(e) => setPicks((p) => ({ ...p, [g.change]: Number(e.target.value) }))}
+                >
+                  <option value={-1}>{t('wr.pickNone')}</option>
+                  {g.says.map((say, i) => {
+                    const state = guideStateAt(g.change, i)
+                    return (
+                      <option key={i} value={i} title={say}>
+                        {state ? guideStateLine(state, t) : say}
+                      </option>
+                    )
+                  })}
+                </select>
+              </li>
+            ))}
+          </ul>
+        }
+        actions={publishNote}
+        apply={{ label: saveLabel, disabled: !changed.length, onClick: savePicks }}
+      />
+    )
+
   return (
     <GameInputDialog
       open
       onClose={onClose}
+      tabs={tabs}
       source={t('wr.source', { world })}
       how={t('wr.how')}
       help={
@@ -129,8 +208,8 @@ function WorldReportDialog({ character, onClose }: { character: Character; onClo
       reading={parsed ? <ReadFrom parsed={parsed} otherChar={otherChar} name={character.name} /> : null}
       foundCount={parsed ? t('wr.readGuide', { n: found }) : undefined}
       found={parsed ? <ReadResult parsed={parsed} /> : null}
-      actions={publish ? <span className="muted small">{t('wr.publishNote')}</span> : null}
-      apply={{ label: t(publish ? 'wr.saveShare' : 'wr.save'), disabled: !found || otherChar, onClick: save }}
+      actions={publishNote}
+      apply={{ label: saveLabel, disabled: !found || otherChar, onClick: save }}
     />
   )
 }
@@ -308,7 +387,7 @@ export function GuideSaid({ report }: { report: GuideToday }) {
   const t = useT()
   return (
     <span className="guide-said">
-      <q>{report.says[0]}</q>
+      <GuideStateText change={report.change} says={report.says[0] ?? ''} />
       {report.count != null && <span className="muted"> · {t('wr.actions', { n: report.count })}</span>} <span className="muted">· {time(report.at)}</span>
       {report.shared && <SharedBy {...report.shared} />}
       {report.from && (

@@ -16,6 +16,7 @@ import {
   loadLook,
   LOOK_MIN,
   lookForMonster,
+  itemArtForMonster,
   lookSize,
   type MonsterLooks,
   type LoadedLook,
@@ -233,7 +234,8 @@ function useMonsterLooks(): MonsterLooks | null {
   return looks
 }
 
-/** A bestiary monster or boss from our look atlases; a monogram when we have no frames for it. */
+/** A bestiary monster or boss from our look atlases, or the item the client draws it as; a monogram
+ * when we have neither. */
 export function MonsterArt({
   metric,
   entry,
@@ -246,6 +248,6 @@ export function MonsterArt({
   const looks = useMonsterLooks()
   if (!looks) return <Sprite src={null} alt={entry.name} />
   const v = lookForMonster(looks, metric, entry)
-  if (!v) return <Sprite src={null} alt={entry.name} />
+  if (!v) return <Sprite src={itemArtForMonster(looks, entry) ?? null} alt={entry.name} />
   return <LookSprite look={monsterLook(v)} still={still} fallback={null} alt={entry.name} />
 }

@@ -83,3 +83,20 @@ test('a world the statistics lack, or a build too old, adds nothing', async () =
   expect(await catchUp(null, 'Antica', old, tracked, get)).toMatchObject({ date: old, kills: {} })
   expect(asked).toEqual(['antica/latest.json'])
 })
+
+test('a day saved before its statistics were out is not there yet: read again later', async () => {
+  // 12-11 taken by TibiaData at 01:13 UTC, before tibia.com's 03:30 Berlin.
+  const stale = { ...day({ Dharalion: 1 }), information: { timestamp: '2026-12-11T01:13:20Z' } }
+  const early: Fetcher = async (url) => {
+    const path = url.slice(TIBIAMAPS_RAW.length + 1)
+    if (path === 'antica/latest.json') return new Response('2026-12-11.json\n')
+    if (path === 'antica/2026-12-10.json') return Response.json(day({ Rat: 40 }))
+    if (path === 'antica/2026-12-11.json') return Response.json(stale)
+    return new Response('', { status: 404 })
+  }
+  const got = await catchUp(null, 'Antica', '2026-12-09', tracked, tibiamapsSource(early), 1000)
+  expect(got).toMatchObject({ date: '2026-12-10', kills: {} })
+  // Fixed later: read then.
+  const { get } = server('2026-12-11', { '2026-12-11': { Dharalion: 1 } })
+  expect(await catchUp(got, 'Antica', '2026-12-09', tracked, get, 1000 + RECHECK_MS)).toMatchObject({ date: '2026-12-11', kills: { Dharalion: '2026-12-11' } })
+})

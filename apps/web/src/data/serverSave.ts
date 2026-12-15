@@ -13,8 +13,8 @@ const LATEST_URL = `${SERVER_SAVE_URL}/latest`
  * at no fixed second, and serves an open cycle uncached: polling often catches a boot soon after.
  */
 const REFRESH_MS = 15_000
-/** Stop looking after this long past SS: the watcher has given up by then. */
-const WATCH_WINDOW_MS = 3 * 3600_000
+/** Stop looking after this long past SS: the watcher has given up by then (DEADLINE_MS, 6 hours). */
+const WATCH_WINDOW_MS = 6 * 3600_000 + 5 * 60_000
 
 /**
  * The request in flight, if any: whoever asks meanwhile shares it. React's StrictMode mounts the

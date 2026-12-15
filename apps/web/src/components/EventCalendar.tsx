@@ -60,7 +60,7 @@ function offersOf(catalog: Catalog, row: EventRow, character: Character | null):
 const dateFmt = () => new Intl.DateTimeFormat(locale(), { month: 'short', day: 'numeric' })
 
 /** The calendar now, and whether Observer is linked (so "not reported" means something). */
-function useEventCalendar(catalog: Catalog) {
+export function useEventCalendar(catalog: Catalog) {
   // Not linked, `all` still has what other players' polls report on now.
   const { all, linked } = useObserverLive()
   // Quarter-hour resolution is plenty; recompute when Observer's answer changes.
@@ -202,7 +202,7 @@ function EventCalendar({ catalog, character }: { catalog: Catalog; character: Ch
                   type="button"
                   className={['cal-bar', b.starts && 'starts', b.ends && 'ends', b.live && 'live', b.observer && 'observed', picked?.key === b.key && picked.run.startMs === b.run.startMs && 'picked'].filter(Boolean).join(' ')}
                   style={{ gridColumn: `${b.from + 1} / ${b.to + 2}`, gridRow: b.lane + 2 }}
-                  title={`${b.name} · ${range(b.run)}`}
+                  title={`${b.name} · ${eventRange(b.run)}`}
                   onClick={() => setPicked((p) => (p?.key === b.key && p.run.startMs === b.run.startMs ? null : b))}
                 >
                   {b.live && <span className="live-dot" aria-hidden />}
@@ -230,7 +230,7 @@ function EventCalendar({ catalog, character }: { catalog: Catalog; character: Ch
   )
 }
 
-const range = (r: Run) => `${dateFmt().format(r.startMs)} – ${dateFmt().format(r.endMs - DAY_MS / 2)}`
+export const eventRange = (r: Run) => `${dateFmt().format(r.startMs)} – ${dateFmt().format(r.endMs - DAY_MS / 2)}`
 
 /** `at`: the run picked on the calendar. */
 function EventItem({
@@ -257,13 +257,13 @@ function EventItem({
   const when = (() => {
     if (other) {
       const days = Math.ceil((other.startMs - Date.now()) / DAY_MS)
-      return other.endMs <= Date.now() ? t('events.ran', { range: range(other) }) : `${range(other)} · ${t('events.inDays', { n: Math.max(1, days) })}`
+      return other.endMs <= Date.now() ? t('events.ran', { range: eventRange(other) }) : `${eventRange(other)} · ${t('events.inDays', { n: Math.max(1, days) })}`
     }
     if (row.observer) return [t('events.observerOn'), row.observer.eventSubtitle].filter(Boolean).join(' · ')
-    if (row.run) return `${t('events.byDates', { range: range(row.run) })}${live ? ` · ${t('events.notReported')}` : ''}`
+    if (row.run) return `${t('events.byDates', { range: eventRange(row.run) })}${live ? ` · ${t('events.notReported')}` : ''}`
     if (row.next) {
       const days = Math.max(1, Math.ceil((row.next.startMs - Date.now()) / DAY_MS))
-      return `${range(row.next)} · ${t('events.inDays', { n: days })}`
+      return `${eventRange(row.next)} · ${t('events.inDays', { n: days })}`
     }
     return row.entry?.time ?? ''
   })()

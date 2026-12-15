@@ -121,11 +121,11 @@ describe('parseWorldResponse', () => {
 
 describe('window', () => {
   const at = (hhmm: string) => new Date(`2026-12-07T${hhmm}:00Z`)
-  it('watches from SS to 90 min after', () => {
+  it('watches from SS to 6 hours after', () => {
     expect(watchDate(at('08:59'))).toBeNull()
     expect(watchDate(at('09:00'))).toBe('2026-12-07')
-    expect(watchDate(at('10:30'))).toBe('2026-12-07')
-    expect(watchDate(at('10:31'))).toBeNull()
+    expect(watchDate(at('15:00'))).toBe('2026-12-07')
+    expect(watchDate(at('15:01'))).toBeNull()
   })
   it('latest is yesterday until SS', () => {
     expect(currentDate(at('08:59'))).toBe('2026-12-06')
