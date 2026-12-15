@@ -1,6 +1,7 @@
 /**
- * The party finder: who's online on the selected character's world right now and can share
- * experience with it (`lib/party.ts`), filtered by vocation toggles, leaving out the guilds the
+ * The party finder: who's online on the selected character's world right now within a level range,
+ * filled in with the levels that share experience with the character (`lib/party.ts`) and editable
+ * (back to that range when the character's level changes), filtered by vocation toggles, leaving out the guilds the
  * player names (their members from TibiaData, kept a day; in Filters). Each row copies a private
  * message for Tibia's chat (`*Name* message`, or only the name when the message field is empty).
  * The list is read when the tool opens and on Refresh, never polled.
@@ -14,6 +15,7 @@ import { partyPmText } from '../lib/partyPm'
 import { ageText } from '../lib/market'
 import { IconCopy, IconRefresh, IconX } from './icons'
 import { InfoTip } from './InfoTip'
+import { ToolBar, ToolField } from './ds'
 import { ListBar } from './ListControls'
 import { useListView } from './useListView'
 import { useToast } from './ui'
@@ -59,7 +61,12 @@ export function PartyFinder({ character }: { character: Character | null }) {
   const [pm, setPm] = useState(() => loadPm(defaultPm))
   /** Empty = every vocation; otherwise only the pressed ones. */
   const [vocs, setVocs] = useState<Set<Voc>>(() => new Set())
-  const [lo, hi] = shareRange(level)
+  // The level range: the character's share range unless typed over (for that level).
+  const [typed, setTyped] = useState<{ level: number; lo: number; hi: number } | null>(null)
+  const [shareLo, shareHi] = shareRange(level)
+  const lo = typed?.level === level ? typed.lo : shareLo
+  const hi = typed?.level === level ? typed.hi : shareHi
+  const setRange = (next: { lo?: number; hi?: number }) => setTyped({ level, lo: next.lo ?? lo, hi: next.hi ?? hi })
 
   const avoided = useMemo(() => new Set(guilds.flatMap((g) => g.members ?? []).map((n) => n.toLowerCase())), [guilds])
   const own = character?.name.trim().toLowerCase()
@@ -146,29 +153,47 @@ export function PartyFinder({ character }: { character: Character | null }) {
         : null
 
   return (
-    <section className="card card-pad stack gap-3">
-      <p className="muted small row gap-2 wrap">
-        <span className="grow">
-          {t('party.intro', { name: character.name, world, lo, hi })} <InfoTip>{t('party.introHelp')}</InfoTip>
-        </span>
-        {status && <span>{status}</span>}
-      </p>
-
-      <label className="field">
-        <span className="field-label">
-          {t('party.pm')} <InfoTip>{t('party.pmHelp')}</InfoTip>
-        </span>
-        <input className="input" value={pm} placeholder={t('party.pmPlaceholder')} onChange={(e) => setMessage(e.target.value)} />
-      </label>
-
-      <div className="chips" role="group" aria-label={t('party.vocation')}>
-        {VOCATIONS.map((v) => (
-          <button key={v} type="button" className="chip" aria-pressed={vocs.has(v)} onClick={() => toggleVoc(v)}>
-            {v}
-            <span className="muted">{vocCounts[v]}</span>
-          </button>
-        ))}
-      </div>
+    <div className="stack gap-4">
+      <ToolBar actions={status && <span className="muted small">{status}</span>}>
+        <ToolField label={t('party.minLevel')}>
+          <input
+            className="input tool-settings-num"
+            type="number"
+            min={1}
+            value={lo}
+            onChange={(e) => setRange({ lo: Math.max(1, Math.floor(Number(e.target.value) || 1)) })}
+          />
+        </ToolField>
+        <ToolField label={t('party.maxLevel')}>
+          <input
+            className="input tool-settings-num"
+            type="number"
+            min={1}
+            value={hi}
+            onChange={(e) => setRange({ hi: Math.max(1, Math.floor(Number(e.target.value) || 1)) })}
+          />
+        </ToolField>
+        <div className="field">
+          <span className="field-label">{t('party.vocation')}</span>
+          <div className="chips" role="group" aria-label={t('party.vocation')}>
+            {VOCATIONS.map((v) => (
+              <button key={v} type="button" className="chip" aria-pressed={vocs.has(v)} onClick={() => toggleVoc(v)}>
+                {v}
+                <span className="muted">{vocCounts[v]}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <ToolField
+          label={
+            <>
+              {t('party.pm')} <InfoTip>{t('party.pmHelp')}</InfoTip>
+            </>
+          }
+        >
+          <input className="input" value={pm} placeholder={t('party.pmPlaceholder')} onChange={(e) => setMessage(e.target.value)} />
+        </ToolField>
+      </ToolBar>
 
       <ListBar
         list={list}
@@ -214,6 +239,7 @@ export function PartyFinder({ character }: { character: Character | null }) {
         }
       />
 
+    <section className="card card-pad stack gap-3">
       {online.players && (
         <>
           <table className="boost-table">
@@ -249,5 +275,6 @@ export function PartyFinder({ character }: { character: Character | null }) {
       )}
       <p className="muted small">{t('party.source')}</p>
     </section>
+    </div>
   )
 }

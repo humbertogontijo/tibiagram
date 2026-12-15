@@ -1,14 +1,16 @@
 /**
  * The Wheel of Destiny plan: the wheel (the client's export code), the mods' grades, the level and
  * the extra promotion points. It lives in the URL (`?code=…&lvl=…&xp=…&g=…`), so a plan is a link,
- * and this browser remembers the last one so the three tabs (and a return visit) open on it. A new
- * plan starts from the selected character's vocation and level.
+ * and this browser remembers the last one (and the last of each vocation) so the three tabs (and a
+ * return visit) open on it. The plan follows the selected character's vocation and level: on
+ * opening and when another character is selected, a vocation's remembered plan coming back with it.
+ * A plan opened from someone else's link stays as it was shared until another character is picked.
  *
  * Grades in the URL: `b<mod>.<grade>` and `s<mod>.<grade>` joined by `_`, grade 1..3 (II..IV;
  * grade I is the default and isn't written). The Gem Atelier's gems outside the vessels (the code
  * holds only the socketed ones): `gems=<quality>.<basic1>[.<basic2>[.<supreme>]]` joined by `_`.
  */
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { decodeWheel, encodeWheel } from '../../lib/wheel/code'
 import {
@@ -93,13 +95,24 @@ function readPlan(p: URLSearchParams): Plan | null {
   return { wheel, grades: gradesFromParam(p.get('g')), level: num('lvl', 5000), extra: num('xp', 1000), gems: gemsFromParam(p.get('gems'), wheel.vocation) }
 }
 
-function storedParams(): URLSearchParams | null {
+/** The last plan, or the last one of a vocation. */
+function storedParams(voc?: Vocation): URLSearchParams | null {
   try {
-    const s = localStorage.getItem(KEY)
+    const s = localStorage.getItem(voc == null ? KEY : `${KEY}.${voc}`)
     return s ? new URLSearchParams(s) : null
   } catch {
     return null
   }
+}
+
+/**
+ * The plan for a character of `voc` at `level`: this one at that level, or (another vocation) the
+ * vocation's last plan, else an empty wheel. The same plan when nothing changes.
+ */
+export function planFor(plan: Plan, voc: Vocation, level: number | null, remembered: Plan | null): Plan {
+  if (voc === plan.wheel.vocation) return level == null || level === plan.level ? plan : { ...plan, level }
+  const base = remembered?.wheel.vocation === voc ? remembered : { ...plan, wheel: emptyWheel(voc), gems: [] }
+  return { ...base, level: level ?? base.level }
 }
 
 export function usePlan() {
@@ -130,6 +143,7 @@ export function usePlan() {
       const p = planParams(next)
       try {
         localStorage.setItem(KEY, p.toString())
+        localStorage.setItem(`${KEY}.${next.wheel.vocation}`, p.toString())
       } catch {
         // Not remembered; the link still holds it.
       }
@@ -137,6 +151,24 @@ export function usePlan() {
     },
     [setParams],
   )
+
+  // Follow the selected character: on opening (unless the link is someone else's plan, not the one
+  // this browser remembers) and whenever another character, vocation or level comes.
+  const foreign = useRef<boolean | null>(null)
+  foreign.current ??= fromUrl != null && params.toString() !== (storedParams()?.toString() ?? '')
+  const charVoc = character ? wheelVocation(character.vocation) : null
+  const charLevel = character?.level ?? null
+  const followed = useRef<string | null>(null)
+  const charKey = character && charVoc != null ? `${character.id}:${charVoc}:${charLevel}` : null
+  useEffect(() => {
+    if (charKey == null || charVoc == null || followed.current === charKey) return
+    const first = followed.current == null
+    followed.current = charKey
+    if (first && foreign.current) return
+    const stored = storedParams(charVoc)
+    const next = planFor(plan, charVoc, charLevel, stored && readPlan(stored))
+    if (next !== plan) setPlan(next)
+  }, [charKey, charVoc, charLevel, plan, setPlan])
 
   const workshop = workshopBonus(plan.grades)
   const available = levelPoints(plan.level) + plan.extra + workshop.points

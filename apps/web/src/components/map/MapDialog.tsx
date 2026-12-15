@@ -1,6 +1,6 @@
 /**
  * The map in a dialog, so "Show on map" doesn't leave the page: `MapProvider` (in the layout) holds
- * it, `useOpenMap()` opens it on a target, and `MapLink` is a link to the map (`/tools/map`) that opens the dialog
+ * it, `useOpenMap()` opens it on a target, and `MapLink` is a link to the map (`/map`) that opens the dialog
  * instead when there is one (a new tab or a copied link still gets the page). `MapDialogHost` draws
  * the dialog: the layout puts it inside the details providers, so the map's lists can open details
  * (and the details' own "Show on map" this dialog again).

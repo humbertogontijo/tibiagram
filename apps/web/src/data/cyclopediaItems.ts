@@ -46,12 +46,12 @@ function load(): Promise<CyclopediaItems> {
   return pending
 }
 
-/** The items, once loaded; `failed` when they couldn't be. */
-export function useCyclopediaItems(): { data: CyclopediaItems | null; failed: boolean } {
+/** The items, once loaded; `failed` when they couldn't be. Pass `false` to wait (site search warms on first open). */
+export function useCyclopediaItems(enabled = true): { data: CyclopediaItems | null; failed: boolean } {
   const [data, setData] = useState<CyclopediaItems | null>(loaded)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
-    if (data) return
+    if (!enabled || data) return
     let live = true
     load()
       .then((d) => live && setData(d))
@@ -59,6 +59,6 @@ export function useCyclopediaItems(): { data: CyclopediaItems | null; failed: bo
     return () => {
       live = false
     }
-  }, [data])
+  }, [data, enabled])
   return { data, failed }
 }

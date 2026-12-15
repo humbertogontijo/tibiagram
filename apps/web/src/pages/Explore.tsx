@@ -1,36 +1,31 @@
-import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { EntryDetailsProvider } from "../components/OpenEntry";
 import { CategoryPanel } from "../components/CategoryPanel";
 import { MonsterExtraPanel } from "../components/MonsterExtraPanel";
-import {
-  PART_METRIC,
-  partSize,
-  PartTabs,
-  usePartPath,
-} from "../components/PartTabs";
+import { AXIS_TABS, PART_METRIC, PartTabs } from "../components/PartTabs";
 import { Page, PageHeader } from "../components/ds";
 import { TitlesPanel } from "../components/TitlesPanel";
 import { TierKey } from "../components/ui";
 import { useCatalogState } from "../data/CatalogProvider";
 import { useActiveCharacter } from "../data/characters";
-import { useStoredChoice } from "../data/prefs";
-import { PARTS, type PartKey } from "../lib/completion";
+import { PART_LABEL, type PartKey } from "../lib/completion";
+import { axisOfPart, partHref } from "../lib/siteNav";
 import { TIER_MAX_PCT } from "../lib/rarity";
 import { PageSkeleton } from "./Character";
 import { fmt, fmtDate, tr, useT } from '../i18n'
 
-export function ExplorePage() {
+/**
+ * A category with no character selected: every entry, by how rare it is among Char Bazaar
+ * characters. With a character, the category page is the character's (`pages/Character.tsx`).
+ */
+export function ExploreCategory({ part }: { part: PartKey }) {
   const { catalog } = useCatalogState();
   const character = useActiveCharacter() ?? undefined;
-  const [lastTab, setLastTab] = useStoredChoice<PartKey>("tibiagram.explore.tab", PARTS, "achievements");
-  const { part, current, go } = usePartPath("cat", lastTab);
+  const navigate = useNavigate();
   const metric = PART_METRIC[part];
   const charId = character?.id ?? "";
   const t = useT();
-  // The category opened (from the tabs, the sidebar or a link) is the one the page reopens on.
-  useEffect(() => {
-    if (current && part !== lastTab) setLastTab(part);
-  }, [current, part, lastTab, setLastTab]);
+  const siblings = AXIS_TABS[axisOfPart(part)];
 
   if (!catalog) return <PageSkeleton />;
 
@@ -47,26 +42,27 @@ export function ExplorePage() {
     <EntryDetailsProvider catalog={catalog} character={character}>
       <Page>
         <PageHeader
-          title={t("explore.title")}
+          title={PART_LABEL[part]}
           sub={t("explore.sub", { from: day(catalog.window.from), to: day(catalog.window.to) })}
           meta={
             <>
               <span>{tr("explore.sold", { n: <b>{fmt(catalog.characters)}</b> })}</span>
               <span>{tr("explore.worlds", { n: <b>{catalog.worlds.length}</b> })}</span>
-              <span>{tr("explore.tracked", { n: <b>{fmt(PARTS.reduce((n, k) => n + partSize(catalog, k), 0))}</b> })}</span>
               <span>{t("explore.updated", { date: day(catalog.generatedAt.slice(0, 10)) })}</span>
             </>
           }
         />
 
         <div className="stack gap-4">
-        <PartTabs
-          catalog={catalog}
-          tabs={PARTS}
-          className="lg:hidden"
-          selected={part}
-          onSelect={(k) => go(k)}
-        />
+        {siblings.length > 1 && (
+          <PartTabs
+            catalog={catalog}
+            tabs={siblings}
+            className="lg:hidden"
+            selected={part}
+            onSelect={(k) => navigate(partHref(k))}
+          />
+        )}
 
           {metric ? (
             <CategoryPanel

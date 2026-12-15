@@ -44,6 +44,7 @@ grid is one of these, not a new class.
 | An item in a grid | `<Tile art eyebrow title sub aside>`; `as="button"` / `as={Link}` or `openRowProps` when it opens something; `expanded` (opens a panel: draws the chevron), `selected`, `tone`, `muted`, `dashed`. Small lines under the title are `<TileLine lead main end>` |
 | A label and its value | `<Stat label value note>`; with `meter` it's a share over a bar |
 | Settings | `<SettingsList>` of `<Setting label hint>` |
+| A tool's settings over it | `<ToolBar actions>` of `<ToolField label>`: a card of ordinary fields and 40px controls (full-size buttons, so the row keeps one height); a number input takes `tool-settings-num`. Never a second field style |
 | Nothing here | `<EmptyState icon title actions>`; `plain` inside a card or list |
 | Sections you switch between | `.tabs` (underlined); `.tabs.tabs-detail` when each has a line under its name (`<PartTabs>`) |
 
@@ -70,8 +71,9 @@ borrowed from intibia.com, in our theme:
   to edit: the sidebar docks at `lg`, `CommandDialog` takes `commandProps`). `cn()` is in
   `lib/utils.ts`.
 - **The shell** (`Layout.tsx`): a 48px top bar (brand, ⌘K search, alarms, language, theme,
-  account) over shadcn's `Sidebar` (pages, Explore's categories and the tools from
-  `lib/siteNav.ts`; a drawer below `lg`). The search is `SearchPalette.tsx`.
+  account) over shadcn's `Sidebar` (Home, Today, Map, Character (its overview, Compare, Collections), then what a player does,
+  Bestiary, Bosses, Quests & achievements, Collect, Tools and Trade, each with its categories
+  and tools, from `lib/siteNav.ts`; a drawer below `lg`). The search is `SearchPalette.tsx`.
 - **Legacy**: styles.css still holds what features draw themselves and only shrinks (the class
   budget in `styles.test.ts`). When you touch a feature, move it to utilities and delete its
   classes. Its old pixel-named helpers (`mt-16`, `gap-8`) are gone: those names are Tailwind's
@@ -181,7 +183,7 @@ Use these before writing a new class. The styleguide shows each one.
 | "I have this" | `<CheckButton>` / `<Check>`; native checkboxes in a `.toggle` |
 | A surface | `.card` (+ `.card-pad`); items in it are `<Tile>` / `<Stat>` |
 | A message | `.banner` (+ `-accent`, `-danger`); inline `.text-danger` / `.text-ok`; `useToast()` for what just happened |
-| A list | `.list` of `<ListRow>`; with sort, filters and search from `<ListBar>` / `useListView` |
+| A list | `.list` of `<ListRow>`; with sort, filters and search from `<ListBar>` / `useListView`. The bar is a card of its own over the list (card padding, hairlines between its strips), never inside another card; the container's gap sits between them |
 | Progress | `.meter` and friends (4, 6 or 8px, square ends, green when complete); `<StepBar>` |
 | Floating | `<Menu>`, `<Popover>` / `<InfoTip>`, `<Dialog>` |
 | Nothing there / loading | `<EmptyState>`, `.skeleton` |

@@ -1,16 +1,18 @@
 /**
- * The map's Bosstiary tool: every bosstiary boss, filtered by name, class and the map view. Picking a
- * boss shows only its pins and centres the map on one (the map shows where; the row doesn't repeat
- * it); picking it again shows every boss again. Pins: `spawns.json`'s `bosses` (see the site data's
- * `bossPins`).
+ * The map's Bosstiary tool: the bosses by subarea, as the other map tools list theirs (the same rows,
+ * `SubareaList`), filtered by name, class and the map view. A boss is under each subarea that lists
+ * it or holds one of its pins (`spawns.json`'s `bosses`, see the site data's `bossPins`); one with
+ * neither is under "Other places". Picking a subarea selects it on the map and opens its bosses;
+ * picking a boss shows only its pins and centres the map on one; picking it again shows every boss.
  */
 import { EntryInfoButton } from '../OpenEntry'
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { BosstiaryEntry, Catalog } from '../../data/catalog'
-import { inBox, type TileBox } from '../../data/areas'
+import { areaNameOf, gridOf, inBox, subareaAt, subareaById, type AreasFile, type TileBox } from '../../data/areas'
 import type { BossPin, SpawnsFile } from '../../data/spawns'
 import { MonsterArt } from '../LookSprite'
 import { MonsterStatus, useProgress } from './MonsterGroups'
+import { SubareaList, type SubareaRow } from './SubareaList'
 import { ToolBar, type ToolToggle } from './ToolBar'
 import { useListView, type ListSort } from '../useListView'
 import { IconSearch } from '../icons'
@@ -19,28 +21,38 @@ import { useT } from '../../i18n'
 type Sort = 'name' | 'class'
 const CLASSES = ['Bane', 'Archfoe', 'Nemesis']
 const byName = (a: BosstiaryEntry, b: BosstiaryEntry) => a.name.localeCompare(b.name)
+/** The "Other places" row's id (no subarea has it). */
+const ELSEWHERE = -2
 
 export function BossList({
   catalog,
+  areas,
   spawns,
   chId,
   active,
+  selected,
   z,
   viewport,
   onPick,
+  onPickSubarea,
   display,
 }: {
   catalog: Catalog
+  areas: AreasFile
   spawns: SpawnsFile
   /** The character whose progress to show ('' for none). */
   chId: string
   /** The boss picked ('' for none). */
   active: string
+  /** The subarea selected on the map (0: none). */
+  selected: number
   /** The floor on the map. */
   z: number
   viewport: TileBox | null
-  /** A row was clicked: show that boss alone (or, when it is the one shown, all again). */
+  /** A boss was clicked: show it alone (or, when it is the one shown, all again). */
   onPick: (key: string) => void
+  /** A subarea row was clicked (selects it, or clears it when selected). */
+  onPickSubarea: (id: number) => void
   display: ToolToggle
 }) {
   const t = useT()
@@ -49,6 +61,22 @@ export function BossList({
   const all = useMemo(() => [...catalog.index.bosstiary.values()], [catalog])
   const done = (b: BosstiaryEntry) => progress?.of(b.key).status === 'done'
   const classRank = (b: BosstiaryEntry) => (b.class ? CLASSES.indexOf(b.class) : CLASSES.length)
+
+  /** Each boss's subareas: the ones listing it, and the ones its pins fall in. */
+  const subsOf = useMemo(() => {
+    const grid = gridOf(areas)
+    const map = new Map<string, Set<number>>()
+    const add = (k: string, id: number) => {
+      if (!id || !catalog.index.bosstiary.has(k)) return
+      const set = map.get(k) ?? new Set<number>()
+      set.add(id)
+      map.set(k, set)
+    }
+    for (const s of areas.subareas) for (const [k] of s.monsters) add(k, s.id)
+    for (const [k, pins] of Object.entries(spawns.bosses)) for (const [x, y] of pins) add(k, subareaAt(grid, x, y))
+    return map
+  }, [areas, spawns, catalog])
+
   const sorts: Record<Sort, ListSort<BosstiaryEntry>> = {
     name: { label: t('filter.az'), dir: 'asc', compare: byName },
     class: { label: t('map.bossClass'), dir: 'asc', compare: (a, b) => classRank(a) - classRank(b) },
@@ -58,8 +86,7 @@ export function BossList({
     sorts,
     defaultSort: 'name',
     tieBreak: byName,
-    search: (b) => b.name,
-    page: 60,
+    search: (b) => [b.name, ...[...(subsOf.get(b.key) ?? [])].map((id) => subareaById(areas, id)?.name ?? '')],
     filters: {
       class: {
         kind: 'choice',
@@ -80,12 +107,50 @@ export function BossList({
     },
   })
 
-  const picked = active ? catalog.index.bosstiary.get(active) : undefined
+  // The bosses left by the filters, by subarea (in the list's order), and the ones with no place.
+  const { bySub, elsewhere } = useMemo(() => {
+    const bySub = new Map<number, BosstiaryEntry[]>()
+    const elsewhere: BosstiaryEntry[] = []
+    for (const b of list.items) {
+      const subs = subsOf.get(b.key)
+      if (!subs?.size) elsewhere.push(b)
+      else for (const id of subs) bySub.set(id, [...(bySub.get(id) ?? []), b])
+    }
+    return { bySub, elsewhere }
+  }, [list.items, subsOf])
+
+  const rowOf = (id: number, bosses: BosstiaryEntry[]): SubareaRow => {
+    const s = subareaById(areas, id)
+    const left = progress ? bosses.filter((b) => !done(b)) : bosses
+    return {
+      id,
+      name: s?.name ?? '',
+      area: s ? areaNameOf(areas, s.area) : '',
+      value: progress ? left.length ? <b className="gain-inline">{left.length}</b> : <span className="muted">0</span> : undefined,
+      looks: (progress ? left : bosses).map((b) => b.key),
+    }
+  }
+  const rows = [...bySub.entries()]
+    .map(([id, bosses]) => rowOf(id, bosses))
+    .sort((a, b) => a.name.localeCompare(b.name))
+  const selectedBosses = selected ? bySub.get(selected) : undefined
+  const [elsewhereOpen, setElsewhereOpen] = useState(false)
+
+  const bossRows = (bosses: BosstiaryEntry[]) => (
+    <ul className="map-monsters">
+      {bosses.map((b) => (
+        <BossRow key={b.key} entry={b} pins={pinsOf(b.key)} on={b.key === active} done={done(b)} onPick={onPick}>
+          {progress && <MonsterStatus progress={progress} metric="bosstiary" entry={b} />}
+        </BossRow>
+      ))}
+    </ul>
+  )
+
   return (
     <>
       <ToolBar
         title={t('map.tabBosses')}
-        count={t('map.bossesN', { n: list.items.length })}
+        count={t('echo.countShort', { n: rows.length })}
         info={<p>{t('map.bossInfo')}</p>}
         list={list}
         display={display}
@@ -96,21 +161,26 @@ export function BossList({
           <span className="sr-only">{t('map.bossSearch')}</span>
           <input className="input" type="search" placeholder={t('map.bossSearch')} value={list.query} onChange={(e) => list.setQuery(e.target.value)} />
         </label>
-        {picked && !pinsOf(picked.key).length && <p className="muted small spawn-places">{t('map.bossNoPins')}</p>}
       </div>
-      <ul className="map-monsters map-bosses">
-        {(picked && !list.items.includes(picked) ? [picked, ...list.shown] : list.shown).map((b) => (
-          <BossRow key={b.key} entry={b} pins={pinsOf(b.key)} on={b.key === active} done={done(b)} onPick={onPick}>
-            {progress && <MonsterStatus progress={progress} metric="bosstiary" entry={b} />}
-          </BossRow>
-        ))}
-      </ul>
-      {list.more > 0 && (
-        <button type="button" className="btn btn-ghost btn-sm" onClick={list.showMore}>
-          {t('map.showMore', { n: list.more })}
-        </button>
-      )}
-      {!list.items.length && <p className="muted small">{t('map.noneHere')}</p>}
+      <SubareaList
+        rows={rows}
+        selected={selected}
+        pinned={selectedBosses ? rowOf(selected, selectedBosses) : null}
+        selectedName={subareaById(areas, selected)?.name}
+        onPick={onPickSubarea}
+        renderOpen={(id) => bossRows(bySub.get(id) ?? [])}
+        empty={t('map.noneHere')}
+        last={
+          elsewhere.length
+            ? {
+                row: { id: ELSEWHERE, name: t('map.bossOtherPlaces'), area: '', looks: elsewhere.map((b) => b.key) },
+                open: elsewhereOpen,
+                onPick: () => setElsewhereOpen((o) => !o),
+                body: bossRows(elsewhere),
+              }
+            : undefined
+        }
+      />
     </>
   )
 }

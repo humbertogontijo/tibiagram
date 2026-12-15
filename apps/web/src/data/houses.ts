@@ -57,6 +57,40 @@ const FRESH_MS = 5 * 60_000
 /** A house on a world: rented, up for auction (with the bid so far and time left), or empty. */
 export type HouseState = { rented: boolean; auctioned: boolean; bid: number; timeLeft: string }
 
+const DAY_MS = 86_400_000
+const HOUR_MS = 3_600_000
+const MINUTE_MS = 60_000
+
+/**
+ * Approximate ms left from TibiaData's house `time_left` ("1 day", "11 hours", "45 minutes", …).
+ * `null` when empty or unrecognised (no bid yet, so no end date).
+ */
+export function auctionTimeLeftMs(timeLeft: string): number | null {
+  const s = timeLeft.trim().toLowerCase()
+  if (!s) return null
+  if (/less than (?:one|a) minute/.test(s)) return MINUTE_MS / 2
+  let ms = 0
+  let matched = false
+  for (const [re, unit] of [
+    [/(\d+)\s*days?/, DAY_MS],
+    [/(\d+)\s*hours?/, HOUR_MS],
+    [/(\d+)\s*minutes?/, MINUTE_MS],
+  ] as const) {
+    const m = s.match(re)
+    if (m) {
+      ms += Number(m[1]) * unit
+      matched = true
+    }
+  }
+  return matched ? ms : null
+}
+
+/** Sort key for auction end: soonest first; unknown end after known; non-auction last. */
+export function auctionSortKey(state: HouseState | undefined): number {
+  if (!state?.auctioned) return Number.POSITIVE_INFINITY
+  return auctionTimeLeftMs(state.timeLeft) ?? Number.MAX_SAFE_INTEGER
+}
+
 /** One house in full: who rents it until when, or its auction. */
 export type HouseDetails = {
   rented: boolean

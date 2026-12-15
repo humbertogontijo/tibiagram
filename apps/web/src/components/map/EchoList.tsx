@@ -14,6 +14,7 @@ import { ToolBar } from './ToolBar'
 import { useListView, type ListSort } from '../useListView'
 import { MonsterGroups } from './MonsterGroups'
 import { SubareaList, type SubareaRow } from './SubareaList'
+import { IconSearch } from '../icons'
 import { fmt, useT } from '../../i18n'
 
 type Sort = 'density' | 'points' | 'small' | 'name'
@@ -75,6 +76,7 @@ export function EchoList({
     sorts: sortsOf(t),
     defaultSort: 'density',
     tieBreak: byName,
+    search: (a) => [a.sub.name, a.area, ...a.monsters.map((x) => x.entry.name)],
     filters: {
       ready: { kind: 'check', label: t('echo.readyChip'), hint: t('echo.readyOnly'), match: (a) => a.readyPoints > 0 },
       done: { kind: 'check', label: t('echo.doneChip'), hint: t('echo.showDone'), includes: true, match: (a) => a.missing > 0 },
@@ -87,25 +89,6 @@ export function EchoList({
     id: a.sub.id,
     name: a.sub.name,
     area: a.area,
-    meta: (
-      <>
-        {t('echo.ofMonsters', { n: a.missing, total: a.monsters.length })}
-        {' · '}
-        {a.tiles == null ? (
-          <span title={t('echo.undergroundHint')}>{t('echo.underground')}</span>
-        ) : (
-          <>
-            {t('echo.tilesN', { n: fmt(a.tiles) })}
-            {a.basis !== 'mask' && (
-              <span title={t(a.basis === 'wiki' ? 'echo.roughHint' : 'echo.estimatedHint')}>
-                {' '}
-                {t(a.basis === 'wiki' ? 'echo.rough' : 'echo.estimated')}
-              </span>
-            )}
-          </>
-        )}
-      </>
-    ),
     value: a.missingPoints ? <b className="gain-inline">+{fmt(a.missingPoints)}</b> : <span className="muted">0</span>,
     note: a.readyPoints > 0 && a.readyPoints < a.missingPoints ? t('echo.readyPts', { n: fmt(a.readyPoints) }) : undefined,
     looks: a.monsters.filter((x) => !x.have).map((x) => x.entry.key),
@@ -129,6 +112,13 @@ export function EchoList({
         }
         list={list}
       />
+      <div className="tool-filter">
+        <label className="search">
+          <IconSearch />
+          <span className="sr-only">{t('map.bestiarySearch')}</span>
+          <input className="input" type="search" placeholder={t('map.bestiarySearch')} value={list.query} onChange={(e) => list.setQuery(e.target.value)} />
+        </label>
+      </div>
       <SubareaList
         rows={shownRows}
         selected={selected}

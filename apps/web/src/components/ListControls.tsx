@@ -156,8 +156,9 @@ export function SortControl<S extends string>({
 }
 
 /**
- * The bar above every list, driven by `useListView`: one bordered panel of up to three strips,
- * hairlines between them.
+ * The bar above every list, driven by `useListView`: a card (the same card, and the same padding, as
+ * the page's others) of up to three strips, hairlines between them. It sits over the list, never
+ * inside another card; the gap to the list is the container's.
  *
  * 1. the search box, the "Filters" button (with how many are on) and any `actions`;
  * 2. the `show` choice (All / Have / Missing), any `view` switch, "Sort by" with the usual orders
@@ -191,9 +192,9 @@ export function ListBar<T, S extends string>({
   const panel = list.filters.filter((f) => f.def.kind !== 'show')
   const countEl = count && <span className="filters-count muted small num">{count(list.items.length)}</span>
   return (
-    <div className="list-bar mb-4 gap-0 rounded-lg border bg-card">
+    <div className="card list-bar gap-0">
       {(search || panel.length > 0 || settings || actions) && (
-        <div className="list-bar-top border-b p-3">
+        <div className="list-bar-top border-b px-5 py-3 md:px-6">
           {search && (
             <label className="search">
               <IconSearch />
@@ -211,7 +212,7 @@ export function ListBar<T, S extends string>({
           {actions}
         </div>
       )}
-      <div className="list-bar-main min-h-12 gap-x-3 px-3 py-1">
+      <div className="list-bar-main min-h-12 gap-x-3 px-5 py-1 md:px-6">
         {show.map((f) => {
           const d = f.def as Extract<ListFilter<unknown>, { kind: 'show' }>
           return (
@@ -229,7 +230,7 @@ export function ListBar<T, S extends string>({
         {!list.active && countEl}
       </div>
       {list.active && (
-        <div className="border-t px-3 py-2">
+        <div className="border-t px-5 py-2 md:px-6">
           <ActiveFilters list={list} count={countEl} />
         </div>
       )}

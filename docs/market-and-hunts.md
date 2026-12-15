@@ -168,8 +168,9 @@ Players read prices off the game's Market and share them like guide answers.
 - **Prices since 1 October 2026** (434,028 / 1,562,500 / 12,500,000 gold; 25 / 90 / 720 TC), from
   the item pages; the wiki's own table and calculator still show the old ones. Every tier costs the
   same per charge, so the "cheapest mix" is the one wasting the fewest charges (`weaponMix`).
-- **Page:** Tools → Exercise weapons. Vocation (from the selected character), skill, skill now,
-  % left, target, loyalty, dummy and event; charges, time, the NPC cost, the Store cost in coins and
+- **Page:** Tools → Exercise weapons (`/exercise`). A bar on top, as the Wheel of Destiny's: vocation,
+  skill, skill now and % left, filled in from the selected character (skills typed for its own
+  vocation are saved on it). Under it target, loyalty, dummy and event; charges, time, the NPC cost, the Store cost in coins and
   in gold at the world's Tibia Coin price (the Market's), the cheaper marked, and what to buy.
   Kept in this browser.
 
@@ -200,7 +201,8 @@ character has the bestiary.
   character's world).
 - **Finder** (Tools → Finder, `lib/finder.ts`): any number of creatures and items; an item stands
   for its droppers (TibiaWiki loot, rarity shown). Subareas sorted by targets covered, then spawns
-  of them; a row opens the subarea on the map. Picks kept in this browser.
+  of them; a row opens the subarea on the map. Picks kept in this browser. **Removed 2026-12-15**
+  with the sidebar's regrouping; the map's Bestiary tool covers finding where to hunt.
 - **Not built: a multi-creature map layer.** The map highlights one monster's spawns (its spawn
   grouping is built around one); the finder opens the subarea instead, which shows its spawns.
   Boosted and world-change creatures are a filter in the map's list, not a layer; raids already
@@ -224,6 +226,7 @@ character has the bestiary.
 - Guilds to leave out: typed by name, checked against TibiaData, members kept a day
   (`data/party.ts`); everything in this browser. `packages/tibiadata` gained `fetchOnlinePlayers`
   and `fetchGuild`.
+- Now at `/party`, under the sidebar's Tools.
 
 ## Phase 7: Smaller additions
 
@@ -236,7 +239,7 @@ character has the bestiary.
 
 ### What was built (phase 7, 2026-12-15)
 
-- **Bestiary tags:** Explore's bestiary list tags creatures "Boosted" or "World change" (on the
+- **Bestiary tags:** the bestiary list (`/bestiary`) tags creatures "Boosted" or "World change" (on the
   selected character's world) and has a "Today" filter, as the map's list does.
 - **Boss groups** (`packages/site-data/src/kept/bossGroups.ts`, into `spawn-chances.json`'s
   `groups`): Pits of Inferno bosses (linked to their quest), Vampire Lord Token bosses, archdemons

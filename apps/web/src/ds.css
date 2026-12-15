@@ -348,6 +348,27 @@ button.tile {
   background: linear-gradient(var(--accent), var(--accent)) 0 / var(--meter) 100% no-repeat var(--surface-3);
 }
 
+/* ---- tool settings: a card of fields over a tool (the wheel's vocation and level, exercise weapons' skill) ---- */
+
+.tool-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+.tool-settings > .field {
+  flex: 0 1 auto;
+}
+.tool-settings-num {
+  width: 7em;
+}
+.tool-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
 /* ---- empty state ---- */
 .empty-state {
   display: grid;

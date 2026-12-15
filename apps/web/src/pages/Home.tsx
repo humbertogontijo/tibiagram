@@ -191,7 +191,7 @@ function Welcome() {
           <Section
             title={t('home.rarest')}
             actions={
-              <Link to="/explore" className="btn btn-sm btn-ghost">
+              <Link to="/bestiary" className="btn btn-sm btn-ghost">
                 {t('home.exploreAll')} <IconArrowRight />
               </Link>
             }

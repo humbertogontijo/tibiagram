@@ -1,65 +1,33 @@
 import { EmptyState } from '../components/ds'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CharacterCollections } from '../components/CharacterCollections'
-import { CharacterView } from '../components/CharacterView'
+import { CharacterBody, CharacterView } from '../components/CharacterView'
+import { ExploreCategory } from './Explore'
+import type { PartKey } from '../lib/completion'
+import { partHref } from '../lib/siteNav'
 import { localRef } from '../data/lookedUp'
 import { IconCompare, IconMore, IconExport, IconTrash, IconUser } from '../components/icons'
 import { Dialog, Menu, useToast } from '../components/ui'
 import { useCatalogState } from '../data/CatalogProvider'
 import {
   deleteCharacter,
-  PROFILE_MAX_AGE_MS,
   saveCharacter,
-  updateCharacter,
   useActiveCharacter,
   useCharacters,
   type Character,
 } from '../data/characters'
 import { useOpenCharacter } from '../components/OpenCharacter'
-import { findOnTibia, normalizeName } from '../data/lookup'
 
-/**
- * Keep a character's details (world, vocation, level, sex) and tibia.com totals (achievement points,
- * unlocked titles) in step with TibiaData: refetch when they are missing or older than
- * `PROFILE_MAX_AGE_MS`. The details are never typed in; TibiaData is their source. Failures are
- * quiet; the character just keeps what it had.
- */
-function useProfileRefresh(character: Character | undefined) {
-  const id = character?.id
-  const name = character?.name
-  const stale =
-    character != null &&
-    character.source.kind !== 'shared' &&
-    Date.now() - (Date.parse(character.profile?.checkedAt ?? '') || 0) > PROFILE_MAX_AGE_MS
-  useEffect(() => {
-    if (!id || !name || !stale) return
-    let live = true
-    findOnTibia(name).then(
-      (t) => {
-        if (!live || !t || normalizeName(t.name) !== normalizeName(name)) return
-        updateCharacter(id, (c) => ({
-          ...c,
-          world: t.world || c.world,
-          vocation: t.vocation || c.vocation,
-          level: t.level || c.level,
-          sex: t.sex,
-          profile: { achievementPoints: t.achievementPoints, titles: t.unlockedTitles, checkedAt: new Date().toISOString() },
-        }))
-      },
-      () => {},
-    )
-    return () => {
-      live = false
-    }
-  }, [id, name, stale])
-}
 import { savedCopyOf, saveShared } from '../lib/share'
 import { ExportCharacterDialog } from '../components/CharacterTransfer'
 import { tr, useT } from '../i18n'
 
-/** `/character`: the character selected in the account menu. */
-export function CharacterPage() {
+/**
+ * The character selected in the account menu: its overview (`/character`, `part` null) or one
+ * category's list (`/bestiary`…). Without a character, a category is every entry by rarity.
+ */
+export function CharacterPage({ part }: { part: PartKey | null }) {
   const character = useActiveCharacter()
   const characters = useCharacters()
   const { catalog } = useCatalogState()
@@ -67,9 +35,9 @@ export function CharacterPage() {
   const toast = useToast()
   const [dialog, setDialog] = useState<'export' | 'delete' | null>(null)
   const t = useT()
-  useProfileRefresh(character ?? undefined)
 
   if (!character) {
+    if (part) return <ExploreCategory part={part} />
     return (
       <EmptyState
         icon={<IconUser />}
@@ -90,8 +58,10 @@ export function CharacterPage() {
 
   return (
     <>
-      <CharacterView
+      <CharacterBody
         key={character.id}
+        part={part}
+        goPart={(k) => navigate(partHref(k))}
         catalog={catalog}
         character={character}
         editable={editable}

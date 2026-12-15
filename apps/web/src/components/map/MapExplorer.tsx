@@ -1,7 +1,7 @@
 /**
  * The world map, laid out like the game's Cyclopedia map: a side panel beside the map, with
  * character, floor and subarea on top and one tool at a time below (the bestiary by subarea
- * (./BestiaryList), bosses (./BossList), NPCs (./NpcList), Echo Wardens (./EchoList), exiva results
+ * (./BestiaryList), bosses by subarea (./BossList), NPCs (./NpcList), Echo Wardens (./EchoList), exiva results
  * (./ExivaPanel)). The map draws only what the open tool is about: monsters for the bestiary, Echo
  * Wardens and exiva, boss pins for the bosstiary, NPCs for the NPCs tab. The Tools page's map and the map dialog (`MapDialog`)
  * both show it, keeping its state (`MapState`) in the URL or in the dialog.
@@ -315,7 +315,7 @@ export function MapExplorer({
             <div className="map-fields">
             <div className="map-field">
               <label htmlFor="map-floor">{t('map.floor')}</label>
-              <select id="map-floor" className="input select" value={z} onChange={(e) => update({ z: Number(e.target.value) })}>
+              <select id="map-floor" className="select" value={z} onChange={(e) => update({ z: Number(e.target.value) })}>
                 {Array.from({ length: 16 }, (_, i) => (
                   <option key={i} value={i}>
                     {floorLabel(t, i)}
@@ -406,15 +406,18 @@ export function MapExplorer({
           </section>
         ) : tab === 'bosses' ? (
           <section className="map-list map-pane" aria-live="polite">
-            {catalog && spawns ? (
+            {catalog && spawns && areas ? (
               <BossList
                 catalog={catalog}
+                areas={areas}
                 spawns={spawns}
                 chId={character?.id ?? ''}
                 active={key}
+                selected={state.a}
                 z={z}
                 viewport={viewport}
                 onPick={pickBoss}
+                onPickSubarea={toggleArea}
                 display={{ label: t('map.looksChip'), on: showLooks, onChange: setShowLooks, hint: t('map.monsterLooks') }}
               />
             ) : (

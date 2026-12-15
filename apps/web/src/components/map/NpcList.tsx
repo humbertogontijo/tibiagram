@@ -83,7 +83,6 @@ export function NpcList({
       id,
       name: s?.name ?? '',
       area: s ? areaNameOf(areas, s.area) : '',
-      meta: t('map.npcsN', { n: list.length }),
       preview: looks.length ? <LookStrip looks={looks.map(lookOf)} total={list.length} /> : undefined,
     }
   }
@@ -175,12 +174,6 @@ export function NpcList({
           id: -1,
           name: t('map.tradersTitle'),
           area: '',
-          meta: [...new Set(shownTraders.map((i) => npcs[i]!.name))]
-            .map((name) => {
-              const towns = shownTraders.filter((i) => npcs[i]!.name === name).map((i) => npcs[i]!.town)
-              return `${name} · ${towns.length > 1 ? t('map.townsN', { n: towns.length }) : towns[0]}`
-            })
-            .join(' — '),
           preview: <LookStrip looks={[...new Map(shownTraders.map((i) => [npcs[i]!.name, i])).values()].filter((i) => npcs[i]!.look).map(lookOf)} />,
         },
         // Virtual group: toggling opens or closes its list without preselecting a trader. Opening

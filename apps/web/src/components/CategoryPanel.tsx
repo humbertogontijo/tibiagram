@@ -593,7 +593,7 @@ export function CategoryPanel({
       .join(' · ')
 
   return (
-    <div>
+    <div className="stack gap-4">
       <ListBar
         list={list}
         search={{
@@ -657,13 +657,13 @@ export function CategoryPanel({
           </button>
         </div>
       )}
-      <p className="muted small mt-2.5">
+      <p className="muted small">
         {sort === 'value' || sort === 'points' || sort === 'quick' || (planning && sort === 'common')
           ? `${isMonsterMetric(metric) ? t('planner.bestValueHelp') : (SORT_HELP[metric] ?? '')} `
           : ''}
         {editable ? t('cat.editHint') : t('cat.viewHint')}
       </p>
-      {store && origin === '' && <div className="mt-3">{store.render(false)}</div>}
+      {store && origin === '' && <div>{store.render(false)}</div>}
       <EntryDetailsDialog
         catalog={catalog}
         metric={metric}

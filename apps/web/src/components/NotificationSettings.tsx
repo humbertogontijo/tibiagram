@@ -103,7 +103,7 @@ export function MonsterNotifications() {
             : c.locked
               ? t('tools.hintLocked')
               : t('tools.hintOn')}{' '}
-        <Link to="/tools/creature-checker">{t('alarms.open')}</Link>
+        <Link to="/creature-checker">{t('alarms.open')}</Link>
       </p>
     </Section>
   )

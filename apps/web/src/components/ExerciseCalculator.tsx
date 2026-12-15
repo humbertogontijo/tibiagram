@@ -4,9 +4,11 @@
  * from an NPC in gold and from the Store in Tibia Coins (turned into gold at the world's Tibia Coin
  * price, as the Market tab shows it), and how long it takes.
  *
- * The selected character's vocation, skills (and loyalty) and world drive the form; the rest is kept
- * in this browser. Remount when the selected character changes (`key` in Tools) so those refresh.
- * Editing skill-now / % left / loyalty with a character selected writes them onto that character.
+ * The bar over it picks the vocation, the skill and where it is now, filled in from the selected
+ * character (its vocation from tibia.com, its skills as last typed here); the rest is kept in this
+ * browser. Remount when the selected character or its vocation changes (`key` in Tools) so those
+ * refresh. Typing skill now / % left / loyalty for the character's own vocation saves them on it, so
+ * the next visit (and the next tool) has them.
  */
 import { useMemo, useState } from 'react'
 import {
@@ -26,8 +28,7 @@ import { saveCharacter, useActiveWorld, type Character, type CharacterSkills } f
 import { useMarketFile } from '../data/market'
 import { useMarketPrices } from '../data/marketPrices'
 import { ageText, goldShort, isStale } from '../lib/market'
-import { Grid, Group, Stat } from './ds'
-import { InfoTip } from './InfoTip'
+import { Grid, Group, Stat, ToolBar, ToolField } from './ds'
 import { fmt, locale, useT } from '../i18n'
 import { ItemSlot } from './ItemSlot'
 
@@ -124,7 +125,9 @@ export function ExerciseCalculator({ character }: { character: Character | null 
   const { prices } = useMarketPrices(world, file)
   const charVoc = baseVocation(character?.vocation ?? '')
   const [form, setForm] = useState<Form>(() => initialForm(character))
-  const set = (patch: Partial<Form>) =>
+  // Skills typed for the character's own vocation are the character's; another vocation is a what-if.
+  const ownsSkills = !!character && character.source.kind !== 'shared'
+  const set = (patch: Partial<Form>, record = true) =>
     setForm((f) => {
       const next = { ...f, ...patch }
       // Switching skill loads that skill's recorded values from the character.
@@ -137,13 +140,19 @@ export function ExerciseCalculator({ character }: { character: Character | null 
       } catch {
         /* kept for this visit */
       }
-      if (character && character.source.kind !== 'shared' && (patch.from != null || patch.percentLeft != null || patch.loyaltyPoints != null)) {
+      if (
+        record &&
+        ownsSkills &&
+        (!charVoc || next.vocation === charVoc) &&
+        (patch.from != null || patch.percentLeft != null || patch.loyaltyPoints != null)
+      ) {
         writeSkills(character, next.skill, next)
       }
       return next
     })
 
-  const vocation = (charVoc || form.vocation || 'Knight') as Vocation
+  const vocation = (form.vocation || charVoc || 'Knight') as Vocation
+  const offCharacter = !!character && !!charVoc && vocation !== charVoc
   const training: Training = { ...form, vocation }
   const charges = chargesNeeded(training)
   const mix = useMemo(() => weaponMix(charges), [charges])
@@ -169,44 +178,58 @@ export function ExerciseCalculator({ character }: { character: Character | null 
   const numberInput = (value: number, onChange: (s: string) => void) => <NumberInput value={value} onChange={onChange} />
 
   return (
-    <section className="card card-pad stack gap-4">
-      <p className="muted small">
-        {t('ex.intro')} <InfoTip>{t('ex.introHelp')}</InfoTip>
-      </p>
-      {character && character.source.kind !== 'shared' && (
-        <p className="muted small">{character.skills?.[form.skill] ? t('ex.fromCharacter', { name: character.name }) : t('ex.saveSkills', { name: character.name })}</p>
-      )}
-      <Grid cols={3}>
-        {field(
-          t('ex.vocation'),
+    <div className="stack gap-4">
+      <ToolBar
+        actions={
+          offCharacter && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => set({ vocation: charVoc, skill: MAIN[charVoc as Vocation], ...fromCharacter(character, MAIN[charVoc as Vocation]) }, false)}
+            >
+              {t('wheel.useCharacter', { name: character!.name })}
+            </button>
+          )
+        }
+      >
+        <ToolField label={t('ex.vocation')}>
           <select
             className="select"
             value={vocation}
-            disabled={!!charVoc}
-            title={charVoc ? t('tools.worldLocked') : undefined}
-            onChange={(e) =>
-              set({
-                vocation: e.target.value as Vocation,
-                skill: MAIN[e.target.value as Vocation],
-              })
-            }
+            onChange={(e) => {
+              const v = e.target.value as Vocation
+              set({ vocation: v, skill: MAIN[v], ...(v === charVoc ? fromCharacter(character, MAIN[v]) : {}) }, false)
+            }}
           >
             {VOCATIONS.map((v) => (
               <option key={v} value={v}>
                 {v}
               </option>
             ))}
-          </select>,
-        )}
-        {field(
-          t('ex.skill'),
+          </select>
+        </ToolField>
+        <ToolField label={t('ex.skill')} title={t(`ex.weapon.${form.skill}`)}>
           <select className="select" value={form.skill} onChange={(e) => set({ skill: e.target.value as Skill })}>
             {SKILLS.map((s) => (
               <option key={s} value={s}>
                 {t(`ex.skill.${s}`)}
               </option>
             ))}
-          </select>,
+          </select>
+        </ToolField>
+        <ToolField label={t('ex.from')} title={t('ex.fromHint')}>
+          <NumberInput className="input tool-settings-num" value={form.from} onChange={(s) => set({ from: num(s, start, 200) })} />
+        </ToolField>
+        <ToolField label={t('ex.percentLeft')}>
+          <NumberInput className="input tool-settings-num" value={form.percentLeft} onChange={(s) => set({ percentLeft: num(s, 0, 100) })} />
+        </ToolField>
+      </ToolBar>
+
+    <section className="card card-pad stack gap-4">
+      <Grid cols={2}>
+        {field(
+          t('ex.to'),
+          numberInput(form.to, (s) => set({ to: num(s, start, 200) })),
           t(`ex.weapon.${form.skill}`),
         )}
         {field(
@@ -215,19 +238,6 @@ export function ExerciseCalculator({ character }: { character: Character | null 
           t('ex.loyaltyHint', {
             pct: Math.round((loyaltyBonus(form.loyaltyPoints) - 1) * 100),
           }),
-        )}
-        {field(
-          t('ex.from'),
-          numberInput(form.from, (s) => set({ from: num(s, start, 200) })),
-          t('ex.fromHint'),
-        )}
-        {field(
-          t('ex.percentLeft'),
-          numberInput(form.percentLeft, (s) => set({ percentLeft: num(s, 0, 100) })),
-        )}
-        {field(
-          t('ex.to'),
-          numberInput(form.to, (s) => set({ to: num(s, start, 200) })),
         )}
       </Grid>
       <div className="row gap-4 wrap">
@@ -283,20 +293,17 @@ export function ExerciseCalculator({ character }: { character: Character | null 
           </Group>
         </>
       )}
-      <div className="row gap-2 wrap">
-        <span className="muted small">{world ? t('ex.worldNote', { world }) : t('ex.noWorld')}</span>
-      </div>
-      <p className="muted small">{t('ex.source')}</p>
     </section>
+    </div>
   )
 }
 
 /** A number field that keeps what's typed (an empty field, a half-typed number) until it's left. */
-function NumberInput({ value, onChange }: { value: number; onChange: (s: string) => void }) {
+function NumberInput({ value, onChange, className = 'input' }: { value: number; onChange: (s: string) => void; className?: string }) {
   const [draft, setDraft] = useState<string | null>(null)
   return (
     <input
-      className="input"
+      className={className}
       inputMode="numeric"
       value={draft ?? String(value)}
       onChange={(e) => {

@@ -5,9 +5,9 @@
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { setActiveCharacter } from '../data/characters'
+import { CHARACTER_PATH } from '../lib/siteNav'
 
-/** The character page: it shows the selected character. */
-export const CHARACTER_PATH = '/character'
+export { CHARACTER_PATH }
 
 /** Selects a character and opens a page (the character page by default). */
 export function useOpenCharacter() {

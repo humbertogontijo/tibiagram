@@ -66,36 +66,6 @@ function SourceLine({ source }: { source: PartSource }) {
   )
 }
 
-/** The selected category's source spelled out, with what to do about it (top of the tab). */
-export function SourceBanner({ source }: { source: PartSource }) {
-  const Icon = STATUS_ICON[source.status]
-  return (
-    <div className={`source-banner s-${source.status}`}>
-      <Icon />
-      <p className="grow small">
-        <b>{STATUS_TITLE[source.status]}</b>
-        {/* "Needs you" is both the status and the source: say it once. */}
-        {source.source !== STATUS_TITLE[source.status] && (
-          <>
-            {' · '}
-            <SourceText source={source} />
-          </>
-        )}
-        . <span className="muted">{source.detail}</span>
-      </p>
-      {source.action && (
-        <button
-          type="button"
-          className={source.status === 'todo' ? 'btn btn-sm btn-primary' : 'btn btn-sm'}
-          onClick={source.action.run}
-        >
-          {source.action.label}
-        </button>
-      )}
-    </div>
-  )
-}
-
 /** How complete each category is (0..1), or null when the player doesn't count it. */
 export type RadarShares = Record<PartKey, number | null>
 

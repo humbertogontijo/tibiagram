@@ -19,8 +19,7 @@ import { MarketInputButton } from './MarketInput'
 import { SharedStampLabel } from './NostrAuthor'
 import { ListBar } from './ListControls'
 import { useListView } from './useListView'
-import { Grid, Stat } from './ds'
-import { InfoTip } from './InfoTip'
+import { Grid, Section, Stat } from './ds'
 import { fmt, locale, tr, useT } from '../i18n'
 import { ItemSlot } from './ItemSlot'
 
@@ -37,7 +36,7 @@ export function MarketPrices() {
   const t = useT()
   const { file, failed: fileFailed } = useMarketFile()
   const world = useActiveWorld()
-  const { prices, market, shared } = useMarketPrices(world, file)
+  const { prices, market } = useMarketPrices(world, file)
   const now = Date.now()
   const loc = locale()
 
@@ -109,10 +108,8 @@ export function MarketPrices() {
   }
 
   return (
-    <section className="card card-pad stack gap-3 market-prices">
-      <p className="muted small">
-        {t('market.intro')} <InfoTip>{t('market.introHelp')}</InfoTip>
-      </p>
+    <div className="stack gap-4">
+    <section className="card card-pad stack gap-3">
       <div className="row gap-2 wrap">
         {market.loading && <span className="muted small">{t('market.loading')}</span>}
         {market.failed && <span className="muted small">{market.values ? t('market.failedKept') : t('market.failed')}</span>}
@@ -120,7 +117,6 @@ export function MarketPrices() {
         <span className="grow" />
         <MarketInputButton world={world} items={file.items} />
       </div>
-      {!shared && <p className="muted small">{t('market.sharedOff')}</p>}
 
       <h3>{t('market.valuables')}</h3>
       <Grid cols={3} min={2}>
@@ -143,7 +139,9 @@ export function MarketPrices() {
         ))}
       </Grid>
 
-      <h3>{t('market.materials')}</h3>
+    </section>
+
+    <Section level={3} title={t('market.materials')}>
       <ListBar
         list={list}
         search={{
@@ -152,6 +150,7 @@ export function MarketPrices() {
         }}
         count={(n) => t('market.itemsN', { n })}
       />
+      <section className="card card-pad stack gap-3">
       <table className="boost-table market-table">
         <thead>
           <tr>
@@ -199,6 +198,8 @@ export function MarketPrices() {
           ),
         })}
       </p>
-    </section>
+      </section>
+    </Section>
+    </div>
   )
 }

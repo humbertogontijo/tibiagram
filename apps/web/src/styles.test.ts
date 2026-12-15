@@ -153,7 +153,7 @@ describe('the system stays closed', () => {
   // A page is laid out with the primitives of components/ds.tsx (ds.css). styles.css holds what
   // features still draw themselves, and only shrinks: a new box, heading or grid is a primitive, not
   // a new class. Lower this number when you remove classes; don't raise it.
-  const CLASS_BUDGET = 790
+  const CLASS_BUDGET = 786
   const FLUID_GRIDS = 11
   const files = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith('.tsx') ? [join(dir, e.name)] : []))

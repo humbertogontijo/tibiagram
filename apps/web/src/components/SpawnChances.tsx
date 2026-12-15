@@ -84,7 +84,7 @@ export function SpawnChances({ catalog, character }: { catalog: Catalog; charact
   const dateText = (d: string) => fmtDate(`${d}T12:00:00Z`, { month: 'short', day: 'numeric' })
 
   return (
-    <section className="card card-pad stack gap-3 spawn-chances">
+    <div className="stack gap-4">
       <p className="muted small">
         {t('spawnCh.intro')} <InfoTip>{t('spawnCh.introHelp')}</InfoTip>
       </p>
@@ -93,6 +93,7 @@ export function SpawnChances({ catalog, character }: { catalog: Catalog; charact
         search={{ label: t('spawnCh.search', { n: result?.chances.length ?? 0 }), placeholder: t('spawnCh.search', { n: result?.chances.length ?? 0 }) }}
         count={(n) => t('spawnCh.bossesN', { n })}
       />
+      <section className="card card-pad stack gap-3">
       {groupQuest && (
         <p className="muted small">
           {t('spawnCh.groupQuest')}{' '}
@@ -154,7 +155,8 @@ export function SpawnChances({ catalog, character }: { catalog: Catalog; charact
         {t('spawnCh.asOf', { date: dateText(result!.asOf) })}{' '}
         <span>tibiamaps/tibia-kill-stats</span>
       </p>
-    </section>
+      </section>
+    </div>
   )
 }
 

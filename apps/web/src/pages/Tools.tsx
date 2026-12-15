@@ -1,15 +1,14 @@
 /**
- * Tools: the map and utilities for playing Tibia, each a tab at /tools/<id>. The character tools
- * follow the character selected in the account menu (old `?ch=<id>` links select it): the map
- * (its state in the URL too, see `components/map/mapLinks.ts`) and the Cyclopedia's charms (changes
- * save straight away; shared characters are read-only). The spawn chances and the
- * monster checker follow the selected character's world (the checker's settings are site-wide, see
- * `data/monsterChecker`). The Market and the imbuement costs follow the selected character's world too.
- * Exercise weapons follow the selected character's vocation (and its main skill) and world. Events
- * moved to the Today page.
+ * A tool's page, at /<id> (the sidebar files each under what it's for). The character tools follow
+ * the character selected in the account menu: the map (its state in the URL too, see
+ * `components/map/mapLinks.ts`) and the Cyclopedia's charms (changes save straight away; shared
+ * characters are read-only). The spawn chances and the monster checker follow the selected
+ * character's world (the checker's settings are site-wide, see `data/monsterChecker`). The Market,
+ * the houses and the imbuement costs follow the selected character's world too. Exercise weapons
+ * follow the selected character's vocation (and its main skill) and world.
  */
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, NavLink, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { MapExplorer, type MapState } from '../components/map/MapExplorer'
 import { mapStateFrom, mapStateParams } from '../components/map/mapLinks'
 import { Grid, Page, PageHeader, Section } from '../components/ds'
@@ -17,14 +16,13 @@ import { IconBell, IconBellOff } from '../components/icons'
 import { SpawnChances } from '../components/SpawnChances'
 import { MarketPrices } from '../components/MarketPrices'
 import { ImbuementCosts } from '../components/ImbuementCosts'
+import { PartyFinder } from '../components/PartyFinder'
 import { RequireWorld } from '../components/WorldPicker'
 import { ItemsCyclopedia } from '../components/cyclopedia/ItemsCyclopedia'
 import { CharmsCyclopedia } from '../components/cyclopedia/CharmsCyclopedia'
 import { HousesCyclopedia } from '../components/cyclopedia/HousesCyclopedia'
 import { ExerciseCalculator } from '../components/ExerciseCalculator'
 import { WheelPlanner } from '../components/wheel/WheelPlanner'
-import { Finder } from '../components/Finder'
-import { PartyFinder } from '../components/PartyFinder'
 import { openRowProps, useOpenEntry, type EntryTarget } from '../components/OpenEntry'
 import { MonsterArt } from '../components/LookSprite'
 import { countdown, orderChecks, ServerBootSettings, shortTimeFmt, timeFmt } from '../components/MonsterCheckerControls'
@@ -33,55 +31,28 @@ import { useCatalogState } from '../data/CatalogProvider'
 import { useMonsterChecker } from '../data/monsterChecker'
 import type { Catalog } from '../data/catalog'
 import { useActiveCharacter } from '../data/characters'
-import { useStoredChoice } from '../data/prefs'
 import type { MonsterCheck } from '../lib/monsterChecks'
 import { useT } from '../i18n'
-import { TOOLS, type ToolId } from '../lib/siteNav'
+import { toolLabel, type ToolId } from '../lib/siteNav'
 
-const TOOL_IDS: readonly ToolId[] = TOOLS.map((x) => x.id)
-
-export function ToolsPage() {
-  const { tool } = useParams()
-  const t = useT()
-  const { search } = useLocation()
-  const [lastTool, setLastTool] = useStoredChoice<ToolId>('tibiagram.tools.tab', TOOL_IDS, TOOLS[0].id)
-  const validTool = TOOLS.find((x) => x.id === tool)?.id
-  useEffect(() => {
-    if (validTool && validTool !== lastTool) setLastTool(validTool)
-  }, [validTool, lastTool, setLastTool])
+export function ToolPage({ tool }: { tool: ToolId }) {
   const character = useActiveCharacter()
-  if (!tool) return <Navigate to={`/tools/${lastTool}${search}`} replace />
-  // Events lives on the Today page now.
-  if (tool === 'events') return <Navigate to="/today" replace />
-  // The gem mod grades are the Wheel of Destiny's Fragment Workshop now.
-  if (tool === 'workshop') return <Navigate to={`/tools/fragment-workshop${search}`} replace />
-  if (!validTool) return <Navigate to="/" replace />
   return (
     <Page>
-      <PageHeader title={t('nav.tools')} sub={t('tools.sub')} />
-      <div className="stack">
-      <div className="tabs lg:hidden" role="tablist" aria-label={t('nav.tools')}>
-        {TOOLS.map((x) => (
-          <NavLink key={x.id} to={`/tools/${x.id}`} role="tab" aria-selected={tool === x.id}>
-            {t(x.label)}
-          </NavLink>
-        ))}
-      </div>
+      <PageHeader title={toolLabel(tool)} />
       {tool === 'map' && <MapTool />}
       {(tool === 'wheel' || tool === 'gem-atelier' || tool === 'fragment-workshop') && <WheelPlanner tool={tool} />}
       {tool === 'charms' && <WithCatalog>{(catalog) => <CharmsCyclopedia catalog={catalog} character={character} />}</WithCatalog>}
       {tool === 'creature-checker' && <MonsterChecker />}
       {tool === 'market' && <RequireWorld>{() => <MarketPrices />}</RequireWorld>}
       {tool === 'imbuements' && <RequireWorld>{() => <ImbuementCosts />}</RequireWorld>}
-      {tool === 'exercise' && <ExerciseCalculator key={character?.id ?? ''} character={character} />}
+      {tool === 'exercise' && <ExerciseCalculator key={`${character?.id ?? ''}:${character?.vocation ?? ''}`} character={character} />}
       {tool === 'items' && <ItemsCyclopedia />}
-      {tool === 'houses' && <RequireWorld>{() => <HousesCyclopedia />}</RequireWorld>}
-      {tool === 'finder' && <WithCatalog>{(catalog) => <Finder catalog={catalog} />}</WithCatalog>}
       {tool === 'party' && <PartyFinder character={character} />}
+      {tool === 'houses' && <RequireWorld>{() => <HousesCyclopedia />}</RequireWorld>}
       {tool === 'spawn-chances' && (
         <RequireWorld>{() => <WithCatalog>{(catalog) => <SpawnChances catalog={catalog} character={character} />}</WithCatalog>}</RequireWorld>
       )}
-      </div>
     </Page>
   )
 }

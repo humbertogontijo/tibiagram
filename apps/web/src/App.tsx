@@ -20,14 +20,13 @@ const AboutPage = page(() => import('./pages/About'), 'AboutPage')
 const BriefPage = page(() => import('./pages/Brief'), 'BriefPage')
 const AccountPage = page(() => import('./pages/Account'), 'AccountPage')
 const AddCharacterPage = page(() => import('./pages/AddCharacter'), 'AddCharacterPage')
-const CharacterPage = page(() => import('./pages/Character'), 'CharacterPage')
+const SitePage = page(() => import('./pages/SitePage'), 'SitePage')
+const Moved = page(() => import('./pages/SitePage'), 'Moved')
 const ComparePage = page(() => import('./pages/Compare'), 'ComparePage')
-const ExplorePage = page(() => import('./pages/Explore'), 'ExplorePage')
 const CollectionsPage = page(() => import('./pages/Collections'), 'CollectionsPage')
 const CollectionPage = page(() => import('./pages/Collections'), 'CollectionPage')
 const SnapshotPage = page(() => import('./pages/Snapshot'), 'SnapshotPage')
 const StyleguidePage = page(() => import('./pages/Styleguide'), 'StyleguidePage')
-const ToolsPage = page(() => import('./pages/Tools'), 'ToolsPage')
 const SharePage = page(() => import('./pages/Share'), 'SharePage')
 const NostrPostPage = page(() => import('./pages/Share'), 'NostrPostPage')
 
@@ -52,19 +51,20 @@ export default function App() {
                 <Route element={<Layout />}>
                   <Route index element={<HomePage />} />
                   <Route path="add" element={<AddCharacterPage />} />
-                  <Route path="character/:tab?" element={<CharacterPage />} />
+                  {/* The character overview, every category and every tool: one page each at the top (pages/SitePage.tsx). */}
+                  <Route path=":page" element={<SitePage />} />
+                  <Route path="character/:tab" element={<Moved />} />
+                  <Route path="explore/:cat?" element={<Moved />} />
+                  <Route path="tools/:tool?" element={<Moved />} />
                   <Route path="snapshot/auction/:tab?" element={<SnapshotPage />} />
                   {/* Every share link: a character, a collection, a day's reading, a reader (pages/Share.tsx). */}
                   <Route path="s/:tab?" element={<SharePage />} />
                   <Route path="n/:code/:tab?" element={<NostrPostPage />} />
                   <Route path="today" element={<BriefPage />} />
                   <Route path="compare" element={<ComparePage />} />
-                  <Route path="explore/:cat?" element={<ExplorePage />} />
                   <Route path="collections" element={<CollectionsPage />} />
                   <Route path="collections/:id" element={<CollectionPage />} />
                   <Route path="account" element={<AccountPage />} />
-                  <Route path="tools" element={<ToolsPage />} />
-                  <Route path="tools/:tool" element={<ToolsPage />} />
                   <Route path="about" element={<AboutPage />} />
                   {/* The design system's living reference: not in the nav (see docs/design-system.md). */}
                   <Route path="styleguide" element={<StyleguidePage />} />

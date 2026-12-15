@@ -4,7 +4,7 @@
  * It's a reference for people working on the site, so it isn't translated or linked from the nav.
  */
 import { useEffect, useState, type ReactNode } from 'react'
-import { EmptyState, Grid, Group, PageHeader, Section as PageSection, Setting, SettingsList, Stat, Tile, TileLine, Tiles } from '../components/ds'
+import { EmptyState, Grid, Group, PageHeader, Section as PageSection, Setting, SettingsList, Stat, Tile, TileLine, Tiles, ToolBar, ToolField } from '../components/ds'
 import { IconAlert, IconCheck, IconEdit, IconExport, IconInfo, IconMore, IconPlus, IconSearch, IconSliders, IconTrash, IconTrophy } from '../components/icons'
 import { InfoTip } from '../components/InfoTip'
 import { ListRow } from '../components/ListRow'
@@ -654,6 +654,22 @@ export function StyleguidePage() {
                 </Tiles>
               </Group>
             </div>
+          </Demo>
+          <Demo
+            title="Tool settings"
+            code="<ToolBar actions> · <ToolField label>"
+            note="A tool's settings over it (the Wheel of Destiny, exercise weapons): a card of the same fields and 40px controls as any form, buttons full size so the row keeps one height. The tool's content follows in cards."
+          >
+            <ToolBar actions={<button type="button" className="btn">Use Zero Curse</button>}>
+              <ToolField label="Vocation">
+                <select className="select" aria-label="Vocation">
+                  <option>Knight</option>
+                </select>
+              </ToolField>
+              <ToolField label="Level">
+                <input className="input tool-settings-num" defaultValue="512" />
+              </ToolField>
+            </ToolBar>
           </Demo>
           <Demo title="Settings" code="<SettingsList> · <Setting label hint>" note="One card, one row per setting: its name and a hint at the left, the control at the right.">
             <SettingsList>

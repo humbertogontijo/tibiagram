@@ -249,7 +249,7 @@ export function ItemDetailsDialog({ target, onClose, stack }: { target: ItemTarg
       subtitle={t('item.kind')}
       footer={
         row && (
-          <Link className="btn btn-sm" to={`/tools/items?item=${row[0]}`} onClick={onClose}>
+          <Link className="btn btn-sm" to={`/items?item=${row[0]}`} onClick={onClose}>
             {t('item.openCyclopedia')}
           </Link>
         )

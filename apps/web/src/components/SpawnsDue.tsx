@@ -62,7 +62,7 @@ export function SpawnsDue({ catalog, character }: { catalog: Catalog; character:
 export function SpawnsDueLink() {
   const t = useT()
   return (
-    <Link to="/tools/spawn-chances" className="linkish small">
+    <Link to="/spawn-chances" className="linkish small">
       {t('due.all')}
     </Link>
   )

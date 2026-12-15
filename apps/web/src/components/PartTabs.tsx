@@ -31,7 +31,7 @@ import { parsePart, partSlug } from '../lib/siteNav'
 export { parsePart, partSlug }
 
 /**
- * A page's category, the last segment of its path (`/explore/<slug>`, `/character/<slug>`). Without
+ * A page's category, the last segment of its path (`/s/<slug>`, a snapshot's). Without
  * one (or with one the page doesn't know, or an old link's `?<param>=`), the path is set to the one
  * shown, so the sidebar marks it. `current`: the path already names it.
  */

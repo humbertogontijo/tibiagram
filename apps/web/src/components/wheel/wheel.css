@@ -16,29 +16,6 @@
 
 /* ---- toolbar ---- */
 
-.wheel-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-
-.wheel-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-size: var(--fs-xs);
-  color: var(--muted);
-}
-
-.wheel-num {
-  width: 6.5em;
-}
-
 .wheel-points {
   display: flex;
   flex-direction: column;
@@ -52,13 +29,6 @@
 
 .wheel-points.over strong {
   color: var(--danger);
-}
-
-.wheel-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-left: auto;
 }
 
 .wheel-import {

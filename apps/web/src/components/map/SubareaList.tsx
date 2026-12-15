@@ -1,7 +1,8 @@
 /**
- * The list every map tool groups by: one row per subarea (its name and area, a short meta line, a
- * value on the right, a few monster looks), the selected subarea pinned first and open, and
- * "show more" paging. What an open row shows is the tool's (usually `MonsterGroups`).
+ * The list every map tool groups by (bestiary, bosses, NPCs, Echo Wardens): one row per subarea, the
+ * same in every tool (its name and area, today's tags, a value on the right, a few looks), the
+ * selected subarea pinned first and open, and "show more" paging. No line of details: a row stays
+ * one line and its looks. What an open row shows is the tool's (usually `MonsterGroups`).
  */
 import { useState, type ReactNode } from 'react'
 import { useCatalogState } from '../../data/CatalogProvider'
@@ -9,13 +10,16 @@ import { monsterOf } from '../../data/catalog'
 import { MonsterArt } from '../LookSprite'
 import { useT } from '../../i18n'
 
+/** A row that isn't a subarea, opened on its own. */
+export type ExtraRow = { row: SubareaRow; open: boolean; onPick: () => void; body: ReactNode }
+
 export type SubareaRow = {
   id: number
   name: string
   /** The area listing it (Thais, Edron, …). */
   area: string
-  /** A muted line under the name ("4 monsters · 1,074 tiles"). */
-  meta?: ReactNode
+  /** Tags after the name (today's boosted creature, a world change). */
+  tags?: ReactNode
   /** The figure on the right ("+1,240"), and a muted note under it. */
   value?: ReactNode
   note?: ReactNode
@@ -38,6 +42,7 @@ export function SubareaList({
   renderOpen,
   empty,
   top,
+  last,
 }: {
   rows: SubareaRow[]
   /** The subarea selected on the map (0: none). */
@@ -53,7 +58,9 @@ export function SubareaList({
   empty: ReactNode
   /** A row pinned above everything that isn't a subarea (the travelling traders), opened by its
    * own `open` and `onPick`. */
-  top?: { row: SubareaRow; open: boolean; onPick: () => void; body: ReactNode }
+  top?: ExtraRow
+  /** A row after the subareas that isn't one (the bosses with no known place). */
+  last?: ExtraRow
 }) {
   const t = useT()
   const [limit, setLimit] = useState(PAGE)
@@ -83,7 +90,12 @@ export function SubareaList({
           {t('map.showMore', { n: rest.length - limit })}
         </button>
       )}
-      {!rows.length && !pinned && !top && <p className="muted small">{empty}</p>}
+      {last && (
+        <ul className="sub-rows">
+          <Row row={last.row} open={last.open} onPick={last.onPick} renderOpen={() => last.body} />
+        </ul>
+      )}
+      {!rows.length && !pinned && !top && !last && <p className="muted small">{empty}</p>}
     </>
   )
 }
@@ -96,7 +108,7 @@ function Row({ row: r, open, onPick, renderOpen }: { row: SubareaRow; open: bool
         <span className="grow">
           <b>{r.name}</b>
           {r.area && <span className="muted small"> · {r.area}</span>}
-          {r.meta && <span className="muted small sub-item-meta">{r.meta}</span>}
+          {r.tags && <> {r.tags}</>}
         </span>
         {(r.value != null || r.note != null) && (
           <span className="num sub-item-value">

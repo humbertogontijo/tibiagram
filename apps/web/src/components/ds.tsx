@@ -20,8 +20,7 @@ import {
 } from '@/components/shadcn/breadcrumb'
 import { Button } from '@/components/shadcn/button'
 import { cn } from '@/lib/utils'
-import { parsePart, TOOLS } from '../lib/siteNav'
-import { PART_LABEL } from '../lib/completion'
+import { CHARACTER_AREAS, CHARACTER_PATH, navPlace } from '../lib/siteNav'
 import { useT } from '../i18n'
 
 const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ')
@@ -37,7 +36,7 @@ export type Crumb = { label: ReactNode; to?: string }
 
 /**
  * A page's title, the line under it and its actions. One per page. Above the title, the way here
- * (Home › Explore › Bestiary), worked out from the route unless `crumbs` says otherwise; beside it,
+ * (Home › Bestiary › Echo Wardens), worked out from the route unless `crumbs` says otherwise; beside it,
  * a button that copies the page's link.
  */
 export function PageHeader({
@@ -125,19 +124,30 @@ function CopyLinkButton() {
   )
 }
 
-/** The way to the current page, from the route: a tool or an Explore category under its page. */
+/** The way to the current page, from the route: a page under its group (Bosses › Spawn chances), the character's pages under it. */
 function useRouteCrumbs(title: ReactNode): Crumb[] {
   const t = useT()
   const { pathname } = useLocation()
   const [seg, sub] = pathname.split('/').filter(Boolean)
   if (!seg) return []
-  if (seg === 'tools' && sub) {
-    const tool = TOOLS.find((x) => x.id === sub)
-    return [{ label: t('nav.tools'), to: '/tools' }, { label: tool ? t(tool.label) : title }]
+  const place = navPlace(pathname)
+  if (place) {
+    const { group, area } = place
+    const page = area.parts.find((p) => p.href === pathname)
+    const groupLabel = t(group.label)
+    // A group's page of its own name (Bestiary › Bestiary) is the group.
+    if (page && page.label() === groupLabel && area.parts.length === 1) return [{ label: groupLabel }]
+    return [
+      { label: groupLabel, to: group.href },
+      ...(area.parts.length > 1 ? [{ label: area.label(), to: area.href }] : []),
+      { label: page ? page.label() : title },
+    ]
   }
-  if (seg === 'explore')
-    return [{ label: t('nav.explore'), to: '/explore' }, ...(sub ? [{ label: PART_LABEL[parsePart(sub, 'achievements')] }] : [])]
-  if (seg === 'collections' && sub) return [{ label: t('nav.collections'), to: '/collections' }, { label: title }]
+  if (`/${seg}` !== CHARACTER_PATH && CHARACTER_AREAS.some((a) => a.href === `/${seg}`)) {
+    const mine = { label: t('nav.character'), to: CHARACTER_PATH }
+    if (seg === 'collections' && sub) return [mine, { label: t('nav.collections'), to: '/collections' }, { label: title }]
+    return [mine, { label: title }]
+  }
   return [{ label: title }]
 }
 
@@ -418,6 +428,32 @@ export function Stat({
       {bar && <span className="stat-bar" style={bar} aria-hidden />}
       {note && <span className="stat-note">{note}</span>}
     </div>
+  )
+}
+
+// ---- tool settings -----------------------------------------------------------------------
+
+/**
+ * A tool's settings, over the tool (the wheel's vocation and level, exercise weapons' vocation and
+ * skill): a card of `ToolField`s side by side, the same fields and controls as any form; `actions`
+ * at the right, full-size buttons so the row keeps one height.
+ */
+export function ToolBar({ actions, children }: { actions?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="card card-pad tool-settings">
+      {children}
+      {actions && <div className="tool-settings-actions">{actions}</div>}
+    </div>
+  )
+}
+
+/** One setting in a `ToolBar`: a `.field` (label over its control). A number input takes `tool-settings-num`. */
+export function ToolField({ label, title, children }: { label: ReactNode; title?: string; children: ReactNode }) {
+  return (
+    <label className="field" title={title}>
+      <span className="field-label">{label}</span>
+      {children}
+    </label>
   )
 }
 

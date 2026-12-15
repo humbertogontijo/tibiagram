@@ -64,7 +64,7 @@ export function SpawnPlaces({
     <div className="spawn-places">
       <label className="spawn-floor">
         <span className="muted small">{t('map.floor')}</span>
-        <select className="input select" value={floors.some((f) => f.z === z) ? z : ''} onChange={(e) => onFloor(Number(e.target.value))}>
+        <select className="select" value={floors.some((f) => f.z === z) ? z : ''} onChange={(e) => onFloor(Number(e.target.value))}>
           {!floors.some((f) => f.z === z) && (
             <option value="" disabled>
               {t('map.noneOnFloor', { z })}

@@ -16,7 +16,6 @@ import { useMarketFile } from '../data/market'
 import { useMarketPrices } from '../data/marketPrices'
 import { imbuementCost, type ImbuementCost, type UnitPrice } from '../lib/imbuements'
 import { ageText, goldShort, isStale, type ShownPrice } from '../lib/market'
-import { InfoTip } from './InfoTip'
 import { ListBar } from './ListControls'
 import { MarketInputButton } from './MarketInput'
 import { useListView } from './useListView'
@@ -105,9 +104,6 @@ export function ImbuementCosts() {
 
   return (
     <div className="stack gap-3">
-      <p className="muted small">
-        {t('imb.intro')} <InfoTip>{t('imb.introHelp')}</InfoTip>
-      </p>
       <ImbuingWindow
         rows={rows}
         selected={selected}

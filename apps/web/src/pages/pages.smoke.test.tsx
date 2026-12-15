@@ -27,16 +27,20 @@ afterAll(() => {
 const PAGES: [path: string, load: () => Promise<Record<string, unknown>>, name: string][] = [
   ['/', () => import('./Home'), 'HomePage'],
   ['/add', () => import('./AddCharacter'), 'AddCharacterPage'],
-  ['/character', () => import('./Character'), 'CharacterPage'],
+  // The character overview, a category (with no character: by rarity) and tools (pages/SitePage.tsx).
+  ['/character', () => import('./SitePage'), 'SitePage'],
+  ['/bestiary', () => import('./SitePage'), 'SitePage'],
+  ['/titles', () => import('./SitePage'), 'SitePage'],
+  ['/map', () => import('./SitePage'), 'SitePage'],
+  ['/party', () => import('./SitePage'), 'SitePage'],
+  ['/charms', () => import('./SitePage'), 'SitePage'],
   ['/s', () => import('./Share'), 'SharePage'],
   ['/snapshot/auction', () => import('./Snapshot'), 'SnapshotPage'],
   ['/today', () => import('./Brief'), 'BriefPage'],
   ['/compare', () => import('./Compare'), 'ComparePage'],
-  ['/explore', () => import('./Explore'), 'ExplorePage'],
   ['/collections', () => import('./Collections'), 'CollectionsPage'],
   ['/collections/x', () => import('./Collections'), 'CollectionPage'],
   ['/account', () => import('./Account'), 'AccountPage'],
-  ['/tools', () => import('./Tools'), 'ToolsPage'],
   ['/about', () => import('./About'), 'AboutPage'],
   ['/styleguide', () => import('./Styleguide'), 'StyleguidePage'],
 ]
@@ -73,7 +77,7 @@ async function render(path: string, Page: ComponentType, withCatalog: boolean): 
         worlds: ['Antica'],
       })
     : null
-  const route = path.replace(/\/x$/, '/:id')
+  const route = Page.name === 'SitePage' ? '/:page' : path.replace(/\/x$/, '/:id')
   return renderToString(
     <StaticCatalogProvider catalog={catalog}>
       <NotificationsProvider>

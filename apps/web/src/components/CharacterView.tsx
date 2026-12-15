@@ -24,7 +24,7 @@ import { useCountResets, useScoreParts, useStoredChoice } from "../data/prefs";
 import { Showcase } from "./CharacterBits";
 import { CharacterHeader } from "./CharacterHeader";
 import { CategoryPanel } from "./CategoryPanel";
-import { CompletionCard, SourceBanner } from "./Completion";
+import { CompletionCard } from "./Completion";
 import { IconCheck, IconEdit, IconImage, IconPaste, IconPlus, IconTrophy } from "./icons";
 import { AchievementImportDialog } from "./AchievementImportDialog";
 import { AddItemsDialog } from "./AddItemsDialog";
@@ -55,15 +55,7 @@ const IMPORT_TABS = new Set<PartKey>(["achievements", "quests", "outfits", "moun
 /** Nothing to save to (a character shown read-only). */
 const noSave = () => {};
 
-export function CharacterView({
-  catalog,
-  character: saved,
-  editable,
-  onChange,
-  headerActions,
-  banner,
-  afterSummary,
-}: {
+type ViewProps = {
   catalog: Catalog;
   character: Character;
   editable: boolean;
@@ -72,22 +64,49 @@ export function CharacterView({
   banner?: ReactNode;
   /** Under the completion card, above the category lists (the character's collections). */
   afterSummary?: ReactNode;
-}) {
-  const [params] = useSearchParams();
-  const [parts, togglePart, resetParts] = useScoreParts();
-  const [resets] = useCountResets();
-  const lang = useLang();
+};
+
+/**
+ * A character with its categories as tabs in its own path (`/s/<cat>`, a snapshot's): a shared or
+ * auctioned character, shown whole on one page.
+ */
+export function CharacterView(props: ViewProps) {
+  const [parts] = useScoreParts();
   // Without a category in the path, the page reopens on the category last looked at (first: the first one counted).
   const [lastTab, setLastTab] = useStoredChoice<PartKey>(
     "tibiagram.tab",
     TABS,
     parsePart(null, parts.find((k): k is PartKey => k !== "echo") ?? "charm"),
   );
-  const { part, current, go: goTab } = usePartPath("tab", lastTab);
-  // The category opened (from the tabs, the sidebar or a link) is the one the page reopens on.
+  const { part, current, go } = usePartPath("tab", lastTab);
+  // The category opened (from the tabs or a link) is the one the page reopens on.
   useEffect(() => {
     if (current && part !== lastTab) setLastTab(part);
   }, [current, part, lastTab, setLastTab]);
+  // Older links carried a sub-list of the bestiary tab (`sub`) and the To do / All view (`list`).
+  return <CharacterBody {...props} part={part} goPart={(k) => go(k, ["sub", "list"])} />;
+}
+
+/**
+ * The selected character on the site's pages: its overview (`part` null: the score card and its
+ * collections) or one category's list (`/bestiary`, `/outfits`…). `goPart` opens a category's page;
+ * the view stays mounted across them, so an edit draft carries from one category to the next.
+ */
+export function CharacterBody({
+  catalog,
+  character: saved,
+  editable,
+  onChange,
+  headerActions,
+  banner,
+  afterSummary,
+  part,
+  goPart,
+}: ViewProps & { part: PartKey | null; goPart: (k: PartKey) => void }) {
+  const [params] = useSearchParams();
+  const [parts, togglePart, resetParts] = useScoreParts();
+  const [resets] = useCountResets();
+  const lang = useLang();
   // The score card: the full card, or a strip that leaves the room to the lists.
   const [cardPref, setCardPref] = useStoredChoice<"auto" | "full" | "compact">(
     "tibiagram.card",
@@ -96,8 +115,7 @@ export function CharacterView({
   );
   const tabsRef = useRef<HTMLDivElement>(null);
   const go = (next: PartKey, scroll = false) => {
-    // Older links carried a sub-list of the bestiary tab (`sub`) and the To do / All view (`list`).
-    goTab(next, ["sub", "list"]);
+    goPart(next);
     if (scroll)
       requestAnimationFrame(() => {
         const section = tabsRef.current;
@@ -109,7 +127,7 @@ export function CharacterView({
         window.scrollTo({ top, behavior: "smooth" });
       });
   };
-  const metric = PART_METRIC[part];
+  const metric = part ? PART_METRIC[part] : undefined;
   // Input from the game: the bestiary's for Echo Wardens and Animus Masteries too (the Cyclopedia
   // scan reads their corner marks on the bestiary pages).
   const gameMetric =
@@ -186,11 +204,12 @@ export function CharacterView({
   const sources = editing ? undefined : allSources;
   // Once every counted category has its data, the card opens as a strip (the player can switch).
   const filled = allSources != null && !completion.parts.some((k) => allSources[k].status === "todo");
-  const compact = editable && (cardPref === "compact" || (cardPref === "auto" && filled));
+  // The overview is the card: always whole there.
+  const compact = part != null && editable && (cardPref === "compact" || (cardPref === "auto" && filled));
   // What one more finished entry in the open category adds to the score, in percent points.
   const counted = completion.parts.filter((k) => completion.max[k] > 0);
   const scoreGain =
-    completion.parts.includes(part) && completion.max[part] > 0
+    part && completion.parts.includes(part) && completion.max[part] > 0
       ? 100 / (completion.max[part] * counted.length)
       : undefined;
   function apply() {
@@ -317,7 +336,7 @@ export function CharacterView({
                     <IconEdit /> {t("view.editing")}
                   </span>
                 ) : (
-                  <button type="button" className="btn" onClick={startEditing}>
+                  part && <button type="button" className="btn" onClick={startEditing}>
                     <IconEdit /> {t("view.edit")}
                   </button>
                 ))}
@@ -357,18 +376,19 @@ export function CharacterView({
           name={character.name}
           onAxis={(a) => {
             // An area opens on its first category; picking the open one keeps its category.
-            if (axisOfTab(part) !== a) go(AXIS_TABS[a][0]);
+            if (!part || axisOfTab(part) !== a) go(AXIS_TABS[a][0]);
           }}
           onToggle={togglePart}
           onReset={resetParts}
           sources={sources}
-          selected={axisOfTab(part)}
+          selected={part ? axisOfTab(part) : undefined}
           compact={compact}
           onCompact={editable ? (on) => setCardPref(on ? "compact" : "full") : undefined}
         />
 
         {!editing && !compact && afterSummary}
 
+        {part && (
         <section
           ref={tabsRef}
           className="part-section"
@@ -381,7 +401,6 @@ export function CharacterView({
             selected={part}
             onSelect={(k) => go(k)}
           />
-          {sources && <SourceBanner source={sources[part]} />}
 
           {part === "titles" ? (
             <TitlesPanel
@@ -451,6 +470,7 @@ export function CharacterView({
             />
           )}
         </section>
+        )}
 
         {/* With the card as a strip the lists come first; the collections follow them. */}
         {!editing && compact && afterSummary}
@@ -489,7 +509,7 @@ export function CharacterView({
                 </span>
               </span>
             </span>
-            {IMPORT_TABS.has(part) && (
+            {part && IMPORT_TABS.has(part) && (
               <button
                 type="button"
                 className="btn btn-accent edit-bar-import"

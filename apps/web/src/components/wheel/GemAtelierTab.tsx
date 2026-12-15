@@ -241,11 +241,11 @@ export function GemAtelierTab({ plan, setPlan, query }: { plan: Plan; setPlan: (
                 <div key={position} className="wheel-reshape">
                   <div className="small wheel-reshape-effect">{modLines(kind, mod, voc, grades).join(' · ')}</div>
                   <div className="wheel-reshape-row">
-                    <Link to={`/tools/fragment-workshop?${query}`} title={tr('skill_wheel_dialog_fragment_workshop_tab_caption')}>
+                    <Link to={`/fragment-workshop?${query}`} title={tr('skill_wheel_dialog_fragment_workshop_tab_caption')}>
                       <ModSlot kind={kind} mod={mod} grades={grades} voc={voc} />
                     </Link>
                     <div className="wheel-reshape-pick">
-                      <select className="input input-sm" value={mod} aria-label={tr('skill_wheel_atelier_reshape')} onChange={(e) => setMod(position, Number(e.target.value))}>
+                      <select className="select select-sm" value={mod} aria-label={tr('skill_wheel_atelier_reshape')} onChange={(e) => setMod(position, Number(e.target.value))}>
                         {choices.map((c) => (
                           <option key={c} value={c}>
                             {modName(kind, c)}
@@ -290,7 +290,7 @@ export function GemAtelierTab({ plan, setPlan, query }: { plan: Plan; setPlan: (
               }}
             />
             <select
-              className="input input-sm"
+              className="select select-sm"
               value={quality}
               aria-label={tr('skill_wheel_atelier_gem_quality_filter_all')}
               onChange={(e) => {

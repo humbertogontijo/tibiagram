@@ -175,7 +175,7 @@ export function MonsterExtraPanel({
   const ranked = !planning && (list.sort.value === 'rarest' || list.sort.value === 'common')
 
   return (
-    <div className="stack gap-3">
+    <div className="stack gap-4">
       <ListBar
         list={list}
         search={{ label: t('cat.search', { n: rows.length, what: '' }), placeholder: t('cat.search', { n: rows.length, what: '' }) }}

@@ -10,8 +10,9 @@ import { codeFromInput, decodeWheel, encodeWheel } from '../../lib/wheel/code'
 import { emptyWheel, spentPoints, VOCATIONS, type Vocation } from '../../lib/wheel/model'
 import { tr } from '../../lib/wheel/text'
 import { useToast } from '../ui'
+import { ToolBar, ToolField } from '../ds'
 import { fmt, useT } from '../../i18n'
-import { usePlan, wheelVocation } from './usePlan'
+import { planFor, usePlan, wheelVocation } from './usePlan'
 import { wheelImage } from './StripIcon'
 import { WheelTab } from './WheelTab'
 import { GemAtelierTab } from './GemAtelierTab'
@@ -68,47 +69,55 @@ export function WheelPlanner({ tool }: { tool: WheelTool }) {
 
   return (
     <div className="wheel-planner">
-      <div className="wheel-bar">
-        <label className="wheel-field">
-          <span>{t('wheel.vocation')}</span>
-          <select className="input input-sm" value={plan.wheel.vocation} onChange={(e) => setVocation(Number(e.target.value) as Vocation)}>
+      <ToolBar
+        actions={
+          <>
+            <button type="button" className="btn" onClick={() => copy(code, t('wheel.codeCopied'))} title={tr('skill_wheel_dialog_copy_exportstring_to_clipboard_tooltip')}>
+              {t('wheel.copyCode')}
+            </button>
+            <button type="button" className="btn" onClick={() => copy(`${location.origin}${location.pathname}?${query}`, t('wheel.linkCopied'))}>
+              {t('wheel.copyLink')}
+            </button>
+            <button type="button" className="btn" aria-expanded={importing} onClick={() => setImporting((x) => !x)}>
+              {t('wheel.import')}
+            </button>
+            <button type="button" className="btn" onClick={() => setPlan({ ...plan, wheel: emptyWheel(plan.wheel.vocation), gems: [] })} disabled={!spent && !plan.wheel.vessels.some(Boolean) && !plan.gems.length}>
+              {t('wheel.reset')}
+            </button>
+          </>
+        }
+      >
+        <ToolField label={t('wheel.vocation')}>
+          <select className="select" value={plan.wheel.vocation} onChange={(e) => setVocation(Number(e.target.value) as Vocation)}>
             {VOCATIONS.map((v) => (
               <option key={v} value={v}>
                 {t(VOCATION_KEYS[v])}
               </option>
             ))}
           </select>
-        </label>
-        <label className="wheel-field">
-          <span>{t('wheel.level')}</span>
+        </ToolField>
+        <ToolField label={t('wheel.level')}>
           <input
-            className="input input-sm wheel-num"
+            className="input tool-settings-num"
             type="number"
             min={1}
             max={5000}
             value={plan.level}
             onChange={(e) => setPlan({ ...plan, level: Math.max(1, Math.min(5000, Math.floor(Number(e.target.value) || 1))) })}
           />
-        </label>
-        <label className="wheel-field" title={t('wheel.extraHint')}>
-          <span>{t('wheel.extra')}</span>
+        </ToolField>
+        <ToolField label={t('wheel.extra')} title={t('wheel.extraHint')}>
           <input
-            className="input input-sm wheel-num"
+            className="input tool-settings-num"
             type="number"
             min={0}
             max={1000}
             value={plan.extra}
             onChange={(e) => setPlan({ ...plan, extra: Math.max(0, Math.min(1000, Math.floor(Number(e.target.value) || 0))) })}
           />
-        </label>
+        </ToolField>
         {character?.level != null && charVoc != null && (charVoc !== plan.wheel.vocation || character.level !== plan.level) && (
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() =>
-              setPlan(charVoc === plan.wheel.vocation ? { ...plan, level: character.level! } : { ...plan, level: character.level!, wheel: emptyWheel(charVoc), gems: [] })
-            }
-          >
+          <button type="button" className="btn" onClick={() => setPlan(planFor(plan, charVoc, character.level, null))}>
             {t('wheel.useCharacter', { name: character.name })}
           </button>
         )}
@@ -116,21 +125,7 @@ export function WheelPlanner({ tool }: { tool: WheelTool }) {
           <span className="muted small">{tr('skill_wheel_skill_promotion_points_captions')}</span>
           <strong>{tr('count_slash_total', fmt(left), fmt(available))}</strong>
         </div>
-        <div className="wheel-actions">
-          <button type="button" className="btn btn-sm" onClick={() => copy(code, t('wheel.codeCopied'))} title={tr('skill_wheel_dialog_copy_exportstring_to_clipboard_tooltip')}>
-            {t('wheel.copyCode')}
-          </button>
-          <button type="button" className="btn btn-sm" onClick={() => copy(`${location.origin}${location.pathname}?${query}`, t('wheel.linkCopied'))}>
-            {t('wheel.copyLink')}
-          </button>
-          <button type="button" className="btn btn-sm" aria-expanded={importing} onClick={() => setImporting((x) => !x)}>
-            {t('wheel.import')}
-          </button>
-          <button type="button" className="btn btn-sm" onClick={() => setPlan({ ...plan, wheel: emptyWheel(plan.wheel.vocation), gems: [] })} disabled={!spent && !plan.wheel.vessels.some(Boolean) && !plan.gems.length}>
-            {t('wheel.reset')}
-          </button>
-        </div>
-      </div>
+      </ToolBar>
       {importing && (
         <form
           className="wheel-import"
@@ -140,13 +135,13 @@ export function WheelPlanner({ tool }: { tool: WheelTool }) {
           }}
         >
           <input
-            className="input input-sm grow"
+            className="input grow"
             autoFocus
             value={importText}
             placeholder={tr('skill_wheel_manage_presets_import_string_placeholder')}
             onChange={(e) => setImportText(e.target.value)}
           />
-          <button type="submit" className="btn btn-sm btn-primary" disabled={!importText.trim()}>
+          <button type="submit" className="btn btn-primary" disabled={!importText.trim()}>
             {t('wheel.import')}
           </button>
         </form>
@@ -154,7 +149,7 @@ export function WheelPlanner({ tool }: { tool: WheelTool }) {
 
       <nav className="wheel-tabs" aria-label={tr('skill_wheel_dialog_caption')}>
         {TABS.map((x) => (
-          <Link key={x.id} to={`/tools/${x.id}?${query}`} aria-current={x.id === tool ? 'page' : undefined} className="wheel-tab">
+          <Link key={x.id} to={`/${x.id}?${query}`} aria-current={x.id === tool ? 'page' : undefined} className="wheel-tab">
             <img src={wheelImage(x.icon)} alt="" className="wheel-pixel" />
             {x.label()}
           </Link>

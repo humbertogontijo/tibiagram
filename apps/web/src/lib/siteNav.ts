@@ -1,14 +1,17 @@
 /**
- * The site's map: the pages in the sidebar, the Explore categories and the tools under them. The
- * sidebar, the page header's breadcrumbs and the search all read it, so they name things alike.
+ * The site's map: what a player does (bestiary, bosses, quests, collect, tools, trade), each holding the
+ * categories they complete and the tools that help with them. The sidebar, the page header's
+ * breadcrumbs and the search all read it, so they name things alike.
+ *
+ * Every category and tool is a page at the top level (`/bestiary`, `/charms`, `/map`), so a page can
+ * move between groups without breaking links. A category page shows the selected character's
+ * progress, or the whole list by rarity without one (`pages/Character.tsx`).
  */
-import { AXES, AXIS_LABEL, AXIS_PARTS, PART_LABEL, PARTS, type PartKey } from './completion'
+import { AXES, AXIS_PARTS, PART_LABEL, PARTS, type Axis, type PartKey } from './completion'
 import { t, type MessageKey } from '../i18n'
 
-/** The tools, each a page at /tools/<id> (label: an i18n key), in their groups' order. */
+/** The tools, each a page at /<id> (label: an i18n key). */
 export const TOOLS = [
-  { id: 'finder', label: 'tools.finder' },
-  { id: 'party', label: 'tools.party' },
   { id: 'spawn-chances', label: 'tools.spawnChances' },
   { id: 'creature-checker', label: 'tools.checker' },
   { id: 'wheel', label: 'wheel.tab.wheel' },
@@ -16,6 +19,7 @@ export const TOOLS = [
   { id: 'fragment-workshop', label: 'wheel.tab.workshop' },
   { id: 'imbuements', label: 'tools.imbuements' },
   { id: 'exercise', label: 'tools.exercise' },
+  { id: 'party', label: 'tools.party' },
   { id: 'items', label: 'tools.cyclopediaItems' },
   { id: 'charms', label: 'tools.charms' },
   { id: 'map', label: 'nav.map' },
@@ -25,7 +29,10 @@ export const TOOLS = [
 
 export type ToolId = (typeof TOOLS)[number]['id']
 
-/** Each category's name in a path (`/explore/<slug>`, `/character/<slug>`): its label's (the bestiary tab's key is `charm`). */
+/** The character overview: the score card and collections of the character selected in the account menu. */
+export const CHARACTER_PATH = '/character'
+
+/** Each category's name in a path (`/<slug>`): its label's (the bestiary's key is `charm`). */
 const PART_SLUG: Partial<Record<PartKey, string>> = { charm: 'bestiary', boss: 'bosstiary' }
 export const partSlug = (k: PartKey): string => PART_SLUG[k] ?? k
 
@@ -34,23 +41,25 @@ export function parsePart(v: string | null, fallback: PartKey): PartKey {
   return PARTS.find((k) => partSlug(k) === v) ?? fallback
 }
 
-export const exploreHref = (k: PartKey) => `/explore/${partSlug(k)}`
+/** A category's page. */
+export const partHref = (k: PartKey) => `/${partSlug(k)}`
+/** A tool's page. */
+export const toolHref = (id: ToolId) => `/${id}`
+export const toolLabel = (id: ToolId) => t(TOOLS.find((x) => x.id === id)!.label)
 
-/** The Explore categories, in the score's order, with their links. */
-export const EXPLORE = PARTS.map((k) => ({ key: k, href: exploreHref(k), label: () => PART_LABEL[k] }))
+/** What a top-level path segment shows: a category, a tool, or nothing the site knows. */
+export type SitePage = { kind: 'part'; part: PartKey } | { kind: 'tool'; tool: ToolId }
+export function sitePageOf(slug: string | undefined): SitePage | null {
+  const part = PARTS.find((k) => partSlug(k) === slug)
+  if (part) return { kind: 'part', part }
+  const tool = TOOLS.find((x) => x.id === slug)
+  return tool ? { kind: 'tool', tool: tool.id } : null
+}
 
-export const characterHref = (k: PartKey) => `/character/${partSlug(k)}`
-
-/** A page's categories grouped by score area, each area opening on its first category. */
-const areas = (href: (k: PartKey) => string) =>
-  AXES.map((a) => ({
-    key: a,
-    href: href(AXIS_PARTS[a][0]),
-    label: () => AXIS_LABEL[a],
-    parts: AXIS_PARTS[a].map((k) => ({ key: k, href: href(k), label: () => PART_LABEL[k] })),
-  }))
-
-/** A group in the sidebar's tree: opens on its first page; lists its pages while you're on one. */
+/**
+ * A row in a sidebar group: opens on its first page, and is the current row on any of its pages (the
+ * Wheel of Destiny's tabs are pages of their own, switched by the page's tabs, not listed here).
+ */
 export type NavArea = {
   key: string
   href: string
@@ -58,32 +67,74 @@ export type NavArea = {
   parts: { key: string; href: string; label: () => string }[]
 }
 
-/** The character page's and Explore's categories, by area (the sidebar's tree). */
-export const CHARACTER_AREAS: NavArea[] = areas(characterHref)
-export const EXPLORE_AREAS: NavArea[] = areas(exploreHref)
+const part = (k: PartKey) => ({ key: k, href: partHref(k), label: () => PART_LABEL[k] })
+const tool = (id: ToolId) => ({ key: id, href: toolHref(id), label: () => toolLabel(id) })
+const one = (p: NavArea['parts'][number]): NavArea => ({ ...p, parts: [p] })
+/** A row standing for several pages (the Wheel of Destiny's three tabs). */
+const many = (key: string, label: () => string, parts: NavArea['parts']): NavArea => ({ key, href: parts[0]!.href, label, parts })
 
-const toolHref = (id: ToolId) => `/tools/${id}`
-const TOOL_GROUPS: { key: string; label: MessageKey; tools: ToolId[] }[] = [
-  { key: 'hunting', label: 'tools.group.hunting', tools: ['finder', 'party'] },
-  { key: 'bosses', label: 'tools.group.bosses', tools: ['spawn-chances', 'creature-checker'] },
-  { key: 'wheel', label: 'tools.group.wheel', tools: ['wheel', 'gem-atelier', 'fragment-workshop'] },
-  { key: 'build', label: 'tools.group.build', tools: ['imbuements', 'exercise'] },
-  { key: 'cyclopedia', label: 'tools.group.cyclopedia', tools: ['items', 'charms', 'map', 'houses'] },
-  { key: 'market', label: 'tools.market', tools: ['market'] },
+export type NavGroupKey = 'bestiary' | 'bosses' | 'quests' | 'collect' | 'tools' | 'trade'
+
+/** A sidebar group: what a player does, with its categories and tools. */
+export type NavGroup = { key: NavGroupKey; label: MessageKey; href: string; areas: NavArea[] }
+
+const group = (key: NavGroupKey, label: MessageKey, areas: NavArea[]): NavGroup => ({ key, label, href: areas[0]!.href, areas })
+
+export const NAV_GROUPS: NavGroup[] = [
+  group('bestiary', 'axis.bestiary', AXIS_PARTS.bestiary.map((k) => one(part(k)))),
+  group('bosses', 'nav.group.bosses', [one(part('boss')), one(tool('spawn-chances')), one(tool('creature-checker'))]),
+  group('quests', 'nav.group.quests', [one(part('quests')), one(part('achievements')), one(part('titles'))]),
+  group('collect', 'nav.group.collect', AXIS_PARTS.collection.map((k) => one(part(k)))),
+  group('tools', 'nav.group.tools', [
+    many('wheel', () => t('tools.group.wheel'), (['wheel', 'gem-atelier', 'fragment-workshop'] as const).map(tool)),
+    one(tool('charms')),
+    one(tool('imbuements')),
+    one(tool('exercise')),
+    one(tool('party')),
+  ]),
+  group('trade', 'nav.group.trade', [one(tool('market')), one(tool('items')), one(tool('houses'))]),
 ]
 
-/** The tools by what they're for. */
-export const TOOL_AREAS: NavArea[] = TOOL_GROUPS.map((g) => ({
-  key: g.key,
-  href: toolHref(g.tools[0]),
-  label: () => t(g.label),
-  parts: g.tools.map((id) => ({ key: id, href: toolHref(id), label: () => t(TOOLS.find((x) => x.id === id)!.label) })),
-}))
+/** The character's pages: its overview first (the section opens on it, as the others open on their first page). */
+export const CHARACTER_AREAS: NavArea[] = [
+  one({ key: 'character', href: CHARACTER_PATH, label: () => t('nav.character') }),
+  one({ key: 'compare', href: '/compare', label: () => t('nav.compare') }),
+  one({ key: 'collections', href: '/collections', label: () => t('nav.collections') }),
+]
 
-const SLUGS = new Set(PARTS.map(partSlug))
+/** Whether a sidebar row's pages include the path (a collection's page is under Collections). */
+export const areaHas = (a: NavArea, pathname: string) =>
+  a.parts.some((p) => p.href === pathname || pathname.startsWith(`${p.href}/`))
 
-/** The page a path shows, without the category it's open on (switching categories stays on the page). */
+/** The group a top-level page is in, and its row there. */
+export function navPlace(pathname: string): { group: NavGroup; area: NavArea } | null {
+  for (const g of NAV_GROUPS) for (const a of g.areas) if (areaHas(a, pathname)) return { group: g, area: a }
+  return null
+}
+
+/** The categories a category page switches between in place (its score area's: the bestiary's three, say). */
+export const axisOfPart = (k: PartKey): Axis => AXES.find((a) => AXIS_PARTS[a].includes(k))!
+
+/**
+ * The page a path shows, for scrolling to the top on a new one: a category's score area is one
+ * page (switching between its categories stays where you are).
+ */
 export function pagePath(pathname: string): string {
-  const m = /^(.+)\/([^/]+)\/?$/.exec(pathname)
-  return m && SLUGS.has(m[2]) ? m[1] : pathname
+  const page = sitePageOf(pathname.replace(/^\/|\/$/g, ''))
+  return page?.kind === 'part' ? `/area/${axisOfPart(page.part)}` : pathname
+}
+
+/** Where an old link (`/character/<cat>`, `/explore/<cat>`, `/tools/<id>`) now lives; null when it isn't one. */
+export function movedPath(pathname: string): string | null {
+  const m = /^\/(character|explore|tools)(?:\/([^/]+))?\/?$/.exec(pathname)
+  if (!m) return null
+  const [, base, slug] = m
+  if (base === 'character') return slug ? partHref(parsePart(slug, 'charm')) : null
+  if (base === 'explore') return partHref(parsePart(slug ?? null, 'charm'))
+  // Events moved to Today; the gem mod grades are the Wheel of Destiny's Fragment Workshop.
+  if (slug === 'events') return '/today'
+  if (slug === 'workshop') return toolHref('fragment-workshop')
+  // The Tools page itself (or a tool no longer here): the Tools section's first page.
+  const id = TOOLS.find((x) => x.id === slug)?.id
+  return id ? toolHref(id) : NAV_GROUPS.find((g) => g.key === 'tools')!.href
 }

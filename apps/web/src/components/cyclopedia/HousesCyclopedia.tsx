@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useActiveWorld } from '../../data/characters'
-import { GUILDHALL, houseDetails, SHOP, townStates, useHouses, useLoaded, type HouseRow, type HouseState } from '../../data/houses'
+import { auctionSortKey, GUILDHALL, houseDetails, SHOP, townStates, useHouses, useLoaded, type HouseRow, type HouseState } from '../../data/houses'
 import { fmt, fmtDate, useT } from '../../i18n'
 import { ClientPanel } from '../ClientPanel'
 import { mapHref } from '../map/mapLinks'
@@ -18,10 +18,10 @@ import './cyclopedia.css'
 
 type StateFilter = 'all' | 'auction' | 'rented' | 'free'
 type Kind = 'all' | 'houses' | 'guildhalls'
-type Sort = 'name' | 'size' | 'rent' | 'beds'
+type Sort = 'name' | 'size' | 'rent' | 'beds' | 'auction'
 const STATES: StateFilter[] = ['all', 'auction', 'rented', 'free']
 const KINDS: Kind[] = ['all', 'houses', 'guildhalls']
-const SORTS: Sort[] = ['name', 'size', 'rent', 'beds']
+const SORTS: Sort[] = ['name', 'size', 'rent', 'beds', 'auction']
 const pick = <T extends string>(list: T[], v: string | null): T => (list.includes(v as T) ? (v as T) : list[0]!)
 
 const isFree = (s: HouseState) => !s.rented && !s.auctioned
@@ -65,6 +65,7 @@ export function HousesCyclopedia() {
       size: (a, b) => b[5] - a[5],
       rent: (a, b) => b[3] - a[3],
       beds: (a, b) => b[4] - a[4],
+      auction: (a, b) => auctionSortKey(states.value?.get(a[0])) - auctionSortKey(states.value?.get(b[0])),
     }
     return list.sort((a, b) => by[sort](a, b) || by.name(a, b))
   }, [data, town, kind, state, sort, states.value])

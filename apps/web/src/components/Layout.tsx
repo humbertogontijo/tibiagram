@@ -1,11 +1,12 @@
 /**
  * The site's shell: a slim top bar (brand, search, alarms, language, theme, account) over a sidebar
- * of the site's pages (Explore's categories and the tools listed under them) and the page. From the
+ * of the site's pages (the character's, then bestiary, bosses, quests, collect, tools and trade,
+ * each with its categories and tools) and the page. From the
  * `lg` breakpoint the sidebar is docked; below it, the menu button opens it as a drawer.
  */
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { CalendarDays, ChevronRight, Compass, GitCompareArrows, House, Info, Menu, Search, User, Wrench } from 'lucide-react'
+import { CalendarDays, ChevronRight, House, Info, Map as MapIcon, Menu, Search, User } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
@@ -25,7 +26,6 @@ import { Button } from '@/components/shadcn/button'
 import { Kbd } from '@/components/shadcn/kbd'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/shadcn/collapsible'
 import { cn } from '@/lib/utils'
-import { CHARACTER_PATH } from './OpenCharacter'
 import { MapDialogHost, MapProvider } from './map/MapDialog'
 import { EntryDetailsProvider } from './OpenEntry'
 import { ItemDetailsHost, ItemDetailsProvider } from './ItemDetails'
@@ -40,7 +40,9 @@ import { CharacterSwitcher } from './CharacterSwitcher'
 import { MonsterAlarmMenu } from './MonsterAlarmMenu'
 import { BrandMark, IconAlert, IconMoon, IconSun } from './icons'
 import { useSyncSiteCharacters } from '../observer/siteSync'
-import { CHARACTER_AREAS, EXPLORE_AREAS, TOOL_AREAS, type NavArea } from '../lib/siteNav'
+import { useProfileRefresh } from '../data/profileRefresh'
+import { areaHas, CHARACTER_AREAS, CHARACTER_PATH, NAV_GROUPS, type NavArea } from '../lib/siteNav'
+import { NAV_GROUP_ICON } from './navIcons'
 import { fmt, fmtDate, LANGS, setLang, useLang, useT, type Lang } from '../i18n'
 
 export function Layout() {
@@ -48,6 +50,7 @@ export function Layout() {
   // Observer watches the worlds of your own characters only, not of ones shared with you.
   const own = useMemo(() => characters.filter((c) => c.source.kind !== 'shared'), [characters])
   useSyncSiteCharacters(own)
+  useProfileRefresh(useActiveCharacter() ?? undefined)
   const [searchOpen, setSearchOpen] = useState(false)
 
   return (
@@ -183,26 +186,24 @@ function AppSidebar() {
           <SidebarMenu className="gap-0.5">
             <NavRow to="/" end icon={<House />} label={t('nav.home')} />
             <NavRow to="/today" icon={<CalendarDays />} label={t('nav.today')} />
+            <NavRow to="/map" icon={<MapIcon />} label={t('nav.map')} />
           </SidebarMenu>
         </SidebarGroup>
 
-        <NavSection to={CHARACTER_PATH} icon={<User />} label={t('nav.character')}>
+        <NavSection
+          to={CHARACTER_PATH}
+          here={CHARACTER_AREAS.some((a) => areaHas(a, pathname))}
+          icon={<User />}
+          label={t('nav.character')}
+        >
           <AreaTree areas={CHARACTER_AREAS} />
         </NavSection>
 
-        <SidebarGroup className="mt-3 p-0">
-          <SidebarMenu className="gap-0.5">
-            <NavRow to="/compare" icon={<GitCompareArrows />} label={t('nav.compare')} />
-          </SidebarMenu>
-        </SidebarGroup>
-
-        <NavSection to="/explore" icon={<Compass />} label={t('nav.explore')}>
-          <AreaTree areas={EXPLORE_AREAS} />
-        </NavSection>
-
-        <NavSection to="/tools" icon={<Wrench />} label={t('nav.tools')}>
-          <AreaTree areas={TOOL_AREAS} />
-        </NavSection>
+        {NAV_GROUPS.map((g) => (
+          <NavSection key={g.key} to={g.href} here={g.areas.some((a) => areaHas(a, pathname))} icon={NAV_GROUP_ICON[g.key]} label={t(g.label)}>
+            <AreaTree areas={g.areas} />
+          </NavSection>
+        ))}
       </SidebarContent>
       <SidebarFooter className="border-t px-2 py-3">
         <SidebarMenu>
@@ -229,13 +230,11 @@ function NavRow({ to, end, icon, label }: { to: string; end?: boolean; icon: Rea
 }
 
 /**
- * A page with its parts listed under it (Explore's categories, the tools). Only the section you're in
- * is open; one you open (or close) by hand stays so until you enter or leave that section.
+ * A group with its pages listed under it (Bestiary: the bestiary, Echo Wardens, Animus Masteries). Only the group
+ * you're in is open; one you open (or close) by hand stays so until you enter or leave that group.
  */
-function NavSection({ to, icon, label, children }: { to: string; icon: ReactNode; label: string; children: ReactNode }) {
+function NavSection({ to, here, icon, label, children }: { to: string; here: boolean; icon: ReactNode; label: string; children: ReactNode }) {
   const t = useT()
-  const { pathname } = useLocation()
-  const here = pathname === to || pathname.startsWith(`${to}/`)
   // A choice made by hand, tied to where you were when you made it.
   const [manual, setManual] = useState<{ here: boolean; open: boolean } | null>(null)
   const open = manual && manual.here === here ? manual.open : here
@@ -268,40 +267,14 @@ function NavSection({ to, icon, label, children }: { to: string; icon: ReactNode
   )
 }
 
-/** A section's pages in groups; only the group you're in lists its pages. */
+/** A group's pages, a row each (one standing for several, like the Wheel of Destiny's tabs, is current on any). */
 function AreaTree({ areas }: { areas: NavArea[] }) {
   const { pathname } = useLocation()
-  return areas.map((a) => {
-    const open = a.parts.some((p) => p.href === pathname)
-    // A group of one page is that page.
-    if (a.parts.length < 2) return <SubRow key={a.key} to={a.href} active={open} label={a.label()} />
-    return (
-      <SubRow key={a.key} to={a.href} active={false} here={open} label={a.label()}>
-        {open && a.parts.map((p) => <SubRow key={p.key} to={p.href} active={p.href === pathname} label={p.label()} />)}
-      </SubRow>
-    )
-  })
+  return areas.map((a) => <SubRow key={a.key} to={a.href} active={areaHas(a, pathname)} label={a.label()} />)
 }
 
-/**
- * A part of a section; with children, a group of parts (the character's score areas) that lists
- * them while you're in it.
- */
-function SubRow({
-  to,
-  active,
-  here,
-  label,
-  icon,
-  children,
-}: {
-  to: string
-  active: boolean
-  here?: boolean
-  label: string
-  icon?: ReactNode
-  children?: ReactNode
-}) {
+/** A page in a group. */
+function SubRow({ to, active, label }: { to: string; active: boolean; label: string }) {
   return (
     <SidebarMenuSubItem>
       <SidebarMenuSubButton
@@ -311,15 +284,12 @@ function SubRow({
           'relative h-7 text-sm text-sidebar-foreground hover:text-foreground data-[active=true]:bg-transparent',
           activeBar,
           'before:-left-[9px]',
-          here && 'font-semibold text-foreground',
         )}
       >
         <Link to={to}>
-          {icon}
           <span>{label}</span>
         </Link>
       </SidebarMenuSubButton>
-      {children && <SidebarMenuSub className="mx-0 ml-2.5 gap-0 border-sidebar-border px-0 pl-2">{children}</SidebarMenuSub>}
     </SidebarMenuSubItem>
   )
 }

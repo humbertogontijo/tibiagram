@@ -10,7 +10,6 @@ import { monsterName, monsterOf, type Catalog } from '../../data/catalog'
 import { subareaHunts } from '../../lib/mapProgress'
 import { useBestiaryNow } from '../../data/bestiaryNow'
 import { useCharacters } from '../../data/characters'
-import { formatHours } from '../../lib/planner'
 import { MonsterArt } from '../LookSprite'
 import { SearchCombo, type ComboOption } from '../SearchCombo'
 import { MonsterGroups, useProgress } from './MonsterGroups'
@@ -84,31 +83,18 @@ export function BestiaryList({
     const looks = s.monsters.map(([k]) => k)
     if (progress) looks.sort((a, b) => gain(b) - gain(a))
     const hunt = hunts?.get(s.id)
-    const exp = expOf(s)
     const today = todayOf(s)
-    const meta = [
-      t('map.monstersN', { n: s.monsters.length }),
-      hunt && t('map.huntTime', { time: formatHours(hunt.hours) }),
-      exp > 0 && t('map.expPerSpawn', { exp: fmt(exp) }),
-    ]
-      .filter(Boolean)
-      .join(' · ')
     return {
       id: s.id,
       name: s.name,
       area: areaNameOf(areas, s.area),
-      meta: today.length ? (
-        <>
-          {meta}{' '}
-          {today.map((why) => (
+      tags: today.length
+        ? today.map((why) => (
             <span key={why} className="tag tag-accent" title={t(why === 'boosted' ? 'cat.boostedHint' : 'cat.worldChangeHint')}>
               {t(why === 'boosted' ? 'cat.boosted' : 'cat.worldChange')}
             </span>
-          ))}
-        </>
-      ) : (
-        meta
-      ),
+          ))
+        : undefined,
       value: hunts ? hunt ? <b className="gain-inline">+{fmt(hunt.gain)}</b> : <span className="muted">0</span> : undefined,
       looks: progress ? looks.filter((k) => gain(k) > 0) : looks,
     }

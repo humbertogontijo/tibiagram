@@ -1,5 +1,5 @@
 /**
- * The map's state as URL parameters (the Tools page's map keeps it there; links open the map with
+ * The map's state as URL parameters (the map page keeps it there; links open the map with
  * it). The character it shows is the one selected in the account menu.
  */
 import { GROUND } from './floors'
@@ -9,8 +9,8 @@ import { NO_MAP_STATE, type MapState, type MapTab } from './MapExplorer'
 export type MapTarget = Partial<MapState>
 
 const TABS: MapTab[] = ['bestiary', 'bosses', 'npcs', 'echo', 'exiva']
-/** Where the map lives: the Tools page's map tool. */
-const MAP_PATH = '/tools/map'
+/** Where the map lives: the map page. */
+const MAP_PATH = '/map'
 
 export function mapStateFrom(params: URLSearchParams): MapState {
   const z = Number(params.get('z'))

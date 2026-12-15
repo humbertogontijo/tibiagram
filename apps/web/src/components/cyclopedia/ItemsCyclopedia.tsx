@@ -70,7 +70,7 @@ export function ItemsCyclopedia() {
     <div className="cyc">
       <ClientPanel title={t('cyc.items')}>
         <div className="cyc-filters">
-          <select className="input input-sm" value={category} aria-label={t('cyc.category')} onChange={(e) => set({ cat: e.target.value, class: null, q: null })}>
+          <select className="select" value={category} aria-label={t('cyc.category')} onChange={(e) => set({ cat: e.target.value, class: null, q: null })}>
             {categories.map(([c, label]) => (
               <option key={c} value={c}>
                 {label}
@@ -78,7 +78,7 @@ export function ItemsCyclopedia() {
             ))}
           </select>
           {classes.length > 0 && !search && (
-            <select className="input input-sm" value={classification} aria-label={t('cyc.classification')} onChange={(e) => set({ class: e.target.value === '-1' ? null : e.target.value })}>
+            <select className="select" value={classification} aria-label={t('cyc.classification')} onChange={(e) => set({ class: e.target.value === '-1' ? null : e.target.value })}>
               <option value={-1}>{t('cyc.anyClass')}</option>
               {classes.map((c) => (
                 <option key={c} value={c}>
@@ -87,7 +87,7 @@ export function ItemsCyclopedia() {
               ))}
             </select>
           )}
-          <input type="search" className="input input-sm" value={search} placeholder={t('cyc.search')} aria-label={t('cyc.search')} onChange={(e) => set({ q: e.target.value })} />
+          <input type="search" className="input" value={search} placeholder={t('cyc.search')} aria-label={t('cyc.search')} onChange={(e) => set({ q: e.target.value })} />
         </div>
         <ul className="cyc-list" ref={listRef} hidden={!rows.length}>
           {rows.slice(0, MAX_RESULTS).map((r) => (
