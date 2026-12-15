@@ -5,13 +5,13 @@
  */
 import imbuementsWiki from '@tibiagram/data/tibia-wiki/imbuements'
 import marketItems from '@tibiagram/data/tibiamarket/items'
-import type { MarketFile, MarketFileItem } from '@tibiagram/shared/siteData'
+import type { MarketFile, MarketFileItem, MarketImbuement } from '@tibiagram/shared/siteData'
 import type { WikiImbuement } from '@tibiagram/tibia-wiki/imbuements'
 
 /** Tibia Coins, the tokens and the forge's materials, as TibiaWiki names them. */
 export const VALUABLES = ['Tibia Coins', 'Gold Token', 'Silver Token', 'Exalted Core', 'Sliver'] as const
 
-type Imbuement = { type: string; materials: [string, number][] }
+type Imbuement = Pick<WikiImbuement, 'type' | 'materials'> & Partial<Omit<WikiImbuement, 'type' | 'materials'>>
 type Item = { id: number; name: string; npcBuy: number | null; npcSell: number | null }
 
 export function siteMarket(imbuements: readonly Imbuement[], items: readonly Item[], source: string): MarketFile {
@@ -34,7 +34,23 @@ export function siteMarket(imbuements: readonly Imbuement[], items: readonly Ite
   for (const [name, types] of [...usedBy].sort(([a], [b]) => a.localeCompare(b)))
     add(name, (i) => ({ id: i.id, name, group: 'imbuement', npcBuy: i.npcBuy, npcSell: i.npcSell, imbuements: [...types].sort() }))
   if (missing.length) console.log(`market: ${missing.length} items not on TibiaMarket: ${missing.join(', ')}`)
-  return { source, items: out }
+  const idOf = new Map(out.map((i) => [i.name, i.id]))
+  const tiers: MarketImbuement[] = []
+  for (const imb of imbuements) {
+    // An imbuement with a material TibiaMarket lacks can't be priced: left out (its material was logged).
+    const materials = imb.materials.map(([name, count]) => [idOf.get(name), count] as const)
+    if (!imb.name || !imb.tier || materials.some(([id]) => id == null)) continue
+    tiers.push({
+      name: imb.name,
+      tier: imb.tier,
+      type: imb.type,
+      category: imb.category ?? '',
+      effect: imb.effect ?? [],
+      slots: imb.slots ?? [],
+      materials: materials.map(([id, count]) => [id!, count]),
+    })
+  }
+  return { source, items: out, imbuements: tiers }
 }
 
 // The generated module's JSON types the materials as plain arrays; they are `[name, count]`.

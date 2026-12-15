@@ -21,7 +21,7 @@ import { WorldChangesLink, WorldChangesToday } from '../components/WorldChanges'
 import { MiniWorldChanges, MiniWorldChangesLink } from '../components/WorldReport'
 import { NetworkButton } from '../components/Network'
 import { BriefMessageButton } from '../components/BriefMessage'
-import { SpawnsDue, SpawnsDueLink } from '../components/SpawnsDue'
+import { RaidChances, SpawnsDue, SpawnsDueLink } from '../components/SpawnsDue'
 import { IconAlert, IconArrowRight, IconCheck, IconGift, IconSun } from '../components/icons'
 import type { Catalog } from '../data/catalog'
 import { useCatalogState } from '../data/CatalogProvider'
@@ -221,11 +221,10 @@ function Brief({ catalog, character }: { catalog: Catalog; character: Character 
       {!world ? (
         <p className="muted">{t('brief.noWorld')}</p>
       ) : (
-        (linked || sharedRaids) && (
-          <Section card title={t('brief.raidsOn', { world })}>
-            <WorldNow catalog={catalog} character={character} kinds={['raid']} empty={<NoRaid world={world} />} />
-          </Section>
-        )
+        <Section card title={t('brief.raidsOn', { world })}>
+          {(linked || sharedRaids) && <WorldNow catalog={catalog} character={character} kinds={['raid']} empty={<NoRaid world={world} />} />}
+          <RaidChances catalog={catalog} character={character} fallback={linked || sharedRaids ? null : <NoRaid world={world} />} />
+        </Section>
       )}
 
       {/* Last on the page: Today works without Observer; linking it adds the character's own. */}

@@ -1,0 +1,23 @@
+{
+  // Tibiagram's signer (src/index.ts): it checks something once and signs a Nostr event saying so,
+  // with Tibiagram's signer key, so readers trust one signature instead of each checking for
+  // themselves. Today it signs one thing: verified Tibia characters (src/character.ts).
+  //
+  // What this file shows about it:
+  //  - no KV, D1, R2, Durable Object or queue binding: it keeps nothing. The signed event goes
+  //    back to the browser that asked, which publishes it to the relays;
+  //  - logging off (`observability`, `logpush`): nobody's IP is recorded beside their key;
+  //  - its only binding is the rate limiter. The key is the secret SIGNER_SECRET_KEY (hex), set by
+  //    the deploy workflow from the repository secret of the same name.
+  // Deployed by GitHub Actions only (.github/workflows/workers.yml), which passes the commit it
+  // built as COMMIT and the run as DEPLOY_RUN; the Worker reports both at /version.
+  "name": "signer",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-11-01",
+  "workers_dev": true,
+  "observability": { "enabled": false },
+  "logpush": false,
+  // Signing requests per client IP per minute. A player verifies a character once a month; this
+  // keeps scripts from making the Worker hammer TibiaData. `namespace_id` is unique to this account.
+  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } }]
+}

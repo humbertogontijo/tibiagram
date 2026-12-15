@@ -7,9 +7,10 @@
  *   tags, so one filter reads a world's day, or a run of days (the calendar).
  * - `world`, `day`, `expiration` (NIP-40: {@link DAY_KEEP_DAYS} days, so the calendar can read the
  *   days past), `alt`.
- * - `content`: JSON `{ guide, miniWorldChanges, raids, events, dreamScar? }`: what Guide NPCs said
- *   about world changes (as input from the game), what the player's Observer reported
- *   (`observer.ts`), and in a link the world's Dream Scar turn as the player set it.
+ * - `content`: JSON `{ guide, miniWorldChanges, raids, events, market?, dreamScar? }`: what Guide NPCs
+ *   said about world changes (as input from the game), what the player's Observer reported
+ *   (`observer.ts`), what they read off the Market (`market.ts`; only when they did), and in a link
+ *   the world's Dream Scar turn as the player set it.
  *
  * The same post is what a share link carries (`../link.ts`, signed or not), so a link and the
  * network bring the same thing.
@@ -22,6 +23,7 @@ import { GUIDE_ANSWERS, type GuideReport } from '@tibiagram/shared/worldStatus'
 import { serverDay, worldDayTag } from '../day'
 import { KIND, seconds, tagValue, type ShareCodec } from '../event'
 import { cleanEvent, cleanMwc, cleanRaid, eventKey, idOf } from './observer'
+import { checkMarket, decodeMarket, encodeMarket, type MarketReading } from './market'
 
 export type DayShare = {
   world: string
@@ -32,6 +34,8 @@ export type DayShare = {
   /** Every raid's stages, one after another. */
   raidAnnouncements: RaidAnnouncementNotification[]
   events: EventNotification[]
+  /** Market statistics the player read on this world (absent: none). */
+  market?: MarketReading[]
   /** The world's Dream Scar turn as the player set it (an offset 0–4, `data/dreamScar.ts`); links only. */
   dreamScar?: number | null
 }
@@ -83,6 +87,9 @@ export const dayCodec: ShareCodec<DayShare> = {
       .map(({ ruleIds: _, ...m }) => m)
     const raids = raidsOf(v.raidAnnouncements.filter((r) => same(String(r.worldName), world))).flatMap((stages) => stages.map(({ ruleIds: _, ...r }) => r))
     const events = v.events.map(cleanEvent).filter((e): e is EventNotification => !!e)
+    const market = (v.market ?? [])
+      .map((r) => checkMarket(r.item, r, v.day, nowMs + SKEW_MS))
+      .filter((r): r is MarketReading => !!r)
     return {
       kind: KIND.day,
       created_at: seconds(nowMs),
@@ -99,6 +106,8 @@ export const dayCodec: ShareCodec<DayShare> = {
         miniWorldChanges,
         raids,
         events,
+        // Only when there are readings, so a post without any reads as it always did.
+        ...(market.length ? { market: encodeMarket(market) } : {}),
         ...(dreamScarOf(v.dreamScar) != null ? { dreamScar: v.dreamScar } : {}),
       }),
     }
@@ -140,6 +149,16 @@ export const dayCodec: ShareCodec<DayShare> = {
       if (ev) events.set(eventKey(ev), ev)
     }
     const dreamScar = dreamScarOf(raw.dreamScar)
-    return { world, day, guide: [...guide.values()], miniWorldChanges: [...mwc.values()], raidAnnouncements: raids.flat(), events: [...events.values()], ...(dreamScar != null ? { dreamScar } : {}) }
+    const market = decodeMarket(raw.market, day, latest)
+    return {
+      world,
+      day,
+      guide: [...guide.values()],
+      miniWorldChanges: [...mwc.values()],
+      raidAnnouncements: raids.flat(),
+      events: [...events.values()],
+      ...(market.length ? { market } : {}),
+      ...(dreamScar != null ? { dreamScar } : {}),
+    }
   },
 }

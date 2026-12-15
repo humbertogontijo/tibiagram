@@ -4,7 +4,7 @@
  * (its state in the URL too, see `components/map/mapLinks.ts`), the charm planner and the Fragment
  * Workshop (changes save straight away; shared characters are read-only). The spawn chances and the
  * monster checker follow the selected character's world (the checker's settings are site-wide, see
- * `data/monsterChecker`). The Market follows the selected character's world too. Events moved to the
+ * `data/monsterChecker`). The Market and the imbuement costs follow the selected character's world too. Events moved to the
  * Today page.
  */
 import { useEffect, useState, type ReactNode } from 'react'
@@ -17,6 +17,10 @@ import { EmptyState, Grid, Page, PageHeader, Section } from '../components/ds'
 import { IconBell, IconBellOff, IconUser } from '../components/icons'
 import { SpawnChances } from '../components/SpawnChances'
 import { MarketPrices } from '../components/MarketPrices'
+import { ImbuementCosts } from '../components/ImbuementCosts'
+import { ExerciseCalculator } from '../components/ExerciseCalculator'
+import { Finder } from '../components/Finder'
+import { PartyFinder } from '../components/PartyFinder'
 import { openRowProps, useOpenEntry, type EntryTarget } from '../components/OpenEntry'
 import { MonsterArt } from '../components/LookSprite'
 import { countdown, orderChecks, ServerBootSettings, shortTimeFmt, timeFmt } from '../components/MonsterCheckerControls'
@@ -61,6 +65,10 @@ export function ToolsPage() {
       {(tool === 'charms' || tool === 'workshop') && <BuildTool tool={tool} character={character} />}
       {tool === 'creature-checker' && <MonsterChecker />}
       {tool === 'market' && <MarketPrices character={character} />}
+      {tool === 'imbuements' && <ImbuementCosts character={character} />}
+      {tool === 'exercise' && <ExerciseCalculator character={character} />}
+      {tool === 'finder' && <WithCatalog>{(catalog) => <Finder catalog={catalog} />}</WithCatalog>}
+      {tool === 'party' && <PartyFinder character={character} />}
       {tool === 'spawn-chances' && <WithCatalog>{(catalog) => <SpawnChances catalog={catalog} character={character} />}</WithCatalog>}
       </div>
     </Page>

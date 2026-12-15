@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { AccountPreferences } from '../components/AccountPreferences'
 import { CharacterCard } from '../components/CharacterBits'
+import { CharacterVerification } from '../components/CharacterVerification'
 import { MonsterNotifications, RaidNotifications } from '../components/NotificationSettings'
 import { NostrSettings } from '../components/NostrSettings'
 import { ReceiveBrowserDialog, SendBrowserDialog } from '../components/BrowserTransfer'
@@ -92,17 +93,20 @@ export function AccountPage() {
             ))}
           </Grid>
         )}
-        {mine.length > 1 && main && (
+        {mine.length > 0 && (
           <SettingsList>
-            <Setting id="main-character" label={t('account.main')} hint={t('account.mainSub')}>
-              <select className="select" value={main.id} aria-label={t('account.main')} onChange={(e) => setMainCharacter(e.target.value)}>
-                {mine.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} · {c.world}
-                  </option>
-                ))}
-              </select>
-            </Setting>
+            {mine.length > 1 && main && (
+              <Setting id="main-character" label={t('account.main')} hint={t('account.mainSub')}>
+                <select className="select" value={main.id} aria-label={t('account.main')} onChange={(e) => setMainCharacter(e.target.value)}>
+                  {mine.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} · {c.world}
+                    </option>
+                  ))}
+                </select>
+              </Setting>
+            )}
+            <CharacterVerification />
           </SettingsList>
         )}
       </Section>

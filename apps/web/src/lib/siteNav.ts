@@ -12,6 +12,10 @@ export const TOOLS = [
   { id: 'spawn-chances', label: 'tools.spawnChances' },
   { id: 'creature-checker', label: 'tools.checker' },
   { id: 'market', label: 'tools.market' },
+  { id: 'imbuements', label: 'tools.imbuements' },
+  { id: 'exercise', label: 'tools.exercise' },
+  { id: 'finder', label: 'tools.finder' },
+  { id: 'party', label: 'tools.party' },
 ] as const
 
 export type ToolId = (typeof TOOLS)[number]['id']

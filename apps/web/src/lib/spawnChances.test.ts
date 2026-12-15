@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { SpawnChancesFile, SpawnRespawn } from '@tibiagram/shared/siteData'
 import { spawnOutlook, uniformTo } from '@tibiagram/kill-stats'
-import { acrossWorlds, dueToday, forecast, worldBossesOf, worldChances, type SpawnChance } from './spawnChances'
+import { acrossWorlds, dueToday, forecast, raidChances, worldBossesOf, worldChances, type SpawnChance } from './spawnChances'
 
 // Spawns every 6 or 7 days, half each.
 const respawn: SpawnRespawn = { n: 100, unit: 'day', interval: [0, 0, 0, 0, 0, 0.5, 0.5], window: [6, 6, 7], kill: 0.9 }
@@ -157,5 +157,26 @@ describe('a monthly boss', () => {
   test('a new world: its next day of the month', () => {
     // Opened 12-01 (file 12-02).
     expect(on(monthly('2026-12-13', {}, { Nova: 11 }), 'Nova', '2026-12-13', 'feroxa')).toMatchObject({ chance: 1, opened: '2026-12-01' })
+  })
+})
+
+describe('raidChances', () => {
+  test("a raid's chance is its likeliest tracked boss's; untracked or zero left out", () => {
+    const raids = [
+      { key: 'zzaion', name: 'Orcs raid on Zzaion', bosstiary: ['zulazza', 'chizzoron'] },
+      { key: 'fer', name: 'Ferumbras Raid', bosstiary: ['ferumbras'] },
+      { key: 'wasps', name: 'Wasps', bestiary: ['wasp'] },
+      { key: 'gaz', name: 'Ghazbaran', bosstiary: ['ghazbaran'] },
+    ]
+    const chances = [
+      { key: 'zulazza', chance: 0.1 },
+      { key: 'chizzoron', chance: 0.3 },
+      { key: 'ferumbras', chance: 0.05 },
+      { key: 'ghazbaran', chance: 0 },
+    ]
+    expect(raidChances(raids, chances)).toEqual([
+      { raid: { key: 'zzaion', name: 'Orcs raid on Zzaion' }, boss: 'chizzoron', chance: 0.3 },
+      { raid: { key: 'fer', name: 'Ferumbras Raid' }, boss: 'ferumbras', chance: 0.05 },
+    ])
   })
 })

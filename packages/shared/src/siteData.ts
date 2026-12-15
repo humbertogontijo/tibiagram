@@ -492,6 +492,8 @@ export type SpawnChancesFile = {
   killRate: Record<string, Record<string, number>>
   /** The world bosses (catalog keys): the world spawns that take a team (see the site data's `world.ts`). */
   worldBosses: string[]
+  /** Groups players look for together (the site data's `kept/bossGroups.ts`): catalog keys, and the quest they count toward. */
+  groups?: { id: string; keys: string[]; quest?: string }[]
 }
 
 // ---- market.json ---------------------------------------------------------------------------------
@@ -512,8 +514,28 @@ export type MarketFileItem = {
   imbuements?: string[]
 }
 
-/** `market.json`: the items the Market tool prices. Their prices are read by the browser, per world. */
-export type MarketFile = { source: string; items: MarketFileItem[] }
+/** One tier of an imbuement (TibiaWiki's `{{Infobox Imbuement}}`), its materials by TibiaMarket id. */
+export type MarketImbuement = {
+  /** "Powerful Vampirism". */
+  name: string
+  tier: 'Basic' | 'Intricate' | 'Powerful'
+  /** "Vampirism". */
+  type: string
+  /** "Hit Points Leech". */
+  category: string
+  /** The effect's values as TibiaWiki gives them ("25%", "100%"). */
+  effect: string[]
+  /** What it goes on ("helmets", "clubs"). */
+  slots: string[]
+  /** `[item id, count]`, ids from `items`. */
+  materials: [number, number][]
+}
+
+/**
+ * `market.json`: the items the Market tool prices, and the imbuements their materials make (for the
+ * imbuement costs). Prices are read by the browser, per world.
+ */
+export type MarketFile = { source: string; items: MarketFileItem[]; imbuements: MarketImbuement[] }
 
 // ---- areas.json ----------------------------------------------------------------------------------
 

@@ -205,3 +205,27 @@ export function dueToday(chances: readonly SpawnChance[], shown = DUE_SHOWN): { 
   const due = chances.filter((c) => c.phase === 'window').sort((a, b) => b.chance - a.chance)
   return { due: due.slice(0, shown), dueTotal: due.length }
 }
+
+/** A raid whose boss the spawn model covers, with the chance it comes today: its likeliest boss's. */
+export type RaidChance = { raid: { key: string; name: string }; boss: string; chance: number }
+
+/**
+ * The raids the spawn model can say something about (those bringing a boss or rare creature it
+ * tracks: Ferumbras, Orshabaal, Zulazza…), likeliest first; raids with no chance today left out.
+ */
+export function raidChances(
+  raids: readonly { key: string; name: string; bestiary?: string[]; bosstiary?: string[] }[],
+  chances: readonly Pick<SpawnChance, 'key' | 'chance'>[],
+): RaidChance[] {
+  const byKey = new Map(chances.map((c) => [c.key, c.chance]))
+  const out: RaidChance[] = []
+  for (const raid of raids) {
+    let best: { boss: string; chance: number } | null = null
+    for (const k of [...(raid.bosstiary ?? []), ...(raid.bestiary ?? [])]) {
+      const c = byKey.get(k)
+      if (c != null && c > 0 && (!best || c > best.chance)) best = { boss: k, chance: c }
+    }
+    if (best) out.push({ raid: { key: raid.key, name: raid.name }, ...best })
+  }
+  return out.sort((a, b) => b.chance - a.chance || a.raid.name.localeCompare(b.raid.name))
+}

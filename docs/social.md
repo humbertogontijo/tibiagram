@@ -1,0 +1,184 @@
+# Tibiagram as a social network of structured posts: plan
+
+Date: 2026-12-15 · Status: proposed; ADR [0009](adr/0009-structured-social-network.md)
+
+Players already share their day on a world over Nostr (docs/nostr.md). This plan makes Nostr the
+site's social side: characters with public profiles, a feed of the characters you follow, comments
+and votes. Everything posted is something the site can check (a snapshot, a milestone, a day, a
+collection), optionally with a short caption. Think of Strava's feed: activities, not a timeline of
+free text.
+
+## Ground rules
+
+1. **Decentralized, still works alone.** The site no longer treats "offline" as its base; it is a
+   Nostr client for Tibia. But everything still works with no relays: local data, links (`/s#…`),
+   the score and the tools. Nostr stays optional and its code a lazy chunk; the site suggests it at
+   the right moments instead of hiding it in Account.
+2. **No relay of ours.** Public community relays only (`DEFAULT_RELAYS`), the player's own via
+   NIP-65. A relay of our own is reconsidered only if relay health (`nostr/relayHealth.ts`) shows the
+   public ones aren't enough. No Worker gains storage.
+3. **Structured posts only.** No free-text timeline. Free text exists only as a short caption on a
+   structured post and as comments under one. This is what makes rules 2 and 4 hold: our own kinds
+   find themselves on public relays (no hashtag anyone can spam), and every post but its caption is
+   validated against game data.
+4. **Nobody moderates.** Each reader's browser decides what to show from verification, proof of
+   work, follows, votes and reports. The signer only attests who owns a character; it never refuses
+   one for behaviour.
+5. **One key per character.** Characters of the same player can't be linked from what's published,
+   unless the player links them.
+
+## Identity: one key per character
+
+Today one key speaks for the account and verifies every character in it, so every label carries the
+same `p` and anyone can see that two characters are the same player.
+
+- **A key on each character.** `Character.nostrKey` (random, made when the character first needs
+  one: verifying, posting, following). Random rather than derived from a seed: Tibia names change,
+  and the account export already carries every character, so there's nothing extra to back up.
+  A renamed character keeps its key and verifies again under the new name.
+- **The character you act as** is the one picked site-wide in the account menu (one character
+  picker). Following, voting, commenting and posting are done as that character. Pages that act say
+  so ("as Knightly").
+- **Brought keys** (an `nsec`, a NIP-07 extension, a NIP-46 bunker) are one key: the player assigns
+  it to one character. The others get keys made here.
+- **The existing account key** becomes the main character's key, so today's day posts, follows and
+  votes stay with it. Other characters already verified under it verify again with their own key
+  (no migration: the labels just stop matching, ADR 0008 already expects re-verifying).
+- **Linking characters is opt-in:** "show these as one player" publishes, for each pair, an event
+  signed by both keys (Phase 7). Without it, profiles never point at each other.
+- **Day posts** go out under the key of the character on that world, if the account has one there,
+  else the main character's.
+- **What still links characters, said in the privacy notice:** relays see the IP each key posts
+  from, and two characters posting the same guide answers on the same world at the same moment can
+  be matched by anyone watching.
+- **Follows are per character** (each key's kind 30000 set, as now). What the player reads (the feed,
+  the order of sharers) uses the union of all their characters' follows; that is local and leaks
+  nothing.
+
+## Posts
+
+All are Nostr events with our codecs (`share/kinds/`), signed by the character's key.
+
+| Post | Kind | Replaces | Notes |
+|---|---|---|---|
+| **Snapshot** | 36102 (exists, links only today) | The character's previous snapshot (`d` `character:<name>`) | The character's latest progress, what a profile shows. Goes to relays only when the player shares progress |
+| **Milestone** | new, regular (not replaceable), number picked in Phase 0 | Nothing: each is its own post | A thing that happened, found by diffing two snapshots: a category at 100%, a new title, a boss at Mastery, the score crossing a ten. Content: what changed plus the numbers it's checked against, and a snapshot `a` reference |
+| **Collection** | 36103 (exists, links only today) | The same collection | Published when the player shares it |
+| **Day** | 36107 (exists) | The same world-day | Unchanged; shows in the feed as one card per day |
+| **Comment** | 1111 (NIP-22) | Nothing | On any of the above (`A` for addressable, `E` for regular). Plain text, short |
+| **Vote** | 7 (NIP-25, exists) | The voter's older vote on the same post | Today only on days; extended to every post. On days it still means right/wrong; elsewhere a like |
+| **Report** | 1984 (NIP-56) | Nothing | Phase 6 |
+
+**Captions:** an optional `caption` on snapshots, milestones and collections, at most 280
+characters, plain text. Links in captions and comments are shown as text, clickable only from
+characters the reader follows (phishing is the main abuse in Tibia).
+
+**Validation** as for day posts: a milestone counts only if its numbers agree with the snapshot it
+points at and with the catalog (`@tibiagram/shared/completion`); a snapshot's content goes through
+`characterFromPayload`. What fails is dropped silently.
+
+**No expiration** on social posts (day posts keep their 45 days). The privacy notice says posts stay.
+
+## Pages
+
+- **Profile:** `/c/<world>/<name>` for a verified character, `/p/<npub>` for anyone (unverified keys
+  show the short `npub`, never a claimed name, as now). The character is found by asking relays for
+  the signer's labels (`{ kinds: [1985], authors: [signer], "#l": [name] }`). Shows: the latest
+  snapshot (score, radar, categories), milestones, collections, recent days, followers and score.
+  Follow, mute and report from its menu. Readable without a key.
+- **Feed:** `/feed`, in the sidebar. Posts from the characters you follow, newest first, with
+  comments and votes. With few follows, it fills its empty state with suggestions: verified
+  characters on your world who shared recently (`loadSharers`), ranked like Receive.
+- **Post:** `/n/<naddr|nevent>` (exists) shows any of our posts with its comments.
+- **Existing places** gain the social bits: Today's Network keeps its job; a character's page gets
+  "Share progress"; Collections get "Publish".
+
+## Trust and moderation (all in the browser)
+
+What exists stays: verification, proof of work for strangers (16 bits), follows weighing 3,
+mutes on this device, `compareSharers`. Added:
+
+- **What reaches a feed:** posts from followed characters. Comments from verified characters or with
+  proof of work; from followed ones first.
+- **Reports** (NIP-56, kind 1984, type `spam`, `impersonation`, `illegal`, `other`): weighted like
+  votes (3 from someone followed, 1 from another verified character, 0 from the reported author or
+  unverified keys). A post or comment whose report weight reaches a threshold is folded ("hidden by
+  reports, show anyway"); a character whose posts were hidden often in the last 30 days is folded
+  everywhere. Each reader computes this; nobody decides it.
+- **Votes from alts.** One player with several verified characters votes several times. Votes and
+  reports on a day count only from characters verified on that world (as guide answers already do),
+  and one per player only when characters are linked. Revisit a minimum level if it's abused.
+- **The signer stays neutral:** it signs any character whose comment holds the key. No bans.
+
+## Suggesting Nostr
+
+Nostr stays off until the player acts, but the site offers it where it matters:
+
+- After an import that raised the score or completed something: "Share this milestone?"
+- On a character's page: "Share progress" (the snapshot) with the profile preview.
+- First share makes the character's key and asks to verify, with the privacy notice once.
+- Profiles and the feed are readable without turning anything on (reading is already on).
+
+Privacy notice, updated:
+
+> What you share goes to public relays run by others and stays there. It is linked to the
+> character's key, and to the character if you verify it. Your characters can't be linked from what
+> you share unless you link them, but relays see your IP address.
+
+## Phases
+
+### Phase 0: Spike and ADR
+
+- ADR 0009 accepted; docs/nostr.md amended where it says "offline is the base".
+- **Kinds:** pick the milestone kind (regular range) free in the NIPs list and registry of kinds.
+- **Relays:** do the defaults accept a snapshot (size: measure `characterPayload` for a large
+  character; relays commonly cap events around 64–128 KB), kind 1111 with `#A`, kind 1984, and
+  `#l` queries on labels? Write down what each turned down in relay health.
+- **Feed cost:** time to load a feed of 50, 200 and 500 followed keys (one filter with `authors`,
+  split if relays cap it).
+
+### Phase 1: A key per character
+
+- `Character.nostrKey`, account export, the acting character from the account menu.
+- Signing in `nostr/client.ts` takes the character; brought keys assigned to one character.
+- Verification (`nostr/verify.ts`, `CharacterVerification.tsx`) per character key; the account key
+  becomes the main character's.
+- Follows, votes and mutes per character; reading uses the union.
+- Day posts signed by the character on that world.
+
+### Phase 2: Profiles
+
+- `/c/<world>/<name>` and `/p/<npub>`, label lookup by name, the profile page.
+- Snapshots published to relays ("Share progress"), with a caption.
+
+### Phase 3: Milestones
+
+- Diff two snapshots into milestones (`lib/milestones.ts`, tested), the codec and validation.
+- The prompt after an import; milestones on profiles.
+
+### Phase 4: Feed
+
+- `/feed` from follows, cards for each post kind, the empty state with suggestions.
+- Collections published to relays.
+
+### Phase 5: Comments and votes
+
+- NIP-22 comments under every post, on `/n/…`, the feed and profiles.
+- Votes on every post.
+- Whether new comments on your posts make a sound (Account → Notifications): decide here.
+
+### Phase 6: Reports
+
+- Reporting from the menu on a name or a post, weights, folding, the threshold.
+- Link rules for captions and comments.
+
+### Phase 7: Linking characters (optional)
+
+- The two-signature link event, "one player" on profiles, one vote per linked player.
+
+## Open decisions
+
+- The milestone kind number and which changes count as milestones.
+- The report threshold, and whether it scales with how many followers the reader has.
+- Whether unverified keys may comment at all (with proof of work), or only verified characters.
+- Whether replies to your posts notify (by sound, per the notifications rule) or only show in the feed.

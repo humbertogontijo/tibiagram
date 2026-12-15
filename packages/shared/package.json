@@ -8,9 +8,11 @@
     "typescript": "^6.0.3"
   },
   "exports": {
+    "./characterLabel": "./src/characterLabel.ts",
     "./completion": "./src/completion.ts",
     "./creatureSlug": "./src/creatureSlug.ts",
     "./events": "./src/events.ts",
+    "./exercise": "./src/exercise.ts",
     "./parquetTable": "./src/parquetTable.ts",
     "./scoreMax": "./src/scoreMax.ts",
     "./scoreTable": "./src/scoreTable.ts",

@@ -7,8 +7,9 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import type { GuideReport } from '@tibiagram/shared/worldStatus'
 import type { AllNotifications, EventNotification, SharedRef } from '@tibiagram/tibia-observer'
 import type { Vote } from '../data/votes'
-import type { Sharer, SharedWorldDay } from './shared'
-import { worldKey } from '../share/day'
+import type { SharedMarketReading, Sharer, SharedWorldDay } from './shared'
+import type { MarketReading } from '../share/kinds/market'
+import { serverDay, worldKey } from '../share/day'
 import { addImported, clearImported, readImported, useImported } from '../data/imported'
 import { nostrSettings, setMuted, setNostrSettings, setFollowed, useNostrSettings } from './settings'
 
@@ -237,6 +238,46 @@ export function publishGuideLater(world: string, reports: GuideReport[]): void {
     .then((m) => m.publishGuide(world, reports))
     .then(() => refreshSharedDay(world))
     .catch(() => {})
+}
+
+/** Adds Market readings just input to the player's day post, when sharing is automatic; never fails the caller. */
+export function publishMarketLater(world: string, readings: MarketReading[]): void {
+  if (!nostrSettings().share || !readings.length) return
+  void import('./publishing')
+    .then((m) => m.publishMarket(world, readings))
+    .catch(() => {})
+}
+
+/** How many server days back the Market page takes shared readings from: the statistics span 30 days, two weeks is still useful. */
+export const MARKET_DAYS = 14
+/** How long a world's shared readings are kept before they're read again. */
+const MARKET_MS = 10 * 60_000
+const DAY_MS = 86_400_000
+const marketReads = new Map<string, { at: number; readings: Record<number, SharedMarketReading> }>()
+const NO_MARKET: Record<number, SharedMarketReading> = {}
+
+/**
+ * Market readings other players on `world` shared over the last {@link MARKET_DAYS} days, per item
+ * (`shared.ts`'s `loadMarket`); null with automatic receiving off, empty until read.
+ */
+export function useSharedMarket(world: string): Record<number, SharedMarketReading> | null {
+  const { autoPull } = useNostrSettings()
+  const k = keyOf(world)
+  useEffect(() => {
+    const had = marketReads.get(k)
+    if (!autoPull || !k || (had && Date.now() - had.at < MARKET_MS)) return
+    const now = Date.now()
+    marketReads.set(k, { at: now, readings: had?.readings ?? NO_MARKET })
+    void import('./shared')
+      .then((m) => m.loadMarket(world, serverDay(now - (MARKET_DAYS - 1) * DAY_MS), serverDay(now)))
+      .then((readings) => {
+        marketReads.set(k, { at: Date.now(), readings })
+        emit()
+      })
+      .catch(() => marketReads.delete(k))
+  }, [k, world, autoPull])
+  const readings = useSyncExternalStore(subscribe, () => marketReads.get(k)?.readings ?? NO_MARKET)
+  return autoPull ? readings : null
 }
 
 /** Adds the player's own facts from an Observer poll to their day posts, when sharing is automatic; never fails the caller. */

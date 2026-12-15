@@ -40,8 +40,8 @@ export const KIND = {
   collection: 36103,
   /** A player's day on a world: guide answers and Observer's facts, in one post (`kinds/day.ts`). */
   day: 36107,
-  /** NIP-39: identities on other platforms (our `tibia:<name>` character claims, `nostr/verify.ts`). */
-  identities: 10011,
+  /** NIP-32 label: Tibiagram's signer vouching for a verified character (`@tibiagram/shared/characterLabel`, `nostr/verify.ts`). */
+  label: 1985,
   /** NIP-51 follow set: the players a key follows (`d` `tibiagram-follows`, public: it ranks players). */
   followSet: 30000,
   /** NIP-09 deletion: a player takes back their day's post (`a` its address, `k` its kind). */

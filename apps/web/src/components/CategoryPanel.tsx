@@ -26,6 +26,7 @@ import { addedAt, type Character, type Sex } from '../data/characters'
 import { byRarity } from '../lib/insights'
 import { byDone, gameOrder, ordinal } from '../lib/gameOrder'
 import { useCountResets } from '../data/prefs'
+import { useBestiaryNow, type NowReason } from '../data/bestiaryNow'
 import {
   achievementPlan,
   bestiaryPlan,
@@ -276,6 +277,8 @@ export function CategoryPanel({
 }) {
   // A character's page opens on what's left, best first.
   const planning = Boolean(character) && !explore
+  // Today's reasons to hunt (boosted, a world change on the character's world): tags and a filter.
+  const now = useBestiaryNow(catalog, metric === 'bestiary' ? (character?.world ?? '') : '')
   const [resets, setResets] = useCountResets()
   const [opened, setOpened] = useState<AnyEntry | null>(null)
   // Clicking an entry always opens its details (in edit mode the checkbox marks it): the page's
@@ -490,6 +493,20 @@ export function CategoryPanel({
           match: (r: Row, v: string) => stepKey(r) === v,
         },
       }),
+    ...(metric === 'bestiary' &&
+      now.size > 0 && {
+        now: {
+          kind: 'choice',
+          label: t('cat.now'),
+          anyLabel: t('filter.all'),
+          hint: t('cat.nowHint'),
+          options: [
+            { value: 'boosted', label: t('cat.boosted') },
+            { value: 'worldChange', label: t('cat.worldChange') },
+          ],
+          match: (r: Row, v: string) => !!now.get(r.entry.key)?.includes(v as NowReason),
+        },
+      }),
     ...(basis && metric === 'bestiary' && {
       extras: {
         kind: 'choice',
@@ -561,6 +578,7 @@ export function CategoryPanel({
       plan={shownPlan.get(r.entry.key)}
       scoreGain={planning ? scoreGain : undefined}
       level={planning ? character?.level : undefined}
+      now={metric === 'bestiary' ? now.get(r.entry.key) : undefined}
       showCount
     />
   )

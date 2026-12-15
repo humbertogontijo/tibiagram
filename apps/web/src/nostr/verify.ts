@@ -1,30 +1,37 @@
 /**
- * Character verification, NIP-39 style, checked by every reader (docs/nostr.md):
+ * Verified characters on Nostr (docs/nostr.md, "Character verification"). A character is verified
+ * by a label from Tibiagram's signer (apps/signer): the Worker read its tibia.com comment once,
+ * found the player's `npub`, and signed "this key owns this character on this world" (NIP-32, kind
+ * 1985, `@tibiagram/shared/characterLabel`). Readers trust that one key: they read the labels from
+ * the relays with the posts, and never call TibiaData.
  *
- * 1. Claim: the player's identities event (kind 10011) lists `["i", "tibia:<name, lowercase>", <name>]`.
- * 2. Proof: the character's comment on tibia.com has the player's `npub` (NIP-39's proof text).
- *    Done once; it has to stay there, since each check reads the comment as it is now.
- * 3. Check: this browser reads the character from TibiaData and looks for the `npub`; a result is
- *    kept {@link OK_MS} (a failed one {@link FAIL_MS}), so a removed code or a sold character
- *    stops counting on its own.
- *
- * Nothing is stored anywhere but here.
+ * - The label is kept on the character in the account (`data/verification.ts`), and goes to the
+ *   relays only while the player shares ({@link publishMyLabels}).
+ * - It lasts 30 days. This browser asks for a new one a week before it runs out
+ *   ({@link renewVerifications}, at most once a day), which works only while the `npub` is still in
+ *   the comment: a removed code or a sold character stops being verified on its own.
  */
-import { fetchCharacter } from '@tibiagram/tibiadata'
-import { KIND, tagValues, type ShareEvent, type SignedEvent } from '../share/event'
-import { myPubkey, npub, publish, query, sign } from './client'
+import { verifyEvent } from 'nostr-tools/pure'
+import { LABEL_KIND, LABEL_NAMESPACE, readCharacterLabel, type CharacterLabel } from '@tibiagram/shared/characterLabel'
+import { getCharacters, getMainCharacter, updateCharacter, type Character } from '../data/characters'
+import { RENEW_BEFORE_MS, verificationOf, type SignedLabel } from '../data/verification'
+import { SIGNER_PUBKEY, SIGNER_URL } from '../lib/workers'
+import { tagValue, type SignedEvent } from '../share/event'
+import { makeLocalKey, myPubkey, publish, query, sign } from './client'
 import { localSecret, nostrSettings } from './settings'
 
-const CACHE_KEY = 'tibiagram.nostrVerified'
-const OK_MS = 24 * 3_600_000
-const FAIL_MS = 3_600_000
-const PLATFORM = 'tibia:'
-/** Claims checked per author (the latest claimed, their main character, comes first), and TibiaData lookups at once. */
-const CLAIMS_PER_AUTHOR = 2
-const LOOKUPS_AT_ONCE = 4
-
 export type VerifiedCharacter = { name: string; world: string }
-type Cached = { ok: boolean; name: string; world: string; at: number }
+
+// ---- reading other players' labels
+
+const CACHE_KEY = 'tibiagram.nostrLabels'
+/** How long what the relays said about a key is kept: labels found, a day; none found, an hour. */
+const FOUND_MS = 24 * 3_600_000
+const NONE_MS = 3_600_000
+/** Keys asked for in one relay filter. */
+const KEYS_PER_QUERY = 100
+
+type Cached = { at: number; chars: (VerifiedCharacter & { until: number })[] }
 
 function readCache(): Record<string, Cached> {
   try {
@@ -35,116 +42,196 @@ function readCache(): Record<string, Cached> {
 }
 function writeCache(c: Record<string, Cached>) {
   const now = Date.now()
-  const kept = Object.fromEntries(Object.entries(c).filter(([, v]) => now - v.at < (v.ok ? OK_MS : FAIL_MS)))
+  const kept = Object.fromEntries(Object.entries(c).filter(([, v]) => now - v.at < (v.chars.length ? FOUND_MS : NONE_MS)))
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify(kept))
   } catch {
-    // Not kept: checked again next time.
+    // Not kept: read again next time.
   }
 }
 
-const cacheKey = (pubkey: string, name: string) => `${pubkey}|${name.toLowerCase()}`
+const isFresh = (v: Cached | undefined, now: number) => !!v && now - v.at < (v.chars.length ? FOUND_MS : NONE_MS)
 
-/** The character names an identities event claims. */
-export const claimedNames = (e: ShareEvent) =>
-  tagValues(e, 'i')
-    .filter((v) => v.startsWith(PLATFORM))
-    .map((v) => v.slice(PLATFORM.length))
-    .filter(Boolean)
-
-/** Whether `comment` proves `pubkey` (its npub, anywhere in it). */
-export const proves = (comment: string, pubkey: string) => comment.toLowerCase().includes(npub(pubkey))
-
-/** Checks one claim against TibiaData; the character as tibia.com writes it, or null. */
-export async function checkClaim(pubkey: string, name: string, fresh = false): Promise<VerifiedCharacter | null> {
-  const key = cacheKey(pubkey, name)
-  const cache = readCache()
-  const hit = cache[key]
-  if (!fresh && hit && Date.now() - hit.at < (hit.ok ? OK_MS : FAIL_MS)) return hit.ok ? { name: hit.name, world: hit.world } : null
-  let result: VerifiedCharacter | null = null
-  try {
-    const c = await fetchCharacter(name, (url) => fetch(url, { signal: AbortSignal.timeout(8_000) }))
-    if (c && proves(c.comment, pubkey)) result = { name: c.name, world: c.world }
-  } catch {
-    // TibiaData can't be reached: say nothing, and don't remember it.
-    return hit?.ok ? { name: hit.name, world: hit.world } : null
-  }
-  writeCache({ ...readCache(), [key]: { ok: !!result, name: result?.name ?? name, world: result?.world ?? '', at: Date.now() } })
-  return result
-}
-
-/** What this browser already knows (cached checks), without asking anything. */
+/** What this browser already knows, without asking anything: labels read from the relays, and the account's own. */
 export function knownVerified(): Map<string, VerifiedCharacter[]> {
-  const out = new Map<string, VerifiedCharacter[]>()
   const now = Date.now()
-  for (const [k, v] of Object.entries(readCache())) {
-    if (!v.ok || now - v.at >= OK_MS) continue
-    const pk = k.slice(0, k.indexOf('|'))
-    out.set(pk, [...(out.get(pk) ?? []), { name: v.name, world: v.world }])
+  const out = new Map<string, VerifiedCharacter[]>()
+  const add = (pk: string, c: VerifiedCharacter) => {
+    const list = out.get(pk) ?? []
+    if (!list.some((x) => x.name.toLowerCase() === c.name.toLowerCase())) out.set(pk, [...list, c])
+  }
+  for (const [pk, v] of Object.entries(readCache())) {
+    if (!isFresh(v, now)) continue
+    for (const c of v.chars) if (c.until > now) add(pk, { name: c.name, world: c.world })
+  }
+  for (const c of ownCharacters()) {
+    const l = verificationOf(c, undefined, now)
+    if (l) add(l.pubkey, { name: l.name, world: l.world })
   }
   return out
 }
 
-/** Reads the claims of `pubkeys` and checks each (cached); every author's verified characters. */
+/** The verified characters of `pubkeys`: the signer's labels on the relays, for the keys not read lately. */
 export async function verifyAuthors(pubkeys: string[]): Promise<Map<string, VerifiedCharacter[]>> {
-  const unique = [...new Set(pubkeys)]
-  if (!unique.length) return knownVerified()
-  const claims = await query({ kinds: [KIND.identities], authors: unique }).catch(() => [] as SignedEvent[])
-  const newest = new Map<string, SignedEvent>()
-  for (const e of claims) if ((newest.get(e.pubkey)?.created_at ?? -1) < e.created_at) newest.set(e.pubkey, e)
-  const out = new Map<string, VerifiedCharacter[]>()
-  // A few claims per author, a few lookups at a time: a search with many new players mustn't flood TibiaData.
-  const todo = [...newest.values()].flatMap((e) => claimedNames(e).slice(0, CLAIMS_PER_AUTHOR).map((name) => ({ pubkey: e.pubkey, name })))
-  let next = 0
-  await Promise.all(
-    Array.from({ length: Math.min(LOOKUPS_AT_ONCE, todo.length) }, async () => {
-      while (next < todo.length) {
-        const { pubkey, name } = todo[next++]!
-        const ok = await checkClaim(pubkey, name)
-        if (ok) out.set(pubkey, [...(out.get(pubkey) ?? []), ok])
-      }
-    }),
-  )
-  return out
+  const now = Date.now()
+  const cache = readCache()
+  const todo = [...new Set(pubkeys)].filter((pk) => !isFresh(cache[pk], now))
+  for (let i = 0; i < todo.length; i += KEYS_PER_QUERY) {
+    const keys = todo.slice(i, i + KEYS_PER_QUERY)
+    let found: SignedEvent[]
+    try {
+      found = await query({ kinds: [LABEL_KIND], authors: [SIGNER_PUBKEY], '#L': [LABEL_NAMESPACE], '#p': keys })
+    } catch {
+      continue // The relays can't be reached: say nothing, and don't remember it.
+    }
+    const byKey = new Map<string, CharacterLabel[]>(keys.map((k) => [k, []]))
+    for (const e of found) {
+      const l = readCharacterLabel(e, SIGNER_PUBKEY, now)
+      if (l && byKey.has(l.pubkey)) byKey.get(l.pubkey)!.push(l)
+    }
+    const fresh = readCache()
+    for (const [pk, labels] of byKey) {
+      // The newest label per character: a character moved to another world says so in its newest.
+      const newest = new Map<string, CharacterLabel>()
+      for (const l of labels) if ((newest.get(l.name.toLowerCase())?.issuedAt ?? -1) < l.issuedAt) newest.set(l.name.toLowerCase(), l)
+      fresh[pk] = { at: now, chars: [...newest.values()].map((l) => ({ name: l.name, world: l.world, until: l.expiresAt })) }
+    }
+    writeCache(fresh)
+  }
+  return knownVerified()
 }
 
-export type ClaimResult = { ok: true; character: VerifiedCharacter } | { ok: false; reason: 'noKey' | 'notFound' | 'noProof' | 'failed' }
+// ---- the player's own characters
 
-/**
- * Verifies one of the player's characters: its comment must have their npub. Then publishes their
- * identities event with it (keeping any other identities they already listed), and, with a key made
- * here, a profile named after the character.
- */
-export async function claimCharacter(name: string): Promise<ClaimResult> {
+const ownCharacters = (): Character[] => getCharacters().filter((c) => c.source.kind !== 'shared')
+
+/** The player's characters verified for the key in use. */
+export async function myCharacters(): Promise<VerifiedCharacter[]> {
   const pk = await myPubkey()
-  if (!pk) return { ok: false, reason: 'noKey' }
-  let c
+  if (!pk) return []
+  return ownCharacters().flatMap((c) => {
+    const l = verificationOf(c, pk)
+    return l ? [{ name: l.name, world: l.world }] : []
+  })
+}
+
+/** The key in use; with none chosen yet, a key made here (verifying needs one: the comment proves it). */
+export async function keyForVerifying(): Promise<string | null> {
+  return (await myPubkey()) ?? (nostrSettings().signer ? null : makeLocalKey())
+}
+
+export type VerifyResult = { ok: true; label: CharacterLabel } | { ok: false; reason: 'noKey' | 'notFound' | 'noProof' | 'busy' | 'failed' }
+
+/** Asks the signer for `name`'s label for `pubkey`; the label, checked, or why not. */
+async function requestLabel(pubkey: string, name: string): Promise<{ ok: true; event: SignedLabel; label: CharacterLabel } | { ok: false; reason: 'notFound' | 'noProof' | 'busy' | 'failed' }> {
+  let res: Response
   try {
-    c = await fetchCharacter(name.trim(), (url) => fetch(url, { signal: AbortSignal.timeout(8_000) }))
+    res = await fetch(`${SIGNER_URL}/v1/character`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ pubkey, name }),
+      signal: AbortSignal.timeout(15_000),
+    })
   } catch {
     return { ok: false, reason: 'failed' }
   }
-  if (!c) return { ok: false, reason: 'notFound' }
-  if (!proves(c.comment, pk)) return { ok: false, reason: 'noProof' }
-  writeCache({ ...readCache(), [cacheKey(pk, c.name)]: { ok: true, name: c.name, world: c.world, at: Date.now() } })
-
-  const [current] = (await query({ kinds: [KIND.identities], authors: [pk] }).catch(() => [])).sort((a, b) => b.created_at - a.created_at)
-  const keep = (current?.tags ?? []).filter((t) => !(t[0] === 'i' && t[1]?.toLowerCase() === `${PLATFORM}${c.name.toLowerCase()}`))
-  const now = Math.floor(Date.now() / 1000)
-  const identities = await sign({ kind: KIND.identities, created_at: now, tags: [['i', `${PLATFORM}${c.name.toLowerCase()}`, c.name], ...keep], content: '' })
-  if (!identities) return { ok: false, reason: 'noKey' }
-  const out: SignedEvent[] = [identities]
-  // A profile only for the key made here: a player's own Nostr profile is theirs to name.
-  if (nostrSettings().signer === 'local' && localSecret()) {
-    const profile = await sign({ kind: 0, created_at: now, tags: [], content: JSON.stringify({ name: c.name, about: `${c.name} (${c.world}) on Tibiagram` }) })
-    if (profile) out.push(profile)
-  }
-  await publish(out)
-  return { ok: true, character: { name: c.name, world: c.world } }
+  if (res.status === 404) return { ok: false, reason: 'notFound' }
+  if (res.status === 403) return { ok: false, reason: 'noProof' }
+  if (res.status === 429) return { ok: false, reason: 'busy' }
+  if (!res.ok) return { ok: false, reason: 'failed' }
+  const event = ((await res.json().catch(() => null)) as { event?: SignedLabel } | null)?.event
+  const label = event && verifyEvent(event) ? readCharacterLabel(event, SIGNER_PUBKEY, Date.now()) : null
+  if (!event || !label || label.pubkey !== pubkey) return { ok: false, reason: 'failed' }
+  return { ok: true, event, label }
 }
 
-/** The player's own verified characters, as this browser last checked them. */
-export async function myCharacters(): Promise<VerifiedCharacter[]> {
+/** Keeps `event` on the character (and the world tibia.com says it is on now). */
+function keepLabel(id: string, event: SignedLabel, label: CharacterLabel) {
+  updateCharacter(id, (c) => ({ ...c, verification: event, ...(label.world && label.world !== c.world ? { world: label.world } : {}) }))
+}
+
+/**
+ * Verifies one of the player's characters: its tibia.com comment must have the key's `npub`
+ * ({@link keyForVerifying}). Keeps the label on the character, and publishes it while sharing.
+ */
+export async function verifyCharacter(id: string): Promise<VerifyResult> {
+  const c = getCharacters().find((x) => x.id === id)
+  const pk = await keyForVerifying()
+  if (!c || !pk) return { ok: false, reason: 'noKey' }
+  const r = await requestLabel(pk, c.name.trim())
+  if (!r.ok) return r
+  keepLabel(id, r.event, r.label)
+  void publishMyLabels()
+  return { ok: true, label: r.label }
+}
+
+const RENEW_KEY = 'tibiagram.labelsRenewedAt'
+const RENEW_EVERY_MS = 24 * 3_600_000
+
+/**
+ * Asks for new labels for the player's characters whose label (for the key in use) runs out within
+ * a week, at most once a day. One the comment no longer proves just runs out.
+ */
+export async function renewVerifications(): Promise<void> {
+  const now = Date.now()
+  try {
+    if (now - Number(localStorage.getItem(RENEW_KEY) ?? 0) < RENEW_EVERY_MS) return
+    localStorage.setItem(RENEW_KEY, String(now))
+  } catch {
+    return
+  }
   const pk = await myPubkey()
-  return pk ? (knownVerified().get(pk) ?? []) : []
+  if (!pk) return
+  for (const c of ownCharacters()) {
+    const v = c.verification
+    // Expired ones too (verificationOf no longer reads them): the comment may still have the npub.
+    if (!v || tagValue(v, 'p') !== pk || tagValue(v, 'l')?.toLowerCase() !== c.name.trim().toLowerCase()) continue
+    if (Number(tagValue(v, 'expiration')) * 1000 - now > RENEW_BEFORE_MS) continue
+    const r = await requestLabel(pk, c.name.trim())
+    if (r.ok) keepLabel(c.id, r.event, r.label)
+  }
+  await publishMyLabels()
+}
+
+// ---- publishing
+
+const SENT_KEY = 'tibiagram.nostrLabelsSent'
+
+/**
+ * While the player shares: sends their characters' labels (for the key in use) that weren't sent
+ * yet, and, for a key made here, a profile named after the verified main character.
+ */
+export async function publishMyLabels(): Promise<void> {
+  if (!nostrSettings().share) return
+  const pk = await myPubkey()
+  if (!pk) return
+  let sent: { labels: string[]; profile?: string }
+  try {
+    sent = JSON.parse(localStorage.getItem(SENT_KEY) ?? '{}') as typeof sent
+  } catch {
+    sent = { labels: [] }
+  }
+  const mine = ownCharacters().filter((c) => verificationOf(c, pk))
+  const labels = mine.map((c) => c.verification! as SignedEvent).filter((e) => !(sent.labels ?? []).includes(e.id))
+  const out: SignedEvent[] = [...labels]
+  // A profile only for the key made here: a player's own Nostr profile is theirs to name.
+  const main = getMainCharacter()
+  const mainLabel = main ? verificationOf(main, pk) : null
+  const profileName = mainLabel ? `${pk}|${mainLabel.name}|${mainLabel.world}` : undefined
+  if (mainLabel && nostrSettings().signer === 'local' && localSecret() && sent.profile !== profileName) {
+    const profile = await sign({
+      kind: 0,
+      created_at: Math.floor(Date.now() / 1000),
+      tags: [],
+      content: JSON.stringify({ name: mainLabel.name, about: `${mainLabel.name} (${mainLabel.world}) on Tibiagram` }),
+    })
+    if (profile) out.push(profile)
+  }
+  if (!out.length) return
+  await publish(out)
+  try {
+    localStorage.setItem(SENT_KEY, JSON.stringify({ labels: mine.map((c) => c.verification!.id), profile: profileName ?? sent.profile }))
+  } catch {
+    // Sent again next time: relays keep one copy per id.
+  }
 }

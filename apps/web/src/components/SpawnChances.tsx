@@ -14,6 +14,7 @@ import { worldChances, type SpawnChance } from '../lib/spawnChances'
 import { ListBar } from './ListControls'
 import { useToolWorld, WorldSelect } from './WorldSelect'
 import { useListView } from './useListView'
+import { useOpenEntry } from './OpenEntry'
 import { MonsterArt } from './LookSprite'
 import { SpawnChanceDialog, monsterMetric, progressOf } from './SpawnChanceDialog'
 import { pct, sinceText } from './MonsterSpawn'
@@ -50,6 +51,15 @@ export function SpawnChances({ catalog, character }: { catalog: Catalog; charact
     tieBreak: byName,
     search: name,
     filters: {
+      ...(file?.groups?.length && {
+        group: {
+          kind: 'choice' as const,
+          label: t('spawnCh.group'),
+          anyLabel: t('filter.all'),
+          options: file.groups.map((g) => ({ value: g.id, label: t(`spawnCh.group.${g.id}` as 'spawnCh.group.pits') })),
+          match: (c: SpawnChance, v: string) => !!file.groups?.find((g) => g.id === v)?.keys.includes(c.key),
+        },
+      }),
       ...(character && {
         hideDone: {
           kind: 'check' as const,
@@ -64,6 +74,9 @@ export function SpawnChances({ catalog, character }: { catalog: Catalog; charact
     },
   })
   const rows = list.items
+  const openEntry = useOpenEntry()
+  const questKey = file?.groups?.find((g) => g.id === list.value('group'))?.quest
+  const groupQuest = questKey ? catalog.index.quest.get(questKey) : undefined
   // The monster opened in its details (by key: they follow the day and world rolling over).
   const [openKey, setOpenKey] = useState<string | null>(null)
 
@@ -85,6 +98,18 @@ export function SpawnChances({ catalog, character }: { catalog: Catalog; charact
         search={{ label: t('spawnCh.search', { n: result?.chances.length ?? 0 }), placeholder: t('spawnCh.search', { n: result?.chances.length ?? 0 }) }}
         count={(n) => t('spawnCh.bossesN', { n })}
       />
+      {groupQuest && (
+        <p className="muted small">
+          {t('spawnCh.groupQuest')}{' '}
+          {openEntry ? (
+            <button type="button" className="linkish" onClick={() => openEntry({ metric: 'quest', key: groupQuest.key })}>
+              {groupQuest.name}
+            </button>
+          ) : (
+            groupQuest.name
+          )}
+        </p>
+      )}
       <table className="boost-table spawn-table">
         <thead>
           <tr>

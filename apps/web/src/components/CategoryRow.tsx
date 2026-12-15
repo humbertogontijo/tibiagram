@@ -1,4 +1,5 @@
 /** One row of a category list: the entry, its rarity, and the character's ticks, steps and notes. */
+import type { NowReason } from '../data/bestiaryNow'
 import type { ReactNode } from 'react'
 import {
   animusPct,
@@ -44,6 +45,7 @@ export function EntryRow({
   note,
   before,
   compact,
+  now,
 }: {
   metric: Metric
   row: Row
@@ -73,6 +75,8 @@ export function EntryRow({
   before?: Row
   /** In a review (imports): leave out what the entry is (class, difficulty), only where it stands. */
   compact?: boolean
+  /** Bestiary: today's reasons to hunt it (boosted, a world change). */
+  now?: NowReason[]
 }) {
   const { entry, pct, owned } = row
   const t = useT()
@@ -160,6 +164,11 @@ export function EntryRow({
           )}
           {achievement?.secret && <span className="tag">{t('plan.secret')}</span>}
           {row.active && <span className="tag tag-accent">{t('cat.inProgress')}</span>}
+          {now?.map((why) => (
+            <span key={why} className="tag tag-accent" title={t(why === 'boosted' ? 'cat.boostedHint' : 'cat.worldChangeHint')}>
+              {t(why === 'boosted' ? 'cat.boosted' : 'cat.worldChange')}
+            </span>
+          ))}
           {aboveLevel && (
             <span className="tag tag-danger" title={t('cat.aboveLevelHint', { need: needLevel, level: level ?? 0 })}>
               {t('cat.aboveLevel')}

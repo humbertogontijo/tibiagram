@@ -1,0 +1,158 @@
+/**
+ * The party finder: who's online on the selected character's world right now and can share
+ * experience with it (`lib/party.ts`), by vocation, leaving out the guilds the player names (their
+ * members from TibiaData, kept a day). The list is read when the tool opens and on Refresh, never
+ * polled, and says when it was read.
+ */
+import { useMemo, useState } from 'react'
+import type { OnlinePlayer } from '@tibiagram/tibiadata'
+import type { Character } from '../data/characters'
+import { useAvoidedGuilds, useOnline } from '../data/party'
+import { baseVocationOf, shareRange } from '../lib/party'
+import { ageText } from '../lib/market'
+import { IconX } from './icons'
+import { InfoTip } from './InfoTip'
+import { ListBar } from './ListControls'
+import { useListView } from './useListView'
+import { fmt, locale, useT } from '../i18n'
+
+type Sort = 'level' | 'near' | 'name'
+const VOCATIONS = ['Knight', 'Paladin', 'Sorcerer', 'Druid', 'Monk', 'None'] as const
+const byName = (a: OnlinePlayer, b: OnlinePlayer) => a.name.localeCompare(b.name)
+const characterUrl = (name: string) => `https://www.tibia.com/community/?name=${encodeURIComponent(name)}`
+
+export function PartyFinder({ character }: { character: Character | null }) {
+  const t = useT()
+  const world = character?.world.trim() ?? ''
+  const level = character?.level ?? 0
+  const online = useOnline(world && level ? world : '')
+  const { guilds, add, remove } = useAvoidedGuilds()
+  const [guildInput, setGuildInput] = useState('')
+  const [guildNote, setGuildNote] = useState<string | null>(null)
+  const [lo, hi] = shareRange(level)
+
+  const avoided = useMemo(() => new Set(guilds.flatMap((g) => g.members ?? []).map((n) => n.toLowerCase())), [guilds])
+  const own = character?.name.trim().toLowerCase()
+  const rows = useMemo(
+    () => (online.players ?? []).filter((p) => p.level >= lo && p.level <= hi && p.name.toLowerCase() !== own && !avoided.has(p.name.toLowerCase())),
+    [online.players, lo, hi, own, avoided],
+  )
+
+  const list = useListView<OnlinePlayer, Sort>(rows, {
+    scope: 'tools.party',
+    sorts: {
+      near: { label: t('party.sortNear'), dir: 'asc', compare: (a, b) => Math.abs(a.level - level) - Math.abs(b.level - level) },
+      level: { label: t('party.sortLevel'), dir: 'desc', compare: (a, b) => a.level - b.level },
+      name: { label: t('party.sortName'), dir: 'asc', compare: byName },
+    },
+    defaultSort: 'near',
+    primary: 3,
+    tieBreak: byName,
+    search: (p) => p.name,
+    filters: {
+      vocation: {
+        kind: 'choice',
+        label: t('party.vocation'),
+        anyLabel: t('filter.all'),
+        options: VOCATIONS.map((v) => ({ value: v, label: v })),
+        match: (p, v) => baseVocationOf(p.vocation) === v,
+      },
+    },
+  })
+
+  if (!character) return <p className="muted">{t('party.noCharacter')}</p>
+  if (!world || !level) return <p className="muted">{t('party.noLevel')}</p>
+
+  const addGuild = async () => {
+    const name = guildInput.trim()
+    if (!name) return
+    setGuildNote(null)
+    const result = await add(name)
+    if (result === 'ok') setGuildInput('')
+    else setGuildNote(t(result === 'missing' ? 'party.guildMissing' : 'party.guildFailed', { name }))
+  }
+
+  return (
+    <section className="card card-pad stack gap-3">
+      <p className="muted small">
+        {t('party.intro', { name: character.name, level, lo, hi, world })} <InfoTip>{t('party.introHelp')}</InfoTip>
+      </p>
+      <div className="row gap-2 wrap">
+        <button type="button" className="btn btn-sm" disabled={online.loading} onClick={online.refresh}>
+          {t('party.refresh')}
+        </button>
+        <span className="muted small">
+          {online.loading
+            ? t('party.reading')
+            : online.failed
+              ? t('party.failed')
+              : online.at
+                ? t('party.readAt', { age: ageText(online.at, Date.now(), locale()), n: fmt(online.players?.length ?? 0) })
+                : null}
+        </span>
+      </div>
+
+      <div className="stack gap-2">
+        <label className="field field-md">
+          <span className="field-label">{t('party.avoid')}</span>
+          <span className="row gap-2">
+            <input
+              className="input"
+              value={guildInput}
+              placeholder={t('party.guildPlaceholder')}
+              onChange={(e) => setGuildInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && void addGuild()}
+            />
+            <button type="button" className="btn btn-sm" onClick={() => void addGuild()}>
+              {t('party.add')}
+            </button>
+          </span>
+          {guildNote && <span className="field-hint">{guildNote}</span>}
+        </label>
+        {guilds.length > 0 && (
+          <div className="row gap-2 wrap">
+            {guilds.map((g) => (
+              <span key={g.name} className="tag" title={g.members ? t('party.members', { n: g.members.length }) : undefined}>
+                {g.name}
+                {g.members ? ` (${g.members.length})` : g.failed ? ' (!)' : ''}{' '}
+                <button type="button" className="linkish" aria-label={t('party.remove', { name: g.name })} onClick={() => remove(g.name)}>
+                  <IconX />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {online.players && (
+        <>
+          <ListBar list={list} search={{ label: t('party.search'), placeholder: t('party.search') }} count={(n) => t('party.playersN', { n })} />
+          <table className="boost-table">
+            <thead>
+              <tr>
+                <th>{t('party.name')}</th>
+                <th className="num">{t('party.level')}</th>
+                <th>{t('party.vocation')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.items.map((p) => (
+                <tr key={p.name}>
+                  <td>
+                    <a href={characterUrl(p.name)} target="_blank" rel="noreferrer">
+                      {p.name}
+                    </a>
+                  </td>
+                  <td className="num">{p.level}</td>
+                  <td>{p.vocation}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!list.items.length && <p className="muted small">{t('filter.nothingMatches')}</p>}
+        </>
+      )}
+      <p className="muted small">{t('party.source')}</p>
+    </section>
+  )
+}

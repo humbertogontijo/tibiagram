@@ -96,6 +96,29 @@ Players read prices off the game's Market and share them like guide answers.
 - **Share links.** `market` is an optional field, so older links still decode; the share-link
   version doesn't need to change.
 
+### What was built (phase 2, 2026-12-15)
+
+- **The codec** (`apps/web/src/share/kinds/market.ts`): `content.market` is
+  `{ "<item id>": { at, buy, sell } }`, each side `[transactions, highest, average, lowest]` or
+  null for no trades (`read` in the plan became `at`, an ISO time). It checks the shape only (whole
+  numbers, `lo ≤ avg ≤ hi`, lowest not 0, read on the post's day and not after it); the day post
+  (`share/kinds/day.ts`) carries it, and a post without readings has no `market` key.
+- **Believable, checked where the item list is.** The codec doesn't know which items are tracked or
+  what NPCs pay, so the 10× checks run on the Market page (`believable` in `lib/market.ts`):
+  against the NPC prices and TibiaMarket's figure. Across players, `loadMarket`
+  (`nostr/shared.ts`) drops a reading 10× off the median once three or more players read the item.
+- **Which price shows** (`pickPrice`): the newest of the player's own, the shared one and
+  TibiaMarket's; on the same moment, own, then shared, then TibiaMarket. *Changed from the plan*
+  ("the player's own always wins"): a reading from last week shouldn't hide today's.
+- **Own readings** stay in the browser (`data/marketReadings.ts`, 45 days, each item's newest per
+  world); today's go into the day post when sharing is on (`publishMarket`, and `publishByHand`).
+- **Shared readings** show only with automatic receiving on (`useSharedMarket`, the last 14 days,
+  kept 10 minutes); there's no by-hand import for them in v1. The page says so when it's off.
+- **The form** (`components/MarketInput.tsx`): input from the game with a `body`; pick an item,
+  type both sides (prefilled from the last reading), Save keeps the dialog open for the next item
+  and lists today's readings. Works on worlds TibiaMarket doesn't read.
+- **Not yet:** the 45-day price line, and screenshots.
+
 ## Phase 3: Imbuement costs
 
 - **Catalog.** Imbuements from TibiaWiki (`scrapers/tibia-wiki`): each imbuement's three tiers, what
@@ -105,6 +128,24 @@ Players read prices off the game's Market and share them like guide answers.
   next to the cost with Gold Tokens, the cheaper marked, each price with its source and age (phase
   1 and 2). Sortable list.
 - **Materials link to where they drop** (Phase 5's finder).
+
+### What was built (phase 3, 2026-12-15)
+
+- **Data.** The 72 imbuement tiers ride in `market.json` (`imbuements`, `MarketImbuement`): name,
+  tier, type, category, effect, slots and materials by TibiaMarket id, joined at build time in
+  `site/market.ts`. A tier with a material TibiaMarket lacks would be left out (none today).
+- **Fees and tokens by hand** (`apps/web/src/lib/imbuements.ts`): 7,500 / 60,000 / 250,000 gold
+  (TibiaWiki "Imbuing"). *Changed from the plan:* Gold Tokens aren't an alternative for every
+  imbuement. Yana trades the materials of **Strike, Vampirism and Void** only, for 2 / 4 / 6
+  tokens (TibiaWiki, Summer Update 2017, 11.40), so only those rows have a token column.
+- **Prices** are the Market tab's (`data/marketPrices.ts`, shared by both tools): a material at its
+  sell offers average, else its buy offers average. Each row says how old the oldest price it used
+  is; a material without a price is named.
+- **Page.** Tools → Imbuements: fee, materials, tokens (the cheaper way bold, the dearer dimmed)
+  and total. Sorts by name, cheapest or fee; filters by tier, slot and "Gold Tokens possible". The
+  world is the Market tab's, and "Input from the game" is there too, for a missing price.
+- **Not yet:** materials linking to where they drop (phase 5), and imbuement scrolls (tradable
+  Intricate/Powerful scrolls, not among the 77 items).
 
 ## Phase 4: Exercise weapons calculator
 
@@ -116,6 +157,21 @@ Players read prices off the game's Market and share them like guide answers.
 - **Data.** Skill formulas, vocation constants and the weapons' charges and prices from TibiaWiki,
   kept in `packages/shared` with tests against a few worked examples.
 - Self-contained; can be built at any point.
+
+### What was built (phase 4, 2026-12-15)
+
+- **Formulas** in `packages/shared/src/exercise.ts`, from `docs/research/exercise-weapons.md`
+  (TibiaWiki, every number sourced): points per skill level `A * b^(skill - c)`, points per charge
+  (7.2 melee and wraps, 4.32 bow, 14.4 shield, 600 mana), house dummy ×1.1, double event ×2,
+  loyalty +5% per 360 points (at most +50%) applied to the skill as the game shows it. Tests
+  reproduce the wiki's worked examples (knight melee 15 → 66, druid magic level 1 → 66, …).
+- **Prices since 1 October 2026** (434,028 / 1,562,500 / 12,500,000 gold; 25 / 90 / 720 TC), from
+  the item pages; the wiki's own table and calculator still show the old ones. Every tier costs the
+  same per charge, so the "cheapest mix" is the one wasting the fewest charges (`weaponMix`).
+- **Page:** Tools → Exercise weapons. Vocation (from the selected character), skill, skill now,
+  % left, target, loyalty, dummy and event; charges, time, the NPC cost, the Store cost in coins and
+  in gold at the world's Tibia Coin price (the Market's), the cheaper marked, and what to buy.
+  Kept in this browser.
 
 ## Phase 5: Hunting places and the creature/item finder
 
@@ -135,6 +191,21 @@ character has the bestiary.
 - **Map layers.** The map gains layers for the finder's result, today's boosted creature, active
   world changes and raids.
 
+### What was built (phase 5, 2026-12-15)
+
+- **Hunting places are the map's Bestiary tool**, which already listed every subarea with the
+  charm points left and the time to finish them. It gained experience per round of spawns
+  (experience × spawns), a sort by it, and "Boosted" / "World change" tags with a "Today" filter
+  (`data/bestiaryNow.ts`: TibiaData's boosted creature, Observer's mini world changes on the
+  character's world).
+- **Finder** (Tools → Finder, `lib/finder.ts`): any number of creatures and items; an item stands
+  for its droppers (TibiaWiki loot, rarity shown). Subareas sorted by targets covered, then spawns
+  of them; a row opens the subarea on the map. Picks kept in this browser.
+- **Not built: a multi-creature map layer.** The map highlights one monster's spawns (its spawn
+  grouping is built around one); the finder opens the subarea instead, which shows its spawns.
+  Boosted and world-change creatures are a filter in the map's list, not a layer; raids already
+  have one.
+
 ## Phase 6: Party finder
 
 - Tools → **Party finder**, for the selected character's world: who's online right now within
@@ -144,6 +215,16 @@ character has the bestiary.
   a day) and are left out. Kept in this browser.
 - A refresh button and a "last read" time; no polling.
 
+### What was built (phase 6, 2026-12-15)
+
+- Tools → Party finder (`components/PartyFinder.tsx`): TibiaData's online list for the selected
+  character's world, filtered to levels that share experience (lowest at least ⅔ of the highest,
+  TibiaWiki "Shared Experience"; `lib/party.ts`), sortable by closest level, level or name, with a
+  vocation filter. Read on opening and on Refresh, with when it was read.
+- Guilds to leave out: typed by name, checked against TibiaData, members kept a day
+  (`data/party.ts`); everything in this browser. `packages/tibiadata` gained `fetchOnlinePlayers`
+  and `fetchGuild`.
+
 ## Phase 7: Smaller additions
 
 - **Why now, in the bestiary list:** "Boosted" and "World change" tags on creatures (Today has both
@@ -152,6 +233,19 @@ character has the bestiary.
   archdemons, Rookgaard, kept by hand in site data (`src/kept/`) and linked to the achievements and
   quests they count toward.
 - **Raid chance today** on Today's raids, from the kill-statistics spawn model we already have.
+
+### What was built (phase 7, 2026-12-15)
+
+- **Bestiary tags:** Explore's bestiary list tags creatures "Boosted" or "World change" (on the
+  selected character's world) and has a "Today" filter, as the map's list does.
+- **Boss groups** (`packages/site-data/src/kept/bossGroups.ts`, into `spawn-chances.json`'s
+  `groups`): Pits of Inferno bosses (linked to their quest), Vampire Lord Token bosses, archdemons
+  (TibiaWiki's category: Ghazbaran and Morgaroth; Orshabaal isn't in it), Rookgaard and the Vengoth
+  shadows, each checked on TibiaWiki. A "Group" filter on spawn chances; a group with a quest says
+  so under the list.
+- **Raid chance today** (`raidChances` in `lib/spawnChances.ts`, `RaidChances` on Today's raids
+  card): only raids bringing a boss the spawn model tracks (15 of 107, Ferumbras to Zulazza); the
+  boss's chance is the raid's. The raids card now shows without Observer too, for these.
 
 ## Later, not in this plan
 

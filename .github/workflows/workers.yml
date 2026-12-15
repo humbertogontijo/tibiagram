@@ -8,6 +8,8 @@ on:
     paths:
       - apps/proxy/**
       - apps/server-save/**
+      - apps/signer/**
+      - packages/shared/**
       - packages/tibia-observer/**
       - packages/tibiadata/**
       - bun.lock
@@ -58,3 +60,32 @@ jobs:
       # The store first: it defines the Durable Object the watchers bind to.
       - name: Deploy the store, then the watchers
         run: bun run --cwd apps/server-save deploy
+
+  signer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.11
+      - run: bun install --frozen-lockfile
+      - run: bun run --cwd apps/signer typecheck
+      - run: bun run --cwd apps/signer test
+      # The signer key goes up with the version (repository secret SIGNER_SECRET_KEY).
+      - name: Deploy the signer
+        working-directory: apps/signer
+        env:
+          SIGNER_SECRET_KEY: ${{ secrets.SIGNER_SECRET_KEY }}
+        run: |
+          umask 077
+          printf '{"SIGNER_SECRET_KEY":"%s"}' "$SIGNER_SECRET_KEY" > "$RUNNER_TEMP/signer-secrets.json"
+          bunx wrangler deploy --secrets-file "$RUNNER_TEMP/signer-secrets.json" --var COMMIT:${{ github.sha }} --var DEPLOY_RUN:${{ github.run_id }}
+          rm "$RUNNER_TEMP/signer-secrets.json"
+      # The site trusts labels from one key (apps/web/src/lib/workers.ts): the Worker must sign with it.
+      - name: The deployed signer names this commit and the site's key
+        run: |
+          sleep 10
+          curl -fsS https://signer.tibiagram.workers.dev/version | tee version.json
+          grep -q '"commit":"${{ github.sha }}"' version.json
+          curl -fsS https://signer.tibiagram.workers.dev/pubkey | tee pubkey.json
+          grep -q "\"pubkey\":\"$(grep -o "SIGNER_PUBKEY_HEX = '[0-9a-f]*'" apps/web/src/lib/workers.ts | grep -o '[0-9a-f]\{64\}')\"" pubkey.json

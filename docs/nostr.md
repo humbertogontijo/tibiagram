@@ -52,37 +52,39 @@ fallback to reconsider. It is not part of this plan.
   - **Verified:** the character name and world, like "Knightly (Antica) ✓". Following someone is
     "follow Knightly", not passing `npub` links around.
 - **Profile.** With a Tibiagram key, the profile's (kind 0) name is the main verified character. With
-  the player's own Nostr identity, the site only adds the character claims and leaves the rest of
-  their profile alone.
+  the player's own Nostr identity, the site leaves their profile alone.
 - **Changing keys.** Before making a new key where a verified one already exists (for example a new
   browser without the account export imported), the site warns that verification would have to be
   done again.
 
-## Character verification (NIP-39 style, checked by every client)
+## Character verification (signed once, by Tibiagram's signer)
 
-NIP-39 lists accounts on other platforms in a profile, each with a proof the reader checks (such as
-a GitHub gist containing the `npub`). We add Tibia as a platform:
+Changed on 2026-12-15 ([ADR 0008](adr/0008-signed-character-labels.md)). Before, every reader's
+browser looked up every author's character on TibiaData. Now the check happens once, on the signer
+Worker (`apps/signer`), and readers trust its signature:
 
-1. **Claim.** The player's profile lists `tibia:<Character Name>`. Published once.
-2. **Prove.** The player puts the key's code in the character's comment on tibia.com. Done once: the
-   code never changes for a key. It must **stay** in the comment, since each check reads the comment
-   as it is now.
-3. **Check.** Each visitor's browser fetches the character from TibiaData (as the site already does
-   for lookups), checks the comment for the code, and checks that the character's world matches the
-   reading's world. Results are cached for about a day. Nothing is stored on any server.
-4. **Lapses on its own.** If the code is removed, or the character is sold and the comment rewritten,
-   the next check fails. Nobody has to revoke anything.
+1. **Prove.** The player puts their key's `npub` in the character's comment on tibia.com.
+2. **Sign.** Account → Characters → Verified characters asks the signer (`POST /v1/character`
+   with the key and the name). The Worker reads the character from TibiaData, finds the `npub`, and
+   answers a NIP-32 label (kind 1985) signed with Tibiagram's signer key: `L` `tibia.character`,
+   `l` the name, `p` the player's key, `world`, and a NIP-40 `expiration` 30 days out
+   (`@tibiagram/shared/characterLabel`). The Worker keeps nothing.
+3. **Keep.** The label is stored on the character in the account (`Character.verification`), so it
+   moves with the account export. It goes to the relays only while the player shares on Nostr.
+4. **Read.** Readers ask the relays for the signer's labels about the authors they see
+   (`#p`), check the signature and the author against the key built into the site
+   (`lib/workers.ts`), and cache what they found for a day. No reader calls TibiaData.
+5. **Lapses on its own.** The player's browser asks for a new label a week before the old one runs
+   out (at most once a day, `nostr/verify.ts`). That works only while the `npub` is still in the
+   comment: a removed code or a sold character stops being verified within 30 days. Nobody has to
+   revoke anything.
 
-The code is the full `npub` (63 characters) if tibia.com's comment limit allows. Otherwise it is
-derived from the key with at least 64 bits: a shorter code could plausibly be matched by grinding
-keys.
+Any character in the account can be verified, not only the main one; verifying needs a key, so the
+first verification makes one here when there is none. The deploy workflow checks that the Worker
+signs with the key the site trusts (`/pubkey`).
 
-The verification screen says that TibiaData can take a few minutes to see a new comment, and that
-the code must stay in the comment.
-
-What verification can't do: TibiaData only lists who is online right now, so no visitor can check
-that the character was online when the reading was made. Matching the world is the check that
-remains.
+What verification can't do: no one can check that the character was online when the reading was
+made. Matching the world is the check that remains.
 
 ## Event
 
@@ -97,7 +99,7 @@ same `d`), so the day grows as they input more; it goes out again only when it c
 | `kind` | 36107 (free in the NIPs README table and `nostr-protocol/registry-of-kinds` on 2026-12-10) |
 | `d` and `w` | `<world>:<server day>`, lowercase, like `antica:2026-12-10` |
 | `world` and `day` tags | The world and the server day |
-| `content` | JSON `{ guide, miniWorldChanges, raids, events }`: guide answers (change, sentence, when read, count) and Observer's facts, without their rules |
+| `content` | JSON `{ guide, miniWorldChanges, raids, events, market? }`: guide answers (change, sentence, when read, count), Observer's facts without their rules, and Market readings (`market: { "<item id>": { at, buy, sell } }`, each side `[transactions, highest, average, lowest]` or null; `share/kinds/market.ts`) |
 | `expiration` (NIP-40) | 45 days, so the calendar can read the days past |
 | `alt` (NIP-31) | A one-line summary for clients that don't know the kind |
 | `nonce` (NIP-13) | Proof-of-work, 16 bits |
@@ -193,8 +195,9 @@ Each player's own readings always win over shared ones. For everyone else's, per
 
 - **Account:** a "Verify a character" flow: the code, where it goes on tibia.com, a check button,
   and the warning that it must stay in the comment.
-- **Profile:** the `tibia:<name>` claim. The name is set only when the key is the site's own.
-- **Checks:** each visitor's browser checks authors against TibiaData, cached for about a day.
+- **Profile:** the name is set only when the key is the site's own.
+- **Checks:** the signer's labels (replaced the per-reader TibiaData checks and the NIP-39 claims on
+  2026-12-15, see "Character verification").
 - **Display:** verified authors show by character name. Unverified ones show only as a short `npub`.
 
 ### Phase 5: Follows and mutes
@@ -233,7 +236,7 @@ fragment of `/s#…` (`share/link.ts`), the same events relays carry:
 | 36102 | A character snapshot (was `/snapshot/local#…`) | Links |
 | 36103 | A collection (was `/collections/shared#…`) | Links |
 | 36107 | A player's day on a world: guide answers, Observer's facts, and in a link the Dream Scar turn (kept 45 days) | Links, relays |
-| 10011 | A player's verified characters (NIP-39 `["i", "tibia:<name>", <Name>]`) | Relays |
+| 1985 | A verified character: a NIP-32 label from Tibiagram's signer (was NIP-39 kind 10011 until 2026-12-15) | Relays |
 | 30000 | The players a key follows (NIP-51 follow set, `d` `tibiagram-follows`) | Relays |
 | 7 | A vote on a player's day (NIP-25: `+` right, `-` wrong, `0` taken back) | Relays |
 | 5 | A player deleting their day post (NIP-09, by its address `a`, with `k` 36107) | Relays |
@@ -282,7 +285,8 @@ on. Sharing is one switch, "Automatically share new data with the network": the 
 (world changes input from Guide NPCs and, with Observer linked, its mini world changes, raids and
 events) goes out as it grows; no per-kind switches, since players vote on the day as a whole.
 Turning sharing on makes a key when there is none. Nostr speaks for the account's
-**main character** (picked under Characters, else the first one added): it's the one verified.
+**main character** (picked under Characters, else the first one added): its verified name names the
+player's profile. Characters are verified under Characters.
 Relays are a list with add and remove. Each relay shows how it has been doing in this browser: when it last answered or couldn't be
 reached, the last post it took or turned down (with the relay's reason), and whether it is skipped
 for not keeping expiring posts (`nostr/relayHealth.ts`, kept only in this browser). That is how we

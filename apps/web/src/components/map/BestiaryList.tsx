@@ -8,6 +8,8 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { anchorOf, areaNameOf, inBox, subareaById, type AreasFile, type MapSubarea, type TileBox } from '../../data/areas'
 import { monsterName, monsterOf, type Catalog } from '../../data/catalog'
 import { subareaHunts } from '../../lib/mapProgress'
+import { useBestiaryNow } from '../../data/bestiaryNow'
+import { useCharacters } from '../../data/characters'
 import { formatHours } from '../../lib/planner'
 import { MonsterArt } from '../LookSprite'
 import { SearchCombo, type ComboOption } from '../SearchCombo'
@@ -17,7 +19,7 @@ import { ToolBar, type ToolToggle } from './ToolBar'
 import { useListView, type ListSort } from '../useListView'
 import { fmt, useT } from '../../i18n'
 
-type Sort = 'points' | 'perHour' | 'quick' | 'monsters' | 'name'
+type Sort = 'points' | 'perHour' | 'quick' | 'exp' | 'monsters' | 'name'
 const byName = (a: MapSubarea, b: MapSubarea) => a.name.localeCompare(b.name)
 
 type Option = ComboOption & ({ kind: 'monster'; key: string } | { kind: 'subarea'; sub: number })
@@ -61,6 +63,12 @@ export function BestiaryList({
 }) {
   const t = useT()
   const progress = useProgress(chId)
+  const character = useCharacters().find((c) => c.id === chId)
+  // Today's reasons (boosted, a world change on the character's world), by monster.
+  const now = useBestiaryNow(catalog, character?.world ?? '')
+  const todayOf = (s: MapSubarea) => [...new Set(s.monsters.flatMap(([k]) => now.get(k) ?? []))]
+  /** Experience one round of the subarea's spawns gives: each monster's experience × its spawns. */
+  const expOf = (s: MapSubarea) => s.monsters.reduce((n, [k, count]) => n + (catalog.index.bestiary.get(k)?.exp ?? 0) * count, 0)
   // What was typed, for the monster picked then: the box shows the picked monster's name until
   // something is typed, and a new pick (here or elsewhere) shows its own.
   const [typed, setTyped] = useState<{ for: string; text: string } | null>(null)
@@ -76,12 +84,31 @@ export function BestiaryList({
     const looks = s.monsters.map(([k]) => k)
     if (progress) looks.sort((a, b) => gain(b) - gain(a))
     const hunt = hunts?.get(s.id)
-    const monsters = t('map.monstersN', { n: s.monsters.length })
+    const exp = expOf(s)
+    const today = todayOf(s)
+    const meta = [
+      t('map.monstersN', { n: s.monsters.length }),
+      hunt && t('map.huntTime', { time: formatHours(hunt.hours) }),
+      exp > 0 && t('map.expPerSpawn', { exp: fmt(exp) }),
+    ]
+      .filter(Boolean)
+      .join(' · ')
     return {
       id: s.id,
       name: s.name,
       area: areaNameOf(areas, s.area),
-      meta: hunt ? `${monsters} · ${t('map.huntTime', { time: formatHours(hunt.hours) })}` : monsters,
+      meta: today.length ? (
+        <>
+          {meta}{' '}
+          {today.map((why) => (
+            <span key={why} className="tag tag-accent" title={t(why === 'boosted' ? 'cat.boostedHint' : 'cat.worldChangeHint')}>
+              {t(why === 'boosted' ? 'cat.boosted' : 'cat.worldChange')}
+            </span>
+          ))}
+        </>
+      ) : (
+        meta
+      ),
       value: hunts ? hunt ? <b className="gain-inline">+{fmt(hunt.gain)}</b> : <span className="muted">0</span> : undefined,
       looks: progress ? looks.filter((k) => gain(k) > 0) : looks,
     }
@@ -138,6 +165,7 @@ export function BestiaryList({
         last: nothingLeft,
       },
     }),
+    exp: { label: t('map.sortExp'), dir: 'desc', compare: (a, b) => expOf(a) - expOf(b) },
     monsters: { label: t('map.sortMonsters'), dir: 'desc', compare: (a, b) => a.monsters.length - b.monsters.length },
     name: { label: t('filter.az'), dir: 'asc', compare: byName },
   }
@@ -156,6 +184,14 @@ export function BestiaryList({
           return !viewport || (!!at && inBox(viewport, at[0], at[1]))
         },
       },
+      ...(now.size > 0 && {
+        today: {
+          kind: 'check' as const,
+          label: t('cat.now'),
+          hint: t('cat.nowHint'),
+          match: (s: MapSubarea) => todayOf(s).length > 0,
+        },
+      }),
       ...(hunts && {
         done: {
           kind: 'check' as const,

@@ -1,7 +1,7 @@
 /**
  * What this browser publishes: the player's day on a world as one post (`share/kinds/day.ts`), so
- * players vote on the day. What goes in it: the guide answers they input and the facts their own
- * Observer reports (never what others shared), automatically when the player turned that on
+ * players vote on the day. What goes in it: the guide answers and Market readings they input and the
+ * facts their own Observer reports (never what others shared), automatically when the player turned that on
  * (Account → Network), or by hand from Today's Network → Send ({@link publishByHand}). Also their
  * public follows and their votes, and, for a key made here, its NIP-65 relay list (so other Nostr
  * apps know where its posts are, {@link publishRelayList}). Each event is signed with proof of work and goes through the
@@ -18,15 +18,23 @@ import { KIND, seconds } from '../share/event'
 import { addressOf, myVote, setMyVote, type Vote } from '../data/votes'
 export { addressOf }
 import { dayCodec, type DayShare } from '../share/kinds/day'
+import type { MarketReading } from '../share/kinds/market'
+import { myMarketToday } from '../data/marketReadings'
 import { cleanEvent, cleanMwc, cleanRaid, eventKey, idOf } from '../share/kinds/observer'
 import { makeLocalKey, myPubkey, publish, signWithPow } from './client'
 import { readDays, writeDays } from './myDay'
 import { nostrSettings } from './settings'
 
 /** What goes into a world's post. */
-export type DayAdd = { guide?: GuideReport[]; miniWorldChanges?: MiniWorldChangeNotification[]; raidAnnouncements?: RaidAnnouncementNotification[]; events?: EventNotification[] }
+export type DayAdd = {
+  guide?: GuideReport[]
+  miniWorldChanges?: MiniWorldChangeNotification[]
+  raidAnnouncements?: RaidAnnouncementNotification[]
+  events?: EventNotification[]
+  market?: MarketReading[]
+}
 
-/** `share` with `add` in it: a newer reading of a change replaces the older; facts by their id. */
+/** `share` with `add` in it: a newer reading of a change (or of an item's Market) replaces the older; facts by their id. */
 export function mergeDay(share: DayShare, add: DayAdd): DayShare {
   const guide = new Map(share.guide.map((g) => [g.change, g]))
   for (const g of add.guide ?? []) if (!guide.get(g.change) || guide.get(g.change)!.at <= g.at) guide.set(g.change, g)
@@ -46,7 +54,16 @@ export function mergeDay(share: DayShare, add: DayAdd): DayShare {
     const c = cleanEvent(e)
     if (c) events.set(eventKey(c), c)
   }
-  return { ...share, guide: [...guide.values()], miniWorldChanges: [...mwc.values()], raidAnnouncements: [...raids.values()], events: [...events.values()] }
+  const market = new Map((share.market ?? []).map((r) => [r.item, r]))
+  for (const r of add.market ?? []) if (!market.get(r.item) || market.get(r.item)!.at <= r.at) market.set(r.item, r)
+  return {
+    ...share,
+    guide: [...guide.values()],
+    miniWorldChanges: [...mwc.values()],
+    raidAnnouncements: [...raids.values()],
+    events: [...events.values()],
+    ...(market.size ? { market: [...market.values()] } : {}),
+  }
 }
 
 /** The player's own facts in an Observer answer (never what others shared), for `world`. */
@@ -85,7 +102,7 @@ function addToDay(world: string, add: DayAdd, byHand = false): Promise<'posted' 
     const was = had && !had.deleted ? had : { share: emptyDay(world, day), sent: null }
     const share = mergeDay(was.share, add)
     const event = dayCodec.toEvent(share, now)
-    const empty = share.guide.length + share.miniWorldChanges.length + share.raidAnnouncements.length + share.events.length === 0
+    const empty = share.guide.length + share.miniWorldChanges.length + share.raidAnnouncements.length + share.events.length + (share.market?.length ?? 0) === 0
     if (empty || event.content === was.sent) {
       days.worlds[k] = { share, sent: was.sent }
       writeDays(days)
@@ -109,6 +126,12 @@ export async function publishGuide(world: string, reports: GuideReport[]): Promi
   await addToDay(world, { guide: reports })
 }
 
+/** Adds Market readings just input on `world` to the day's post (nothing unless sharing is automatic). */
+export async function publishMarket(world: string, readings: MarketReading[]): Promise<void> {
+  if (!nostrSettings().share || !readings.length) return
+  await addToDay(world, { market: readings })
+}
+
 /** Adds the player's own facts from an Observer poll to each of `worlds`' posts (nothing unless sharing is automatic). */
 export async function publishFacts(all: Partial<AllNotifications>, worlds: string[]): Promise<void> {
   if (!nostrSettings().share) return
@@ -116,12 +139,13 @@ export async function publishFacts(all: Partial<AllNotifications>, worlds: strin
 }
 
 /**
- * Posts `world`'s day by hand (Network → Send): the guide answers input today and the facts in the
- * player's own Observer answer (`all`). Makes a key here when there is none.
+ * Posts `world`'s day by hand (Network → Send): the guide answers input today, the Market readings
+ * input today and the facts in the player's own Observer answer (`all`). Makes a key here when there
+ * is none.
  */
 export async function publishByHand(world: string, reports: GuideReport[], all: Partial<AllNotifications> | null): Promise<'posted' | 'queued' | 'already'> {
   if (!(await myPubkey())) makeLocalKey()
-  return addToDay(world, { guide: reports, ...(all ? ownFacts(all, world) : {}) }, true)
+  return addToDay(world, { guide: reports, market: myMarketToday(world), ...(all ? ownFacts(all, world) : {}) }, true)
 }
 
 /**

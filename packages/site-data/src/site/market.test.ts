@@ -31,4 +31,18 @@ describe('siteMarket', () => {
     const file = siteMarket([{ type: 'X', materials: [['Unknown Thing', 1]] }], ITEMS, 'src')
     expect(file.items.some((i) => i.name === 'Unknown Thing')).toBe(false)
   })
+
+  test('each tier with its materials by id; one with an unknown material is left out', () => {
+    const file = siteMarket(
+      [
+        { name: 'Intricate Vampirism', tier: 'Intricate', type: 'Vampirism', category: 'Hit Points Leech', effect: ['10%'], slots: ['axes'], materials: [['Vampire Teeth', 25], ['Bloody Pincers', 15]] },
+        { name: 'Basic X', tier: 'Basic', type: 'X', category: 'Y', effect: [], slots: [], materials: [['Unknown Thing', 1]] },
+      ],
+      ITEMS,
+      'src',
+    )
+    expect(file.imbuements).toEqual([
+      { name: 'Intricate Vampirism', tier: 'Intricate', type: 'Vampirism', category: 'Hit Points Leech', effect: ['10%'], slots: ['axes'], materials: [[9685, 25], [9633, 15]] },
+    ])
+  })
 })

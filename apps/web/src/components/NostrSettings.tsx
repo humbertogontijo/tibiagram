@@ -6,8 +6,8 @@
  * - Receiving: automatic shows what others share live; off, the player adds it by hand.
  * - Sharing: one switch: the player's day (world changes input from Guide NPCs and, with Observer
  *   linked, its mini world changes, raids and events) goes out by itself as it grows.
- * - Main character (picked under Characters): verified once through its tibia.com comment (the
- *   player's npub), so others see its name beside what the player shares.
+ * - Main character (picked under Characters): others see its name beside what the player shares
+ *   once it is verified (under Characters, `CharacterVerification.tsx`).
  * - The key: made here when sharing starts (kept in this browser, moves with the account export),
  *   or brought as an `nsec`, a browser extension (NIP-07), or a remote signer (NIP-46, `bunker://`).
  *   A key brought from elsewhere also counts its own Nostr follows and public mutes, and can add the
@@ -20,6 +20,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCharacters, useMainCharacter } from '../data/characters'
+import { verificationOf } from '../data/verification'
 import { refreshProfileLists, relaysChanged, setAutoPull } from '../nostr/hooks'
 import { useProfileLists } from '../nostr/profileLists'
 import { relayState, useRelayHealth } from '../nostr/relayHealth'
@@ -123,7 +124,7 @@ export function NostrSettings() {
           </div>
         </div>
 
-        <MainRow mods={mods} pubkey={pubkey} />
+        <MainRow pubkey={pubkey} />
         <PeopleRow mods={mods} load={load} />
       </div>
 
@@ -318,31 +319,14 @@ function KeyRow({
 }
 
 /**
- * The main character (picked under Characters): what Nostr shows for the player. Verifying it puts
- * the npub in its tibia.com comment once; others then see its name beside what the player shares.
+ * The main character (picked under Characters): what Nostr shows for the player. Characters are
+ * verified under Characters (`CharacterVerification.tsx`); here, whether the main one is.
  */
-function MainRow({ mods, pubkey }: { mods: [Client, Verify] | null; pubkey: string | null }) {
+function MainRow({ pubkey }: { pubkey: string | null }) {
   const t = useT()
-  const toast = useToast()
   const main = useMainCharacter()
   const mineCount = useCharacters().filter((c) => c.source.kind !== 'shared').length
-  const [busy, setBusy] = useState(false)
-  const [verified, setVerified] = useState<{ name: string; world: string }[]>([])
-  useEffect(() => {
-    if (mods && pubkey) void mods[1].myCharacters().then(setVerified)
-  }, [mods, pubkey])
-  const isVerified = !!main && verified.some((c) => c.name.toLowerCase() === main.name.trim().toLowerCase())
-  const check = async () => {
-    if (!mods || !main) return
-    setBusy(true)
-    const r = await mods[1].claimCharacter(main.name)
-    setBusy(false)
-    if (r.ok) {
-      toast(t('nostr.verifiedOk', { name: r.character.name }))
-      setVerified(await mods[1].myCharacters())
-    } else toast(t(`nostr.verify_${r.reason}`, { name: main.name }))
-  }
-  const npub = mods && pubkey ? mods[0].npub(pubkey) : null
+  const isVerified = !!main && !!pubkey && !!verificationOf(main, pubkey)
   return (
     <div className="setting">
       <span className="setting-label">
@@ -358,35 +342,18 @@ function MainRow({ mods, pubkey }: { mods: [Client, Verify] | null; pubkey: stri
           <>
             <p className="m-0">
               <b>{main.name}</b> <span className="muted small">· {main.world}</span>
-              {isVerified && (
+              {isVerified ? (
                 <span className="small nostr-verified">
                   {' '}
                   · <IconCheck /> {t('nostr.verified')}
                 </span>
+              ) : (
+                <span className="small">
+                  {' '}
+                  · <Link to="/account#verification">{t('nostr.verifyIt')}</Link>
+                </span>
               )}
             </p>
-            {!npub ? (
-              <p className="muted small m-0">{t('nostr.verifyLater')}</p>
-            ) : (
-              !isVerified && (
-                <>
-                  <ol className="small nostr-steps">
-                    <li>
-                      {t('nostr.verifyStep1', { name: main.name })} <code className="nostr-npub">{npub}</code>{' '}
-                      <button type="button" className="linkish small" onClick={() => void navigator.clipboard.writeText(npub).then(() => toast(t('nostr.npubCopied')))}>
-                        {t('nostr.copy')}
-                      </button>
-                    </li>
-                    <li>{t('nostr.verifyStep2')}</li>
-                  </ol>
-                  <div>
-                    <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => void check()}>
-                      {busy ? t('nostr.checking') : t('nostr.check', { name: main.name })}
-                    </button>
-                  </div>
-                </>
-              )
-            )}
             {mineCount > 1 && (
               <p className="muted small m-0">
                 <Link to="/account#main-character">{t('nostr.mainChange')}</Link>

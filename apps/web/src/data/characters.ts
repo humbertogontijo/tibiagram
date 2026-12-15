@@ -9,6 +9,7 @@ import { outfitSides, questChoices, wornSide } from '../lib/questChoices'
 import { coerceLook, type CharacterLook } from '../lib/outfitLook'
 import { reportSave } from './storageHealth'
 import { fromCharacterFile, isCharacterFile, toCharacterFile, type CharacterFile } from './characterFile'
+import { coerceLabel, type SignedLabel } from './verification'
 
 export type Sex = 'male' | 'female'
 
@@ -70,6 +71,11 @@ export type Character = {
   /** The look picked in the outfit editor. Unset: the rarest owned outfit is shown. */
   look?: CharacterLook
   profile?: TibiaProfile
+  /**
+   * The signer's label saying the player's Nostr key owns this character (its tibia.com comment had
+   * the key's npub): `verification.ts`. Lasts 30 days and is renewed while the comment still has it.
+   */
+  verification?: SignedLabel
   /**
    * Fully explored Cyclopedia map areas (Measuring Tibia). Filled from Observer when linked; used
    * to prove Dedicated Entrepreneur / Globetrotter (both temporary: a map expansion can revoke them).
@@ -529,6 +535,7 @@ function coerce(v: unknown): Character | null {
     animus: strList(o.animus),
     ...(coerceProfile(o.profile) ? { profile: coerceProfile(o.profile) } : {}),
     ...(coerceLook(o.look) ? { look: coerceLook(o.look) } : {}),
+    ...(coerceLabel(o.verification) ? { verification: coerceLabel(o.verification) } : {}),
     ...(strList(o.showcase).length ? { showcase: strList(o.showcase).slice(0, 3) } : {}),
     steps: coerceSteps(o.steps),
     ...(typeof o.mapAreas === 'number' && Number.isFinite(o.mapAreas) && o.mapAreas >= 0

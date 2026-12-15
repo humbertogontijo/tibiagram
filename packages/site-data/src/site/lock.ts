@@ -85,6 +85,7 @@ export const STAGE_INPUTS: Record<SiteDataStage, StageInputs> = {
       join(SITE_SRC, 'site', 'world.ts'),
       join(SITE_SRC, 'site', 'market.ts'),
       join(SITE_SRC, 'site', 'bossPins.ts'),
+      join(SITE_SRC, 'kept', 'bossGroups.ts'),
     ],
   },
 }

@@ -104,3 +104,40 @@ export async function fetchCharacter(name: string, get: Fetcher = defaultGet): P
   if (!res.ok) throw new Error(`TibiaData HTTP ${res.status}`)
   return parseCharacter(await res.json())
 }
+
+// ---- who's online, guilds ----------------------------------------------------------------------
+
+export const tibiadataGuildUrl = (name: string) => `${TIBIADATA_API}/v5/guild/${encodeURIComponent(name.trim())}`
+
+/** A player online on a world, as `/world/<name>` lists them. */
+export type OnlinePlayer = { name: string; level: number; vocation: string }
+
+/** The players `/world/<name>` lists online; empty when it isn't that answer. */
+export function parseOnlinePlayers(body: unknown): OnlinePlayer[] {
+  const list = (body as { world?: { online_players?: unknown } } | null)?.world?.online_players
+  if (!Array.isArray(list)) return []
+  return list.flatMap((p) => {
+    const { name, level, vocation } = (p ?? {}) as Record<string, unknown>
+    return typeof name === 'string' && name && typeof level === 'number' ? [{ name, level, vocation: typeof vocation === 'string' ? vocation : '' }] : []
+  })
+}
+
+/** Who is online on `world` now. Throws when TibiaData can't be read. */
+export async function fetchOnlinePlayers(world: string, get: Fetcher = defaultGet): Promise<OnlinePlayer[]> {
+  return parseOnlinePlayers(await json(get, tibiadataWorldUrl(world)))
+}
+
+/** A guild's name (as the game spells it) and its members' names; null when there's no such guild. */
+export function parseGuild(body: unknown): { name: string; world: string; members: string[] } | null {
+  const g = (body as { guild?: { name?: unknown; world?: unknown; members?: unknown } } | null)?.guild
+  if (!g || typeof g.name !== 'string' || !g.name) return null
+  const members = Array.isArray(g.members)
+    ? g.members.flatMap((m) => (typeof (m as { name?: unknown })?.name === 'string' ? [(m as { name: string }).name] : []))
+    : []
+  return { name: g.name, world: typeof g.world === 'string' ? g.world : '', members }
+}
+
+/** A guild and its members; null when there's no such guild. Throws when TibiaData can't be read. */
+export async function fetchGuild(name: string, get: Fetcher = defaultGet): Promise<{ name: string; world: string; members: string[] } | null> {
+  return parseGuild(await json(get, tibiadataGuildUrl(name)))
+}

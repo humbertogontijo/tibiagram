@@ -4,6 +4,7 @@
  * map data, the grown subareas, the kill statistics, the wiki and TibiaMarket, never from auctions, so the build writes them as their own stage (see `lock.ts`):
  * changing one of them doesn't redo the auction pass.
  */
+import { BOSS_GROUPS } from '../kept/bossGroups.ts'
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import bestiaryWiki from '@tibiagram/data/tibia-wiki/bestiary'
@@ -146,7 +147,14 @@ function spawnChancesFile(): SpawnChancesFile {
     killRate[world] = out
   }
   const start = Math.round(day(asOf) - day(killStats.start))
-  return { source: killStats.source, asOf, monsters, names, races, lastKill, opened, start, killRate, worldBosses: worldBosses.sort() }
+  const keyOfName = new Map(Object.entries(names).map(([key, name]) => [nameKey(name), key]))
+  const groups = BOSS_GROUPS.map((g) => {
+    const keys = g.names.map((n) => keyOfName.get(nameKey(n)))
+    const missing = g.names.filter((_, i) => !keys[i])
+    if (missing.length) console.log(`spawn-chances: group ${g.id}: not in the kill statistics: ${missing.join(', ')}`)
+    return { id: g.id, keys: keys.filter((k): k is string => !!k), ...(g.quest ? { quest: g.quest } : {}) }
+  })
+  return { source: killStats.source, asOf, monsters, names, races, lastKill, opened, start, killRate, worldBosses: worldBosses.sort(), groups }
 }
 
 /** Name for matching wiki places to subareas: lowercase letters and digits. */

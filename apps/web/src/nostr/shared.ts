@@ -12,6 +12,7 @@ import type { EventNotification, MiniWorldChangeNotification, RaidAnnouncementNo
 import { serverDay, worldDayFilter, worldKey, ymd } from '../share/day'
 import { KIND, seconds, tagValues, type SignedEvent } from '../share/event'
 import { dayCodec, type DayShare } from '../share/kinds/day'
+import type { MarketReading } from '../share/kinds/market'
 import { eventKey } from '../share/kinds/observer'
 import { lastServerSaveMs } from '../lib/monsterChecks'
 import { listen, myPubkey, powOf, query } from './client'
@@ -19,7 +20,7 @@ import { effectiveLists, profileLists, setProfileLists } from './profileLists'
 import { addressOf, FOLLOWS_D } from './publishing'
 import { nostrSettings } from './settings'
 import { pickFacts, pickGuide, refOf, stampOf, standing, type SharedGuide, type SharerOrder, type TrustContext } from './trust'
-import { knownVerified, verifyAuthors, type VerifiedCharacter } from './verify'
+import { knownVerified, renewVerifications, verifyAuthors, type VerifiedCharacter } from './verify'
 
 export type SharedWorldDay = {
   world: string
@@ -127,12 +128,14 @@ export function refreshProfileLists(force = false): Promise<void> {
   return readingLists
 }
 
-/** Verified characters: what's cached, plus a check of the authors not checked yet. */
+/**
+ * Verified characters: the signer's labels for the authors not read lately, plus what's known.
+ * Also renews the player's own labels when they're running out (at most once a day) and sends
+ * them while sharing.
+ */
 async function verifiedFor(authors: string[]): Promise<Map<string, VerifiedCharacter[]>> {
-  const known = knownVerified()
-  const fresh = await verifyAuthors(authors.filter((a) => !known.has(a))).catch(() => new Map<string, VerifiedCharacter[]>())
-  for (const [k, v] of fresh) known.set(k, v)
-  return known
+  void renewVerifications().catch(() => {})
+  return verifyAuthors(authors).catch(() => knownVerified())
 }
 
 /**
@@ -478,6 +481,61 @@ export async function loadEvents(world: string, from: string, to: string): Promi
     }
   }
   return [...out.values()].map(({ rank: _, ...x }) => x)
+}
+
+/** A Market reading other players shared: the one shown, who read it, and how many others read the item. */
+export type SharedMarketReading = { reading: MarketReading; by: SharedStamp; others: number }
+
+/** A reading this far from the others' median (either way) is left out, once there are enough to tell. */
+const MARKET_OUTLIER = 10
+const MARKET_QUORUM = 3
+
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b)
+  return s.length % 2 ? s[(s.length - 1) / 2]! : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2
+}
+
+/** Whether `x` is within {@link MARKET_OUTLIER}× of `m` (no median, or no price: nothing to say). */
+const near = (x: number | undefined, m: number | null) => x == null || m == null || (x <= m * MARKET_OUTLIER && x * MARKET_OUTLIER >= m)
+
+/**
+ * Market readings players on `world` shared over the server days `from`..`to`, from counted
+ * authors, per item: each author's newest; one far off the others' median left out once there are
+ * {@link MARKET_QUORUM}; then the newest, the better-standing author on a tie.
+ */
+export async function loadMarket(world: string, from: string, to: string): Promise<Record<number, SharedMarketReading>> {
+  const w = world.trim()
+  const days = daysBetween(from, to)
+  if (!w || !days.length) return {}
+  const nowMs = Date.now()
+  const posts = await readPosts(worldDayFilter([w], nowMs, days), nowMs, Date.parse(`${days[0]}T00:00:00Z`) - ONE_DAY_MS)
+  const ctx = context(await verifiedFor(posts.map((p) => p.event.pubkey)))
+  // Item → author → their newest reading.
+  const byItem = new Map<number, Map<string, { reading: MarketReading; rank: number; by: SharedStamp }>>()
+  for (const { event, share } of posts) {
+    const st = standing(ctx, event, share.world)
+    if (!st || share.day < from || share.day > to || !same(share.world, w)) continue
+    for (const reading of share.market ?? []) {
+      const authors = byItem.get(reading.item) ?? new Map()
+      const had = authors.get(event.pubkey)
+      if (!had || had.reading.at < reading.at) authors.set(event.pubkey, { reading, rank: st.rank, by: stampOf(st.author) })
+      byItem.set(reading.item, authors)
+    }
+  }
+  const out: Record<number, SharedMarketReading> = {}
+  for (const [item, authors] of byItem) {
+    let list = [...authors.values()]
+    if (list.length >= MARKET_QUORUM) {
+      const avgs = (side: 'buy' | 'sell') => list.flatMap((x) => (x.reading[side] ? [x.reading[side]![2]] : []))
+      const mBuy = avgs('buy').length ? median(avgs('buy')) : null
+      const mSell = avgs('sell').length ? median(avgs('sell')) : null
+      list = list.filter((x) => near(x.reading.buy?.[2], mBuy) && near(x.reading.sell?.[2], mSell))
+    }
+    if (!list.length) continue
+    list.sort((a, b) => b.reading.at.localeCompare(a.reading.at) || b.rank - a.rank)
+    out[item] = { reading: list[0]!.reading, by: list[0]!.by, others: list.length - 1 }
+  }
+  return out
 }
 
 /** One player who shared something about a world today: who, how they count, and their day. */
