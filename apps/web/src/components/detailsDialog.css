@@ -1,0 +1,20 @@
+/*
+ * The site's details dialog (DetailsStack.tsx, DetailsTabs.tsx): one size for every kind, so going
+ * back and forth doesn't resize it under the pointer; Back in its head; its tabs between the head and
+ * the scrolling body.
+ */
+
+.dialog.dialog-details {
+  width: min(760px, calc(100vw - 24px));
+  height: min(680px, calc(100dvh - 48px));
+}
+
+.dialog-back {
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.details-tabs {
+  flex: none;
+  margin: var(--space-3) 0 0;
+  padding: 0 var(--space-4);
+}

@@ -9,6 +9,7 @@ import type { Tier } from '../lib/rarity'
 import { useOpenItem } from './ItemDetails'
 import { ItemSprite } from './ItemSprite'
 import { Slot } from './Slot'
+import './itemSlot.css'
 
 export function ItemSlot({
   name,

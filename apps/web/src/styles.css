@@ -1508,21 +1508,6 @@ html:has(dialog.dialog[open]) {
 .dialog-foot {
   flex: none;
 }
-/* Details (monsters, entries, items, NPCs: DetailsStack.tsx) open each other in one dialog, so
-   they share one size: going back and forth doesn't resize it under the pointer. */
-.dialog-details {
-  width: min(760px, calc(100vw - 24px));
-  height: min(680px, calc(100dvh - 48px));
-}
-.dialog-back {
-  margin-left: calc(-1 * var(--space-2));
-}
-/* A details dialog's tabs (DetailsTabs.tsx), under its head and over the scrolling body. */
-.details-tabs {
-  flex: none;
-  margin: var(--space-3) 0 0;
-  padding: 0 var(--space-4);
-}
 .dialog-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -7637,45 +7622,6 @@ button.compact-axis {
 .item-unknown {
   font-weight: var(--fw-bold);
   color: var(--muted);
-}
-/* An item in a slot (ItemSlot.tsx): a button that opens the item's details, its stack count in the
-   corner as the client draws it. */
-.item-slot {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: inherit;
-  font: inherit;
-}
-button.item-slot {
-  cursor: pointer;
-}
-button.item-slot:hover .slot {
-  border-color: var(--border-strong);
-}
-button.item-slot:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-.item-slot-count {
-  position: absolute;
-  right: 2px;
-  bottom: 0;
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-bold);
-  color: var(--text);
-  text-shadow: 0 0 2px var(--bg), 0 0 2px var(--bg);
-  pointer-events: none;
-}
-.item-cell {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
 }
 @media (max-width: 559px) {
   .loot-row {

@@ -9,6 +9,7 @@
  * on top. A provider outside a `DetailsStackProvider` keeps a one-frame stack of its own.
  */
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import './detailsDialog.css'
 
 /** A details view: which provider draws it (`owner`) and what it shows. */
 type Frame = { owner: string; key: string; data: unknown; scroll: number; tab?: string }
