@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { dayFromNextWeek, parseTibiamapsDay, publishedBefore, TIBIAMAPS_RAW, tibiamapsSource, type DayKills } from './source'
+import { dayFromNextWeek, parseTibiamapsDay, TIBIAMAPS_RAW, tibiamapsSource, weekFits, type DayKills } from './source'
 
 test('parses a tibiamaps day file into the races killed', () => {
   const file = {
@@ -11,8 +11,7 @@ test('parses a tibiamaps day file into the races killed', () => {
       ],
     },
   }
-  expect(parseTibiamapsDay(file)).toEqual({ world: 'Antica', kills: { Dharalion: 1 }, week: { Dharalion: 2 }, taken: null })
-  expect(parseTibiamapsDay({ ...file, information: { timestamp: '2026-12-15T02:55:09Z' } })?.taken).toBe(Date.parse('2026-12-15T02:55:09Z'))
+  expect(parseTibiamapsDay(file)).toEqual({ world: 'Antica', kills: { Dharalion: 1 }, week: { Dharalion: 2 } })
   expect(parseTibiamapsDay({ nope: 1 })).toBeNull()
 })
 
@@ -27,7 +26,7 @@ test('reads latest and days from the world folder', async () => {
   expect(await source.latest('Antica')).toBe('2026-12-10')
   expect(await source.day('Antica', '2026-12-10')).toEqual({})
   expect(await source.day('Antica', '2026-12-09')).toBeNull()
-  expect(asked).toEqual(['/antica/latest.json', '/antica/2026-12-10.json', '/antica/2026-12-09.json'])
+  expect(asked).toEqual(['/antica/latest.json', '/antica/2026-12-10.json', '/antica/2026-12-09.json', '/antica/2026-12-08.json'])
 })
 
 test('a missing day from the next one: its week less the other 6 days', () => {
@@ -37,7 +36,24 @@ test('a missing day from the next one: its week less the other 6 days', () => {
   expect(dayFromNextWeek(before, next)).toEqual({ Rat: 13, Dharalion: 1, Grorlam: 1 })
 })
 
-test("a day's statistics are out by 03:30 Berlin time, summer or winter", () => {
-  expect(new Date(publishedBefore('2026-12-15')).toISOString()).toBe('2026-12-15T02:30:00.000Z')
-  expect(new Date(publishedBefore('2026-07-15')).toISOString()).toBe('2026-07-15T01:30:00.000Z')
+test("a day the same as the one before isn't out yet", async () => {
+  const file = (kills: DayKills) => ({ killstatistics: { world: 'Antica', entries: Object.entries(kills).map(([race, n]) => ({ race, last_day_killed: n })) } })
+  const days: Record<string, DayKills> = { '2026-12-14': { Rat: 40, Dharalion: 1 }, '2026-12-15': { Rat: 40, Dharalion: 1 }, '2026-12-16': { Rat: 41 } }
+  const source = tibiamapsSource(async (url) => {
+    const d = days[url.slice(-15, -5)]
+    return d ? Response.json(file(d)) : new Response('', { status: 404 })
+  })
+  expect(await source.day('Antica', '2026-12-15')).toBeNull()
+  expect(await source.day('Antica', '2026-12-16')).toEqual({ Rat: 41 })
+  // No day before to compare with: read as it is.
+  expect(await source.day('Antica', '2026-12-14')).toEqual({ Rat: 40, Dharalion: 1 })
+})
+
+test("a file saved a day late: its week ends the day before its date", () => {
+  // 6 days before the late day (oldest first), then the late day itself.
+  const six: DayKills[] = [{ Rat: 10 }, { Rat: 12 }, { Rat: 9 }, { Rat: 11 }, { Rat: 10 }, { Rat: 13 }]
+  const late = { kills: { Rat: 8 }, week: { Rat: 73 } }
+  expect(weekFits(six, late)).toBe(true)
+  // Against the 6 days before its own date (the late day missing, counted as none): off by a day's kills.
+  expect(weekFits([...six.slice(1), {}], late)).toBe(false)
 })

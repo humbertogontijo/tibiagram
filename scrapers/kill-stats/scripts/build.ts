@@ -13,7 +13,7 @@
  */
 import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { dayFromNextWeek, fitSpawns, intervalCap, parseTibiamapsDay, publishedBefore, sameKills, segmentsOf, TIBIAMAPS_REPO as REPO, windowOf, type SpawnModel, type StepSeen } from '@tibiagram/kill-stats'
+import { dayFromNextWeek, fitSpawns, intervalCap, parseTibiamapsDay, sameKills, segmentsOf, TIBIAMAPS_REPO as REPO, weekFits, windowOf, type SpawnModel, type StepSeen } from '@tibiagram/kill-stats'
 import { daysBetween, gapsOf, isWorldSpawn } from '../src/stats'
 
 const CACHE = process.env.KILL_STATS_REPO ?? join(import.meta.dir, '..', '.cache', 'tibia-kill-stats.git')
@@ -69,10 +69,10 @@ const from = files.map((f) => f.slice(-15, -5)).reduce((a, b) => (a < b ? a : b)
 const kills = new Map<string, Map<string, Map<string, number>>>()
 const days = new Map<string, string[]>()
 /*
- * A file TibiaData took before its date's statistics were out (`publishedBefore`) holds the day
- * before's: it goes there if that day has no file (`moved`), and is left out if it has (`copies`,
- * the same kills again). A single day still missing between two read ones is rebuilt from the next
- * day's week (`dayFromNextWeek`).
+ * A file can hold the day before's statistics (TibiaData's cache, see `sameKills`). With the day
+ * before read, it has the same kills as the last file kept and is left out (`copies`). With the day before missing, its
+ * week shows it: its 7 days end the day before (`weekFits`), so it goes there (`moved`). A single
+ * day still missing between two read ones is rebuilt from the next day's week (`dayFromNextWeek`).
  */
 const moved: string[] = []
 const copies: string[] = []
@@ -115,17 +115,20 @@ for (const f of files) {
   const have = days.get(world) ?? []
   const last = have.at(-1)
   let date = f.slice(-15, -5)
-  if (parsed.taken != null && parsed.taken < publishedBefore(date)) {
-    const real = shift(date, -1)
-    if (last === real && sameKills(lastKills.get(world) ?? {}, parsed.kills)) {
-      copies.push(`${world} ${date}`)
-      continue
-    }
-    // (A different day already there: it came out before 03:30 after all, so it stays.)
-    if (last == null || last < real) {
-      moved.push(`${world} ${date}`)
-      date = real
-    }
+  const real = shift(date, -1)
+  // (The last file kept, not only the day before: a world can come back with the same old day twice.)
+  if (sameKills(lastKills.get(world) ?? {}, parsed.kills)) {
+    copies.push(`${world} ${date}`)
+    continue
+  }
+  const sixBefore = [7, 6, 5, 4, 3, 2].map((n) => shift(date, -n))
+  const late =
+    last === shift(date, -2) &&
+    sixBefore.every((d) => have.includes(d)) &&
+    weekFits(sixBefore.map((d) => Object.fromEntries(kills.get(world)?.get(d) ?? [])), parsed)
+  if (late) {
+    moved.push(`${world} ${date}`)
+    date = real
   }
   lastKills.set(world, parsed.kills)
   let byDate = kills.get(world)
@@ -148,14 +151,16 @@ for (const f of files) {
 }
 await proc.exited
 
-// The newest day with copies (still the day before's on those worlds): stop the build the day before, so the
-// site reads that day again once it is (`catchUp`).
-while (copies.some((c) => c.endsWith(to))) {
+// A copy with nothing kept after it on its world: that day isn't out there yet. Stop the build the day
+// before, so the site reads it again once it is (`catchUp`).
+const waiting = (date: string) => copies.filter((c) => c.endsWith(date) && !days.get(c.slice(0, -11))?.some((d) => d >= date))
+while (waiting(to).length) {
   const drop = to
+  const count = waiting(drop).length
   for (const list of days.values()) if (list.at(-1) === drop) list.pop()
   for (const byDate of kills.values()) byDate.delete(drop)
   to = [...days.values()].flatMap((l) => l.slice(-1)).reduce((a, b) => (a > b ? a : b))
-  console.log(`${drop}: ${copies.filter((c) => c.endsWith(drop)).length} worlds still had the day before's statistics; the build stops at ${to}`)
+  console.log(`${drop}: ${count} worlds still had the day before's statistics; the build stops at ${to}`)
 }
 if (moved.length) console.log(`files holding the day before's statistics, moved there: ${moved.join(', ')}`)
 if (rebuilt.length) console.log(`days rebuilt from the next day's week: ${rebuilt.length} (${[...new Set(rebuilt.map((r) => r.slice(-10)))].join(', ')})`)

@@ -12,4 +12,4 @@ export {
   type SpawnUnit,
   type StepSeen,
 } from './spawnModel'
-export { dayFromNextWeek, parseTibiamapsDay, publishedBefore, sameKills, TIBIAMAPS_RAW, TIBIAMAPS_REPO, tibiamapsSource, type DayKills, type Fetcher, type KillStatsSource } from './source'
+export { dayFromNextWeek, parseTibiamapsDay, sameKills, TIBIAMAPS_RAW, TIBIAMAPS_REPO, tibiamapsSource, weekFits, type DayKills, type Fetcher, type KillStatsSource } from './source'

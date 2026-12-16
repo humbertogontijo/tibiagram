@@ -28,7 +28,8 @@ test('reads every day after the build, keeping the tracked races killed', async 
   })
   const got = await catchUp(null, 'Antica', '2026-12-09', tracked, get, 1000)
   expect(got).toEqual({ date: '2026-12-11', from: '2026-12-10', kills: { Dharalion: '2026-12-10', 'Midnight Panther': '2026-12-11' }, checkedAt: 1000 })
-  expect(asked).toEqual(['antica/latest.json', 'antica/2026-12-10.json', 'antica/2026-12-11.json'])
+  // Each day is checked against the one before (`sameKills`); a file is asked for once.
+  expect(asked).toEqual(['antica/latest.json', 'antica/2026-12-10.json', 'antica/2026-12-09.json', 'antica/2026-12-11.json'])
 })
 
 test('later calls read only the new days, and not at all while recently checked', async () => {
@@ -40,7 +41,7 @@ test('later calls read only the new days, and not at all while recently checked'
   const { get, asked } = server('2026-12-11', { '2026-12-11': { Dharalion: 1 } })
   const got = await catchUp(saved, 'Antica', '2026-12-09', tracked, get, 1000 + RECHECK_MS)
   expect(got).toMatchObject({ date: '2026-12-11', from: '2026-12-10', kills: { Dharalion: '2026-12-11' } })
-  expect(asked).toEqual(['antica/latest.json', 'antica/2026-12-11.json'])
+  expect(asked).toEqual(['antica/latest.json', 'antica/2026-12-11.json', 'antica/2026-12-10.json'])
 })
 
 test('a newer build keeps the saved days; one that leaves a gap starts over', async () => {
@@ -84,19 +85,11 @@ test('a world the statistics lack, or a build too old, adds nothing', async () =
   expect(asked).toEqual(['antica/latest.json'])
 })
 
-test('a day saved before its statistics were out is not there yet: read again later', async () => {
-  // 12-11 taken by TibiaData at 01:13 UTC, before tibia.com's 03:30 Berlin.
-  const stale = { ...day({ Dharalion: 1 }), information: { timestamp: '2026-12-11T01:13:20Z' } }
-  const early: Fetcher = async (url) => {
-    const path = url.slice(TIBIAMAPS_RAW.length + 1)
-    if (path === 'antica/latest.json') return new Response('2026-12-11.json\n')
-    if (path === 'antica/2026-12-10.json') return Response.json(day({ Rat: 40 }))
-    if (path === 'antica/2026-12-11.json') return Response.json(stale)
-    return new Response('', { status: 404 })
-  }
-  const got = await catchUp(null, 'Antica', '2026-12-09', tracked, tibiamapsSource(early), 1000)
-  expect(got).toMatchObject({ date: '2026-12-10', kills: {} })
+test("a day that is the day before's again is not out yet: read again later", async () => {
+  const { get } = server('2026-12-11', { '2026-12-10': { Dharalion: 1, Rat: 40 }, '2026-12-11': { Dharalion: 1, Rat: 40 } })
+  const got = await catchUp(null, 'Antica', '2026-12-09', tracked, get, 1000)
+  expect(got).toMatchObject({ date: '2026-12-10', kills: { Dharalion: '2026-12-10' } })
   // Fixed later: read then.
-  const { get } = server('2026-12-11', { '2026-12-11': { Dharalion: 1 } })
-  expect(await catchUp(got, 'Antica', '2026-12-09', tracked, get, 1000 + RECHECK_MS)).toMatchObject({ date: '2026-12-11', kills: { Dharalion: '2026-12-11' } })
+  const fixed = server('2026-12-11', { '2026-12-10': { Dharalion: 1, Rat: 40 }, '2026-12-11': { Rat: 38 } })
+  expect(await catchUp(got, 'Antica', '2026-12-09', tracked, fixed.get, 1000 + RECHECK_MS)).toMatchObject({ date: '2026-12-11' })
 })
