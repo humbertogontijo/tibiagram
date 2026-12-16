@@ -3,8 +3,8 @@
  * there is no "confirmed" anywhere, only who said it.
  *
  * - Muted authors never count.
- * - Followed authors, and authors with a verified character on that world (`verify.ts`), count.
- * - Anyone else (a stranger) counts only with proof of work (NIP-13, {@link MIN_POW} bits).
+ * - Only authors with a verified character on that world (`verify.ts`) count: unverified keys
+ *   can read, nothing more (ADR 0009). Followed ones come first.
  *
  * Each player shares a world's day in one post (`share/kinds/day.ts`), and players vote on the
  * day. For guide answers, each author counts once per world change, and the first player in the
@@ -15,16 +15,12 @@ import type { GuideReport } from '@tibiagram/shared/worldStatus'
 import type { MiniWorldChangeNotification, RaidAnnouncementNotification, SharedRef, SharedStamp } from '@tibiagram/tibia-observer'
 import type { SignedEvent } from '../share/event'
 
-export const MIN_POW = 16
-
 /** What the player knows about authors. */
 export type TrustContext = {
   followed: ReadonlySet<string>
   mutes: ReadonlySet<string>
-  /** The character a key verified on `world` (display name), if any. */
+  /** The character a key verified on `world` (display name), if any; any world for ''. */
   verifiedOn(pubkey: string, world: string): string | null
-  /** The proof of work an event carries, in bits. */
-  pow(e: SignedEvent): number
 }
 
 /** A Nostr author as a stamp on what they shared (with their day's post, to vote on). */
@@ -33,13 +29,13 @@ export const stampOf = (a: Author): SharedStamp => ({ via: 'nostr', pubkey: a.pu
 /** Who said something, as shown beside it; `ref`, their post of that day (to vote on). */
 export type Author = { pubkey: string; name: string | null; followed: boolean; ref?: SharedRef }
 
-/** How an author counts on `world` (2 followed, 1 verified there, 0 proof of work), or null when they don't. */
+/** How an author counts on `world` (2 followed, 1 verified there), or null when they don't. */
 export function standing(ctx: TrustContext, e: SignedEvent, world: string): { rank: number; author: Author } | null {
   if (ctx.mutes.has(e.pubkey)) return null
   const name = ctx.verifiedOn(e.pubkey, world)
+  if (!name) return null
   const followed = ctx.followed.has(e.pubkey)
-  const rank = followed ? 2 : name ? 1 : ctx.pow(e) >= MIN_POW ? 0 : -1
-  return rank < 0 ? null : { rank, author: { pubkey: e.pubkey, name, followed, ref: refOf(e) } }
+  return { rank: followed ? 2 : 1, author: { pubkey: e.pubkey, name, followed, ref: refOf(e) } }
 }
 
 /** A guide answer other players shared: the newest reading of it, who read it, and how many read something else. */

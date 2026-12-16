@@ -21,11 +21,15 @@ export const ACCOUNT_SETTINGS = [
   'ttf.creatureChecker.v1',
   'ttf.spawnChances.v1',
   'ttf.huntSessions.v1',
-  // Nostr (`nostr/settings.ts`): the switches, relays, follows and mutes, and the key the site made
-  // (the export is encrypted end to end; moving it keeps the player's identity and verification).
+  // Nostr (`nostr/settings.ts`): the switches, relays, follows and mutes, each character's key and
+  // a key brought from elsewhere (the export is encrypted end to end; moving it keeps the player's
+  // identities and verifications).
   'tibiagram.nostr',
   'tibiagram.nostrKey',
+  'tibiagram.nostrKeys',
   'tibiagram.nostrBunker',
+  // What each character last shared (the baseline its milestones are found against).
+  'tibiagram.nostrProgress',
 ] as const
 
 export type AccountSettings = Partial<Record<(typeof ACCOUNT_SETTINGS)[number], string>>

@@ -176,7 +176,7 @@ function PostPart({ world, day, all, observer, onDone }: { world: string; day: D
     setBusy(true)
     try {
       const result = await shareDayByHand(world, day.guide, all)
-      toast(t(result === 'posted' ? 'sd.shared' : result === 'queued' ? 'sd.queued' : 'sd.already', { world }))
+      toast(t(result === 'posted' ? 'sd.shared' : result === 'queued' ? 'sd.queued' : result === 'unverified' ? 'sd.unverified' : 'sd.already', { world }))
       onDone()
     } catch {
       toast(t('sd.failed'))

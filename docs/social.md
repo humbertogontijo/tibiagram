@@ -1,6 +1,6 @@
 # Tibiagram as a social network of structured posts: plan
 
-Date: 2026-12-15 · Status: proposed; ADR [0009](adr/0009-structured-social-network.md)
+Date: 2026-12-15 · Status: built 2026-12-16 (see What was built); ADR [0009](adr/0009-structured-social-network.md)
 
 Players already share their day on a world over Nostr (docs/nostr.md). This plan makes Nostr the
 site's social side: characters with public profiles, a feed of the characters you follow, comments
@@ -163,47 +163,62 @@ Privacy notice, updated:
 - **Kinds.** 4102 is free in the registry of kinds (2026-12-15) and outside NIP-90's 5000–6999.
   1111 (NIP-22), 1984 (NIP-56), 1985 (NIP-32) are Nostr's own.
 
-### Phase 1: A key per character
+### Phases 1–7: built 2026-12-16
 
-- `Character.nostrKey`, account export, the acting character from the account menu.
-- Signing in `nostr/client.ts` takes the character; brought keys assigned to one character.
-- Verification (`nostr/verify.ts`, `CharacterVerification.tsx`) per character key; the account key
-  becomes the main character's.
-- Follows, votes and mutes per character; reading uses the union.
-- Day posts signed by the character on that world.
+See What was built below.
 
-### Phase 2: Profiles
+## What was built (2026-12-16)
 
-- `/c/<world>/<name>` and `/p/<npub>`, label lookup by name, the profile page.
-- Snapshots published to relays ("Share progress"), with a caption.
+**A key per character** (Phase 1). Keys made here are kept per character (`tibiagram.nostrKeys`,
+in the account export; the old account key became the old main character's). A brought key (`nsec`,
+NIP-07 extension, NIP-46 bunker) belongs to one character (`keyCharacter`); bringing it for another
+asks first. The site acts as the active character from the account menu (`actingCharacter()`);
+there is no main-character picker any more. Follows are kept per character (`follows`), reading uses
+the union, unfollowing removes a key from every character. Day posts are signed by a verified
+character on that world (`posterOn`). Each key publishes its own NIP-65 list, label and (for keys
+made here) a kind 0 profile.
 
-### Phase 3: Milestones
+**Read-only until verified.** Proof of work is gone (`withPow`, the worker). Posting, comments,
+votes, follows and reports need the acting character verified; otherwise the site says so
+(`useActGuard`). Readers count nothing from unverified keys (`standing()` is null without a verified
+name).
 
-- Diff two snapshots into milestones (`lib/milestones.ts`, tested), the codec and validation.
-- The prompt after an import; milestones on profiles.
+**Profiles** (Phase 2): `/c/<world>/<name>` (found by the signer's label, `#l`) and `/p/<npub|hex>`:
+the newest snapshot, posts, followers, score, linked characters. "Share progress" on the player's
+own character page publishes the label, the snapshot (packed: deflate + base64url, tag `encoding`,
+because three of the four default relays take at most 64 KB) and its milestones, with a caption of
+at most 280 characters.
 
-### Phase 4: Feed
+**Milestones** (Phase 3, kind 4102, `lib/milestones.ts`): a category at 100%, the score passing a
+multiple of ten, a new title, a boss at Mastery; counted with every category, so they mean the same
+to every reader. A milestone names its author's snapshot (`a`) and shows only while that snapshot
+still holds it. The share card appears after an import when there's something new; dismissing it
+hides it until the next milestones.
 
-- `/feed` from follows, cards for each post kind, the empty state with suggestions.
-- Collections published to relays.
+**Feed** (Phase 4, `/feed`, in the character menu): posts by the characters the player follows
+(authors split in filters of 500), newest first; snapshots appear once per author; with no follows,
+suggestions from verified characters on the active character's world. Collections can be published
+from Collections → "Publish to other players" (caption by a plain prompt).
 
-### Phase 5: Comments and votes
+**Comments and likes** (Phase 5): NIP-22 comments (kind 1111, 500 characters, plain text) under
+every post on the feed, profiles and `/n/…`; a like (kind 7) on every post, right/wrong stays on day
+posts. Replies to your posts make no sound: they show under the post (notifications stay sound-only
+and few).
 
-- NIP-22 comments under every post, on `/n/…`, the feed and profiles.
-- Votes on every post.
-- Whether new comments on your posts make a sound (Account → Notifications): decide here.
+**Reports** (Phase 6, NIP-56 kind 1984: spam, impersonation, illegal, other) from the menu on a
+name or a post, weighted like votes (3 from someone followed, 1 from anyone verified, nothing from
+unverified keys). A post at weight 3 is folded ("hidden by reports, show anyway"); an author with 3
+folded posts or reports on their key at weight 6 is folded everywhere. Followed authors are never
+folded for the reader. Links in captions and comments are clickable only from followed characters;
+otherwise plain text.
 
-### Phase 6: Reports
+**Linking characters** (Phase 7, kind 36108): Characters → "Show my characters as one player"
+makes each verified key publish a link to each other (`d` per key, `status` on/off). Readers trust a
+link only when both keys say so; linked characters show on each other's profile and vote, like and
+report as one player (each player's best weight, once).
 
-- Reporting from the menu on a name or a post, weights, folding, the threshold.
-- Link rules for captions and comments.
+## Open decisions (taken 2026-12-16)
 
-### Phase 7: Linking characters (optional)
-
-- The two-signature link event, "one player" on profiles, one vote per linked player.
-
-## Open decisions
-
-- Which changes count as milestones.
-- The report threshold, and whether it scales with how many followers the reader has.
-- Whether replies to your posts notify (by sound, per the notifications rule) or only show in the feed.
+- Milestones: category complete, score per 10%, new title, boss Mastery.
+- Report thresholds: 3 on a post, 6 on a key, 3 folded posts; fixed, not scaled by followers.
+- Replies don't notify; they show under the post.

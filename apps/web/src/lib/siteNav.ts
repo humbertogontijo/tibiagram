@@ -100,6 +100,7 @@ export const CHARACTER_AREAS: NavArea[] = [
   one({ key: 'character', href: CHARACTER_PATH, label: () => t('nav.character') }),
   one({ key: 'compare', href: '/compare', label: () => t('nav.compare') }),
   one({ key: 'collections', href: '/collections', label: () => t('nav.collections') }),
+  one({ key: 'feed', href: '/feed', label: () => t('nav.feed') }),
 ]
 
 /** Whether a sidebar row's pages include the path (a collection's page is under Collections). */

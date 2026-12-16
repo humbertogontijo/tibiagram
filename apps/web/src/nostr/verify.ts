@@ -13,12 +13,12 @@
  */
 import { verifyEvent } from 'nostr-tools/pure'
 import { LABEL_KIND, LABEL_NAMESPACE, readCharacterLabel, type CharacterLabel } from '@tibiagram/shared/characterLabel'
-import { getCharacters, getMainCharacter, updateCharacter, type Character } from '../data/characters'
+import { getCharacters, updateCharacter, type Character } from '../data/characters'
 import { RENEW_BEFORE_MS, verificationOf, type SignedLabel } from '../data/verification'
 import { SIGNER_PUBKEY, SIGNER_URL } from '../lib/workers'
 import { tagValue, type SignedEvent } from '../share/event'
-import { makeLocalKey, myPubkey, publish, query, sign } from './client'
-import { localSecret, nostrSettings } from './settings'
+import { broughtKey, ensureKey, pubkeyOf, publish, query, signAs } from './client'
+import { nostrSettings } from './settings'
 
 export type VerifiedCharacter = { name: string; world: string }
 
@@ -105,20 +105,8 @@ export async function verifyAuthors(pubkeys: string[]): Promise<Map<string, Veri
 
 const ownCharacters = (): Character[] => getCharacters().filter((c) => c.source.kind !== 'shared')
 
-/** The player's characters verified for the key in use. */
-export async function myCharacters(): Promise<VerifiedCharacter[]> {
-  const pk = await myPubkey()
-  if (!pk) return []
-  return ownCharacters().flatMap((c) => {
-    const l = verificationOf(c, pk)
-    return l ? [{ name: l.name, world: l.world }] : []
-  })
-}
-
-/** The key in use; with none chosen yet, a key made here (verifying needs one: the comment proves it). */
-export async function keyForVerifying(): Promise<string | null> {
-  return (await myPubkey()) ?? (nostrSettings().signer ? null : makeLocalKey())
-}
+/** Character `id`'s key; with none yet, one made here (verifying needs one: the comment proves it). */
+export const keyForVerifying = (id: string): Promise<string> => ensureKey(id)
 
 export type VerifyResult = { ok: true; label: CharacterLabel } | { ok: false; reason: 'noKey' | 'notFound' | 'noProof' | 'busy' | 'failed' }
 
@@ -156,7 +144,7 @@ function keepLabel(id: string, event: SignedLabel, label: CharacterLabel) {
  */
 export async function verifyCharacter(id: string): Promise<VerifyResult> {
   const c = getCharacters().find((x) => x.id === id)
-  const pk = await keyForVerifying()
+  const pk = c ? await keyForVerifying(c.id).catch(() => null) : null
   if (!c || !pk) return { ok: false, reason: 'noKey' }
   const r = await requestLabel(pk, c.name.trim())
   if (!r.ok) return r
@@ -169,8 +157,8 @@ const RENEW_KEY = 'tibiagram.labelsRenewedAt'
 const RENEW_EVERY_MS = 24 * 3_600_000
 
 /**
- * Asks for new labels for the player's characters whose label (for the key in use) runs out within
- * a week, at most once a day. One the comment no longer proves just runs out.
+ * Asks for new labels for the player's characters whose label (for its key) runs out within a week,
+ * at most once a day. One the comment no longer proves just runs out.
  */
 export async function renewVerifications(): Promise<void> {
   const now = Date.now()
@@ -180,10 +168,10 @@ export async function renewVerifications(): Promise<void> {
   } catch {
     return
   }
-  const pk = await myPubkey()
-  if (!pk) return
   for (const c of ownCharacters()) {
+    const pk = await pubkeyOf(c.id)
     const v = c.verification
+    if (!pk) continue
     // Expired ones too (verificationOf no longer reads them): the comment may still have the npub.
     if (!v || tagValue(v, 'p') !== pk || tagValue(v, 'l')?.toLowerCase() !== c.name.trim().toLowerCase()) continue
     if (Number(tagValue(v, 'expiration')) * 1000 - now > RENEW_BEFORE_MS) continue
@@ -198,39 +186,43 @@ export async function renewVerifications(): Promise<void> {
 const SENT_KEY = 'tibiagram.nostrLabelsSent'
 
 /**
- * While the player shares: sends their characters' labels (for the key in use) that weren't sent
- * yet, and, for a key made here, a profile named after the verified main character.
+ * While the player shares: sends their characters' labels (each for its own key) that weren't sent
+ * yet, and, for each key made here, a profile named after its verified character.
  */
 export async function publishMyLabels(): Promise<void> {
   if (!nostrSettings().share) return
-  const pk = await myPubkey()
-  if (!pk) return
-  let sent: { labels: string[]; profile?: string }
+  let sent: { labels?: string[]; profiles?: string[] }
   try {
     sent = JSON.parse(localStorage.getItem(SENT_KEY) ?? '{}') as typeof sent
   } catch {
-    sent = { labels: [] }
+    sent = {}
   }
-  const mine = ownCharacters().filter((c) => verificationOf(c, pk))
-  const labels = mine.map((c) => c.verification! as SignedEvent).filter((e) => !(sent.labels ?? []).includes(e.id))
-  const out: SignedEvent[] = [...labels]
-  // A profile only for the key made here: a player's own Nostr profile is theirs to name.
-  const main = getMainCharacter()
-  const mainLabel = main ? verificationOf(main, pk) : null
-  const profileName = mainLabel ? `${pk}|${mainLabel.name}|${mainLabel.world}` : undefined
-  if (mainLabel && nostrSettings().signer === 'local' && localSecret() && sent.profile !== profileName) {
-    const profile = await sign({
-      kind: 0,
-      created_at: Math.floor(Date.now() / 1000),
-      tags: [],
-      content: JSON.stringify({ name: mainLabel.name, about: `${mainLabel.name} (${mainLabel.world}) on Tibiagram` }),
-    })
-    if (profile) out.push(profile)
+  const labels = new Set(sent.labels ?? [])
+  const profiles = new Set(sent.profiles ?? [])
+  for (const c of ownCharacters()) {
+    const pk = await pubkeyOf(c.id)
+    const label = pk ? verificationOf(c, pk) : null
+    if (!pk || !label) continue
+    const out: SignedEvent[] = []
+    if (!labels.has(c.verification!.id)) out.push(c.verification! as SignedEvent)
+    // A profile only for a key made here: a player's own Nostr profile is theirs to name.
+    const profileName = `${pk}|${label.name}|${label.world}`
+    if (!broughtKey(c.id) && !profiles.has(profileName)) {
+      const profile = await signAs(c.id, {
+        kind: 0,
+        created_at: Math.floor(Date.now() / 1000),
+        tags: [],
+        content: JSON.stringify({ name: label.name, about: `${label.name} (${label.world}) on Tibiagram` }),
+      })
+      if (profile) out.push(profile)
+    }
+    if (!out.length) continue
+    await publish(out)
+    labels.add(c.verification!.id)
+    profiles.add(profileName)
   }
-  if (!out.length) return
-  await publish(out)
   try {
-    localStorage.setItem(SENT_KEY, JSON.stringify({ labels: mine.map((c) => c.verification!.id), profile: profileName ?? sent.profile }))
+    localStorage.setItem(SENT_KEY, JSON.stringify({ labels: [...labels], profiles: [...profiles] }))
   } catch {
     // Sent again next time: relays keep one copy per id.
   }

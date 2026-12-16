@@ -7863,13 +7863,6 @@ button.compact-axis {
   color: var(--muted);
   cursor: help;
 }
-.main-character {
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
 .nostr-danger {
   color: var(--danger);
 }
@@ -8240,5 +8233,6 @@ button.compact-axis {
   align-items: center;
   gap: var(--space-1);
 }
+
 
 

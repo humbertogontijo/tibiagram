@@ -16,11 +16,11 @@ import { MonsterNotifications, RaidNotifications } from '../components/Notificat
 import { NostrSettings } from '../components/NostrSettings'
 import { ReceiveBrowserDialog, SendBrowserDialog } from '../components/BrowserTransfer'
 import { ExportCharacterDialog, ImportCharacterDialog } from '../components/CharacterTransfer'
-import { EmptyState, Grid, Page, PageHeader, Section, Setting, SettingsList } from '../components/ds'
+import { EmptyState, Grid, Page, PageHeader, Section, SettingsList } from '../components/ds'
 import { IconDownload, IconExport, IconPlus, IconUser } from '../components/icons'
 import { useCatalogState } from '../data/CatalogProvider'
 import { exportSettings } from '../data/accountSettings'
-import { setMainCharacter, useCharacters, useMainCharacter } from '../data/characters'
+import { useCharacters } from '../data/characters'
 import { useNostrSettings } from '../nostr/settings'
 import { observerSend, onObserverChange } from '../observer/engine'
 import { ObserverApp } from '../observer/ObserverApp'
@@ -32,7 +32,6 @@ export function AccountPage() {
   const characters = useCharacters()
   const status = useObserverStatus()
   const mine = characters.filter((c) => c.source.kind !== 'shared')
-  const main = useMainCharacter()
   const t = useT()
   const [dialog, setDialog] = useState<'import' | 'export' | 'sendBrowser' | 'receiveBrowser' | null>(null)
   const hasObserver = status === 'linked'
@@ -95,17 +94,6 @@ export function AccountPage() {
         )}
         {mine.length > 0 && (
           <SettingsList>
-            {mine.length > 1 && main && (
-              <Setting id="main-character" label={t('account.main')} hint={t('account.mainSub')}>
-                <select className="select" value={main.id} aria-label={t('account.main')} onChange={(e) => setMainCharacter(e.target.value)}>
-                  {mine.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} · {c.world}
-                    </option>
-                  ))}
-                </select>
-              </Setting>
-            )}
             <CharacterVerification />
           </SettingsList>
         )}

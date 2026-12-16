@@ -3,30 +3,28 @@
  * nostr-tools), loaded with `import()` only when the network is used (a switch on, a key in use, Today's
  * Network button).
  *
- * - Key: made here or brought as an `nsec` (`settings.ts`, `tibiagram.nostrKey`), a NIP-07 browser
- *   extension (`window.nostr`), or a NIP-46 remote signer (a `bunker://` address, e.g. from a phone
- *   app). The last two sign without the site ever holding the key.
+ * - Keys: one per character (ADR 0009), made here when a character first needs one; one character
+ *   may use a key brought from elsewhere instead: an `nsec`, a NIP-07 browser extension
+ *   (`window.nostr`), or a NIP-46 remote signer (a `bunker://` address, e.g. from a phone app). The
+ *   last two sign without the site ever holding the key. The player acts as the character selected
+ *   in the account menu.
  * - Publishing: signed events go to an outbox in this browser and out to the relays when online;
  *   ones that expired before they could go are dropped. Readings signed offline go out later.
- * - Proof of work (NIP-13, {@link POW_DIFFICULTY} bits, in a Web Worker): what a reader from a
- *   stranger needs to count (`trust.ts`). Cheap for one reading, costly to flood with.
  * - Relays: expiring events only go to relays whose NIP-11 document lists NIP-40. How each one is
  *   doing (answered, unreachable, took or turned down a post) is noted for Account (`relayHealth.ts`).
  */
 import { finalizeEvent, generateSecretKey, getEventHash, getPublicKey, verifyEvent } from 'nostr-tools/pure'
 import { SimplePool } from 'nostr-tools/pool'
 import * as nip19 from 'nostr-tools/nip19'
-import { getPow } from 'nostr-tools/nip13'
 import { bytesToHex, hexToBytes } from 'nostr-tools/utils'
 import type { Filter } from 'nostr-tools/filter'
 import { KIND, tagValue, tagValues, type ShareEvent, type SignedEvent } from '../share/event'
-import { bunkerSession, isRelayUrl, localSecret, nostrSettings, setBunkerSession, setLocalSecret, setNostrSettings } from './settings'
+import { getActiveCharacter, getCharacters, type Character } from '../data/characters'
+import { bunkerSession, characterSecret, isRelayUrl, localSecret, nostrSettings, setBunkerSession, setCharacterSecret, setLocalSecret, setNostrSettings } from './settings'
 import type { BunkerSigner } from 'nostr-tools/nip46'
 import { setProfileLists } from './profileLists'
 import { noteRelay } from './relayHealth'
 
-/** Leading zero bits a published event carries (about 65k hashes: well under a second). */
-export const POW_DIFFICULTY = 16
 const OUTBOX_KEY = 'tibiagram.nostrOutbox'
 /** How long a query waits for slow relays. */
 const QUERY_WAIT_MS = 4_000
@@ -34,49 +32,85 @@ const QUERY_WAIT_MS = 4_000
 type Nip07 = { getPublicKey(): Promise<string>; signEvent(e: ShareEvent & { pubkey?: string }): Promise<SignedEvent> }
 const extension = (): Nip07 | null => ((globalThis as { nostr?: Nip07 }).nostr ?? null)
 
-// ---- identity
+// ---- identity: one key per character (ADR 0009)
 
 let extensionKey: string | null = null
 
-/** The public key in use (hex), or null when the player has none. Asks the extension once. */
-export async function myPubkey(): Promise<string | null> {
-  const s = nostrSettings()
-  if (s.signer === 'local') {
-    const sk = localSecret()
-    return sk ? getPublicKey(hexToBytes(sk)) : null
-  }
-  if (s.signer === 'nip46') return bunkerSession()?.pubkey ?? null
-  if (s.signer === 'nip07') {
-    if (extensionKey) return extensionKey
-    const ext = extension()
-    if (!ext) return null
-    try {
-      extensionKey = await ext.getPublicKey()
-      return extensionKey
-    } catch {
-      return null
-    }
-  }
-  return null
+/** The player's own characters (not shared copies of someone else's). */
+const ownCharacters = (): Character[] => getCharacters().filter((c) => c.source.kind !== 'shared')
+
+/**
+ * The character the player acts as: the one selected in the account menu, when it is theirs. Follows,
+ * votes, comments and posts are that character's.
+ */
+export function actingCharacter(): Character | null {
+  const c = getActiveCharacter()
+  return c && c.source.kind !== 'shared' ? c : null
 }
 
-/** The public key of the key made here, without asking anything (for links signed silently). */
-export function localPubkey(): string | null {
-  const sk = nostrSettings().signer === 'local' ? localSecret() : null
+/** Whether `id`'s key is the one brought from elsewhere (an `nsec`, an extension, a bunker). */
+const usesSigner = (id: string) => {
+  const s = nostrSettings()
+  return s.signer != null && s.keyCharacter === id
+}
+
+/** Whether `id`'s key came from elsewhere: its own Nostr lists count, and the site leaves its profile alone. */
+export const broughtKey = (id: string) => usesSigner(id) && !nostrSettings().madeHere
+
+/** The secret key (hex) `id` signs with here, when the site holds it. */
+function secretOf(id: string): string | null {
+  if (usesSigner(id)) return nostrSettings().signer === 'local' ? localSecret() : null
+  return characterSecret(id)
+}
+
+/** `id`'s public key (hex), or null when it has none yet. Asks the extension once. */
+export async function pubkeyOf(id: string): Promise<string | null> {
+  const s = nostrSettings()
+  if (usesSigner(id)) {
+    if (s.signer === 'nip46') return bunkerSession()?.pubkey ?? null
+    if (s.signer === 'nip07') {
+      if (extensionKey) return extensionKey
+      const ext = extension()
+      if (!ext) return null
+      try {
+        extensionKey = await ext.getPublicKey()
+        return extensionKey
+      } catch {
+        return null
+      }
+    }
+  }
+  const sk = secretOf(id)
   return sk ? getPublicKey(hexToBytes(sk)) : null
 }
 
-/** Makes a key here and uses it. */
-export function makeLocalKey(): string {
+/** `id`'s public key, making it a key here when it has none. */
+export async function ensureKey(id: string): Promise<string> {
+  const had = await pubkeyOf(id)
+  if (had) return had
   const sk = bytesToHex(generateSecretKey())
-  setLocalSecret(sk)
-  setNostrSettings({ signer: 'local', madeHere: true })
-  setProfileLists(null)
+  setCharacterSecret(id, sk)
   return getPublicKey(hexToBytes(sk))
 }
 
-/** Uses a secret key the player brings (`nsec…` or hex); false when it isn't one. */
-export function importLocalKey(text: string): boolean {
+/** The acting character's public key, or null without one (or without a key yet). */
+export async function myPubkey(): Promise<string | null> {
+  const c = actingCharacter()
+  return c ? pubkeyOf(c.id) : null
+}
+
+/** Each of the player's keys (hex) → its character: what they send is never received back. */
+export async function myKeys(): Promise<Map<string, Character>> {
+  const out = new Map<string, Character>()
+  for (const c of ownCharacters()) {
+    const pk = await pubkeyOf(c.id)
+    if (pk) out.set(pk, c)
+  }
+  return out
+}
+
+/** Uses a secret key the player brings (`nsec…` or hex) for character `id`; false when it isn't one. */
+export function importLocalKey(id: string, text: string): boolean {
   const t = text.trim()
   let hex: string | null = null
   if (/^[0-9a-f]{64}$/i.test(t)) hex = t.toLowerCase()
@@ -89,17 +123,18 @@ export function importLocalKey(text: string): boolean {
     }
   }
   if (!hex) return false
+  forgetSigner()
   setLocalSecret(hex)
-  setNostrSettings({ signer: 'local', madeHere: false })
+  setNostrSettings({ signer: 'local', keyCharacter: id, madeHere: false })
   setProfileLists(null)
   return true
 }
 
-/** The secret key made here (hex), to copy as an `nsec`. */
-export const localSecretHex = () => (nostrSettings().signer === 'local' ? localSecret() : null)
+/** The secret key of character `id` (hex), when the site holds it: to copy as an `nsec`. */
+export const secretHexOf = (id: string) => secretOf(id)
 
-/** Stops using a key: forgets the one made here, or stops asking the extension. */
-export function forgetKey(): void {
+/** Stops using the key brought from elsewhere (its character gets a key made here when it next needs one). */
+export function forgetSigner(): void {
   extensionKey = null
   const s = nostrSettings()
   if (s.signer === 'local') setLocalSecret(null)
@@ -108,13 +143,20 @@ export function forgetKey(): void {
     bunker = null
     setBunkerSession(null)
   }
-  setNostrSettings({ signer: null, share: false, madeHere: false })
+  setNostrSettings({ signer: null, keyCharacter: null, madeHere: false })
   setProfileLists(null)
 }
 
-export function chooseExtension(): void {
-  extensionKey = null
-  setNostrSettings({ signer: 'nip07', madeHere: false })
+/** Forgets character `id`'s key: the brought one, or the one made here. */
+export function forgetKey(id: string): void {
+  if (usesSigner(id)) forgetSigner()
+  else setCharacterSecret(id, null)
+}
+
+/** Character `id` signs with the browser extension (NIP-07). */
+export function chooseExtension(id: string): void {
+  forgetSigner()
+  setNostrSettings({ signer: 'nip07', keyCharacter: id, madeHere: false })
   setProfileLists(null)
 }
 
@@ -139,9 +181,9 @@ const openAuth = (url: string) => void window.open(url, '_blank', 'noopener,widt
 
 /**
  * Connects a remote signer from a `bunker://…` address (or a NIP-05 name that points to one) and
- * uses it. Resolves with the player's public key; rejects when it isn't one or the bunker said no.
+ * uses it for character `id`. Resolves with the player's public key; rejects when it isn't one or the bunker said no.
  */
-export async function connectBunker(input: string): Promise<string> {
+export async function connectBunker(id: string, input: string): Promise<string> {
   const { BunkerSigner, parseBunkerInput, toBunkerURL } = await import('nostr-tools/nip46')
   const bp = await parseBunkerInput(input.trim())
   if (!bp) throw new Error('not a bunker')
@@ -150,12 +192,11 @@ export async function connectBunker(input: string): Promise<string> {
   try {
     await signer.connect({ name: 'Tibiagram', url: location.origin })
     const pubkey = await signer.getPublicKey()
-    void bunker?.close().catch(() => {})
+    forgetSigner()
     bunker = signer
     // The one-time secret is spent by connecting: what's kept is the bunker and this session's key.
     setBunkerSession({ url: toBunkerURL({ ...bp, secret: null }), client: bytesToHex(client), pubkey })
-    setLocalSecret(null)
-    setNostrSettings({ signer: 'nip46', madeHere: false })
+    setNostrSettings({ signer: 'nip46', keyCharacter: id, madeHere: false })
     setProfileLists(null)
     return pubkey
   } catch (err) {
@@ -187,15 +228,11 @@ export function parsePubkey(text: string): string | null {
 
 // ---- signing
 
-/** Signs `e` with the player's key; null when there is none (or the extension said no). */
-export async function sign(e: ShareEvent): Promise<SignedEvent | null> {
-  const s = nostrSettings()
+/** Signs `e` as character `id`; null when it has no key (or the extension or bunker said no). */
+export async function signAs(id: string, e: ShareEvent): Promise<SignedEvent | null> {
   const template = { kind: e.kind, created_at: e.created_at, tags: e.tags, content: e.content }
-  if (s.signer === 'local') {
-    const sk = localSecret()
-    return sk ? (finalizeEvent(template, hexToBytes(sk)) as SignedEvent) : null
-  }
-  if (s.signer === 'nip46') {
+  const s = nostrSettings()
+  if (usesSigner(id) && s.signer === 'nip46') {
     try {
       const out = await (await bunkerSigner())?.signEvent(template)
       return out && verifyEvent(out) ? (out as SignedEvent) : null
@@ -203,7 +240,7 @@ export async function sign(e: ShareEvent): Promise<SignedEvent | null> {
       return null
     }
   }
-  if (s.signer === 'nip07') {
+  if (usesSigner(id) && s.signer === 'nip07') {
     const ext = extension()
     if (!ext) return null
     try {
@@ -213,71 +250,24 @@ export async function sign(e: ShareEvent): Promise<SignedEvent | null> {
       return null
     }
   }
-  return null
+  const sk = secretOf(id)
+  return sk ? (finalizeEvent(template, hexToBytes(sk)) as SignedEvent) : null
 }
 
-/** Signs `e` with the key made here only (no extension prompt): for links. Unsigned without one. */
-export function signSilently(e: ShareEvent): ShareEvent {
-  const sk = nostrSettings().signer === 'local' ? localSecret() : null
-  return sk ? finalizeEvent({ kind: e.kind, created_at: e.created_at, tags: e.tags, content: e.content }, hexToBytes(sk)) : e
-}
-
-// ---- proof of work
-
-/** `e` with a NIP-13 nonce for `pubkey` at {@link POW_DIFFICULTY} bits (mined in a Web Worker). */
-export async function withPow(e: ShareEvent, pubkey: string): Promise<ShareEvent> {
-  const template = { kind: e.kind, created_at: e.created_at, tags: e.tags, content: e.content, pubkey }
-  const mined = await new Promise<ShareEvent>((resolve, reject) => {
-    const w = new Worker(new URL('./pow.worker.ts', import.meta.url), { type: 'module' })
-    w.onmessage = (m: MessageEvent<ShareEvent>) => {
-      w.terminate()
-      resolve(m.data)
-    }
-    w.onerror = (err) => {
-      w.terminate()
-      reject(err)
-    }
-    w.postMessage({ event: template, difficulty: POW_DIFFICULTY })
-  })
-  return { kind: mined.kind, created_at: mined.created_at, tags: mined.tags, content: mined.content }
-}
-
-/** The proof of work an event carries: its leading zero bits, up to the target its nonce committed to. */
-export function powOf(e: SignedEvent): number {
-  const nonce = e.tags.find((t) => t[0] === 'nonce')
-  const target = Number(nonce?.[2] ?? 0)
-  return Math.min(getPow(e.id), Number.isFinite(target) ? target : 0)
-}
-
-/** Signs with proof of work: what `publish` sends. Null without a key. */
-export async function signWithPow(e: ShareEvent): Promise<SignedEvent | null> {
-  return (await signAllWithPow([e]))[0] ?? null
+/** Signs `e` as the acting character; null without one. */
+export async function sign(e: ShareEvent): Promise<SignedEvent | null> {
+  const c = actingCharacter()
+  return c ? signAs(c.id, e) : null
 }
 
 /**
- * Signs many with proof of work: mined a few at a time in parallel (one Web Worker each), then
- * signed in order (an extension may ask for each). Leaves out what wasn't signed; none without a key.
+ * Signs `e` with the acting character's key when the site holds it (no extension prompt): for
+ * links. Unsigned without one.
  */
-export async function signAllWithPow(events: ShareEvent[]): Promise<SignedEvent[]> {
-  const pk = await myPubkey()
-  if (!pk || !events.length) return []
-  const lanes = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1))
-  const mined: ShareEvent[] = new Array(events.length)
-  let next = 0
-  await Promise.all(
-    Array.from({ length: Math.min(lanes, events.length) }, async () => {
-      while (next < events.length) {
-        const i = next++
-        mined[i] = await withPow(events[i]!, pk)
-      }
-    }),
-  )
-  const out: SignedEvent[] = []
-  for (const e of mined) {
-    const s = await sign(e)
-    if (s) out.push(s)
-  }
-  return out
+export function signSilently(e: ShareEvent): ShareEvent {
+  const c = actingCharacter()
+  const sk = c ? secretOf(c.id) : null
+  return sk ? finalizeEvent({ kind: e.kind, created_at: e.created_at, tags: e.tags, content: e.content }, hexToBytes(sk)) : e
 }
 
 // ---- relays
@@ -394,6 +384,10 @@ export async function relayListOf(pubkey: string): Promise<string[]> {
   const urls = (newest?.tags ?? []).filter((t) => t[0] === 'r' && t[1]).map((t) => t[1]!.trim().replace(/\/+$/, ''))
   return [...new Set(urls.filter(isRelayUrl))]
 }
+
+/** How another app (and `/n/…`) links to `e`: an `naddr` for an addressable post, else an `nevent`. */
+export const codeOf = (e: SignedEvent) =>
+  e.kind >= 30_000 && e.kind < 40_000 ? naddrOf(e) : nip19.neventEncode({ id: e.id, author: e.pubkey, kind: e.kind, relays: relays().slice(0, 2) })
 
 /** A NIP-19 address for an addressable event (`naddr…`), with a relay hint. */
 export const naddrOf = (e: SignedEvent) =>

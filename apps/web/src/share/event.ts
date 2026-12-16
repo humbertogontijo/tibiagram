@@ -11,6 +11,9 @@
  * event, checked, becomes a value again. See docs/nostr.md for the kinds and their tags.
  */
 
+import { deflateSync, strFromU8, strToU8 } from 'fflate'
+import { fromBase64Url, inflateCapped, toBase64Url } from '../lib/base64url'
+
 /** An event as NIP-01 defines it; `pubkey`, `id` and `sig` only once signed. */
 export type ShareEvent = {
   kind: number
@@ -34,10 +37,18 @@ export const isSigned = (e: ShareEvent): e is SignedEvent => typeof e.pubkey ===
  * others are Nostr's own.
  */
 export const KIND = {
-  /** A character snapshot. Links only. */
+  /** A character snapshot: links, and relays when the player shares their progress (ADR 0009). */
   character: 36102,
-  /** A collection. Links only. */
+  /** A collection: links, and relays when the player publishes it. */
   collection: 36103,
+  /** A milestone: something a character reached, checked against its snapshot (`kinds/milestone.ts`). Regular, not replaceable. */
+  milestone: 4102,
+  /** NIP-22 comment under any post. */
+  comment: 1111,
+  /** NIP-56 report: a player flags a post or a key (`spam`, `impersonation`, `illegal`, `other`). */
+  report: 1984,
+  /** A link from one of a player's characters to another (`d` per key, `p` the other, `status` on/off): shown as one player only when both keys link each other. */
+  characterLink: 36108,
   /** A player's day on a world: guide answers and Observer's facts, in one post (`kinds/day.ts`). */
   day: 36107,
   /** NIP-32 label: Tibiagram's signer vouching for a verified character (`@tibiagram/shared/characterLabel`, `nostr/verify.ts`). */
@@ -89,3 +100,33 @@ export function isEventShape(e: unknown): e is ShareEvent {
 }
 
 export const seconds = (ms: number) => Math.floor(ms / 1000)
+
+// ---- packed content and captions
+
+/** The `encoding` tag of an event whose content is deflated JSON in base64url: snapshots, which relays cap at 64 KB. */
+export const PACKED = 'deflate-base64url'
+
+/** `json` deflated, base64url: a full character is 95 KB of JSON and 28 KB packed. */
+export const packContent = (json: string): string => toBase64Url(deflateSync(strToU8(json), { level: 9 }))
+
+/** An event's content as text: unpacked when its `encoding` tag says it is packed. Throws on bad data. */
+export function contentOf(e: ShareEvent): string {
+  return tagValue(e, 'encoding') === PACKED ? strFromU8(inflateCapped(fromBase64Url(e.content))) : e.content
+}
+
+/** The most a caption may say (ADR 0009): short, plain text. */
+export const CAPTION_MAX = 280
+
+/** A caption as it is kept: plain text on one paragraph's worth, control characters dropped, at most {@link CAPTION_MAX}. */
+export function cleanCaption(text: string | undefined | null): string {
+  return (text ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, CAPTION_MAX)
+}
+
+/** The caption a post carries, cleaned; '' for none. */
+export const captionOf = (e: ShareEvent) => cleanCaption(tagValue(e, 'caption'))
+
+/** `e` with `caption` on it (none when empty). */
+export function withCaption(e: ShareEvent, caption: string | undefined): ShareEvent {
+  const c = cleanCaption(caption)
+  return c ? { ...e, tags: [...e.tags.filter((t) => t[0] !== 'caption'), ['caption', c]] } : e
+}

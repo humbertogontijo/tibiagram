@@ -224,6 +224,10 @@ Considered and not done: a minimum character level for verified characters to co
 
 ## What was built (2026-12-10)
 
+> Amended 2026-12-16 by ADR [0009](adr/0009-structured-social-network.md) and
+> [social.md](social.md): proof of work is gone (unverified keys are read-only), each character has
+> its own key, and the acting character comes from the account menu (no main character).
+
 The open decisions went the recommended way: proof-of-work (difficulty 16, about 60 ms on a laptop)
 for strangers without a verified character; a key made here by default (an `nsec` or a NIP-07
 extension instead); verification optional; no minimum level.
@@ -257,11 +261,11 @@ with real events). relay.damus.io didn't connect, nostr.wine wants payment, snor
 **Follows, votes and mutes** (decided 2026-12-10, after a short-lived "star"):
 
 - **Follow** is public: each player's follows are one NIP-51 follow set (kind 30000, `d` =
-  `tibiagram-follows`, with proof of work, `publishFollows`). Not kind 3: with an extension key that
+  `tibiagram-follows`, `publishFollows`). Not kind 3: with an extension key that
   would overwrite the player's real Nostr follow list.
 - **👍 Right / 👎 Wrong** on a player's day (their day post; decided 2026-12-10, votes on each
   item made no sense): in Network → Receive above their share, and in the menu on their name
-  wherever their stamp shows. A NIP-25 reaction (kind 7, `+` / `-`, tags `e`, `a`, `p`, `k`, with proof of work). Only each
+  wherever their stamp shows. A NIP-25 reaction (kind 7, `+` / `-`, tags `e`, `a`, `p`, `k`). Only each
   voter's newest reaction counts, so taking a vote back is a newer `0` (no NIP-09 deletion, which
   relays may ignore; day posts are the one place we send one, below). Other Nostr clients see them as likes and dislikes; we label them for
   what they mean here, whether the share was accurate. The player's own votes are kept here
@@ -270,7 +274,7 @@ with real events). relay.damus.io didn't connect, nostr.wine wants payment, snor
   after the post is sent again as the day grows. The player's own vote remembers the version it was
   cast on; when the post changed since, their vote shows "changed since your vote" to check again.
 - **Weights, one step of web of trust:** a follow or vote from someone you follow counts 3, from
-  anyone else who counts (verified, proof of work) 1, never from the author.
+  anyone else verified 1, never from the author.
 - **A player's score:** right minus wrong on their days in the last 30 days, plus their followers.
 - **Order** (`compareSharers`): players you follow, then score, then standing, then most guide
   answers, then the latest. Where players differ, the first in that order wins.
@@ -284,9 +288,8 @@ with real events). relay.damus.io didn't connect, nostr.wine wants payment, snor
 on. Sharing is one switch, "Automatically share new data with the network": the player's whole day
 (world changes input from Guide NPCs and, with Observer linked, its mini world changes, raids and
 events) goes out as it grows; no per-kind switches, since players vote on the day as a whole.
-Turning sharing on makes a key when there is none. Nostr speaks for the account's
-**main character** (picked under Characters, else the first one added): its verified name names the
-player's profile. Characters are verified under Characters.
+Turning sharing on makes a key when there is none. Nostr speaks as the **active
+character** from the account menu, with that character's own key (ADR 0009). Characters are verified under Characters.
 Relays are a list with add and remove. Each relay shows how it has been doing in this browser: when it last answered or couldn't be
 reached, the last post it took or turned down (with the relay's reason), and whether it is skipped
 for not keeping expiring posts (`nostr/relayHealth.ts`, kept only in this browser). That is how we

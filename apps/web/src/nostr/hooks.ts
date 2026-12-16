@@ -11,7 +11,8 @@ import type { SharedMarketReading, Sharer, SharedWorldDay } from './shared'
 import type { MarketReading } from '../share/kinds/market'
 import { serverDay, worldKey } from '../share/day'
 import { addImported, clearImported, readImported, useImported } from '../data/imported'
-import { nostrSettings, setMuted, setNostrSettings, setFollowed, useNostrSettings } from './settings'
+import { allFollowed, nostrSettings, setMuted, setNostrSettings, setFollowed, useNostrSettings } from './settings'
+import { getActiveCharacter } from '../data/characters'
 
 /**
  * How often a shown world's day is asked for again. Watched live (below), that's a cache hit; with
@@ -114,10 +115,11 @@ function watchPage(world: string): () => void {
 
 /** What other players shared today about `world`, live (null until loaded, or with automatic receiving off). */
 export function useSharedWorldDay(world: string): SharedWorldDay | null {
-  const { followed, mutes, autoPull } = useNostrSettings()
+  const s = useNostrSettings()
+  const { mutes, autoPull } = s
   const w = world.trim()
   // Who counts changed: weigh the answers again (`shared.ts` reads again for a new trust).
-  const trust = `${followed.join()}|${mutes.join()}`
+  const trust = `${allFollowed(s).join()}|${mutes.join()}`
   useEffect(() => {
     if (!w || !autoPull) return
     void loadDay(w)
@@ -137,12 +139,12 @@ export function useSharedWorldDay(world: string): SharedWorldDay | null {
 
 /**
  * Who shared what about `world` today, by player (Network → Receive), leaving out the player's own
- * key: what they send isn't something to receive back. Throws when no relay answered.
+ * keys: what they send isn't something to receive back. Throws when no relay answered.
  */
 export async function searchSharers(world: string): Promise<Sharer[]> {
-  const [{ loadSharers }, { myPubkey }] = await Promise.all([import('./shared'), import('./client')])
-  const [sharers, me] = await Promise.all([loadSharers(world), myPubkey().catch(() => null)])
-  return me ? sharers.filter((s) => s.from.pubkey !== me) : sharers
+  const [{ loadSharers }, { myKeys }] = await Promise.all([import('./shared'), import('./client')])
+  const [sharers, mine] = await Promise.all([loadSharers(world), myKeys().catch(() => new Map())])
+  return sharers.filter((s) => !s.from.pubkey || !mine.has(s.from.pubkey))
 }
 
 /** Has the Observer engine poll again now, so what was added or switched shows without waiting a minute. */
@@ -288,8 +290,11 @@ export function publishFactsLater(all: Partial<AllNotifications>, worlds: string
     .catch(() => {})
 }
 
-/** Posts the player's own day on `world` by hand (Network → Send): posted, waiting in the outbox for a relay, or already out as it is. */
-export async function shareDayByHand(world: string, reports: GuideReport[], all: Partial<AllNotifications> | null): Promise<'posted' | 'queued' | 'already'> {
+/**
+ * Posts the player's own day on `world` by hand (Network → Send): posted, waiting in the outbox for a
+ * relay, already out as it is, or not sent because none of their characters on that world is verified.
+ */
+export async function shareDayByHand(world: string, reports: GuideReport[], all: Partial<AllNotifications> | null): Promise<'posted' | 'queued' | 'already' | 'unverified'> {
   const result = await (await import('./publishing')).publishByHand(world, reports, all)
   void refreshSharedDay(world)
   return result
@@ -303,33 +308,37 @@ export async function deleteMyDay(world: string): Promise<'deleted' | 'queued' |
 }
 
 /**
- * Follows a player (their shares come first here, and the follow is public: it ranks them for everyone)
- * or unfollows. Makes a key here when there is none (the caller asked the player first).
+ * The selected character follows a player (their shares come first here, and the follow is public:
+ * it ranks them for everyone), or none of the player's characters does. Follows are kept here as
+ * they are; each verified character publishes its own list. False without a selected character.
  */
-export async function followPlayer(pubkey: string, on: boolean): Promise<void> {
-  setFollowed(pubkey, on)
-  if (nostrSettings().signer == null) (await import('./client')).makeLocalKey()
+export async function followPlayer(pubkey: string, on: boolean): Promise<boolean> {
+  const me = getActiveCharacter()
+  if (on && (!me || me.source.kind === 'shared')) return false
+  setFollowed(me?.id ?? '', pubkey, on)
   await (await import('./publishing')).publishFollows().catch(() => {})
+  return true
 }
 
-/** The relays changed: a key made here publishes its new NIP-65 list. */
+/** The relays changed: each key made here publishes its new NIP-65 list. */
 export function relaysChanged(): void {
-  const s = nostrSettings()
-  if (s.signer === 'local' && s.madeHere) void import('./publishing').then((m) => m.publishRelayList()).catch(() => {})
+  void import('./publishing').then((m) => m.publishRelayLists()).catch(() => {})
 }
 
-/** Reads the key's own Nostr follow and mute lists again now (a key brought from elsewhere). */
+/** Reads the brought key's own Nostr follow and mute lists again now. */
 export const refreshProfileLists = () => import('./shared').then((m) => m.refreshProfileLists(true))
 
 /** Mutes a player; a followed one is unfollowed, publicly too. */
 export function mutePlayer(pubkey: string): void {
-  const was = nostrSettings().followed.includes(pubkey)
+  const was = allFollowed(nostrSettings()).includes(pubkey)
   setMuted(pubkey, true)
-  if (was && nostrSettings().signer != null) void import('./publishing').then((m) => m.publishFollows()).catch(() => {})
+  if (was) void import('./publishing').then((m) => m.publishFollows()).catch(() => {})
 }
 
-/** Votes on a player's shared day (right / wrong), or takes the vote back (null). Makes a key here when there is none (the caller asked first). */
-export async function voteOn(ref: SharedRef, vote: Vote | null): Promise<void> {
-  if (nostrSettings().signer == null) (await import('./client')).makeLocalKey()
-  await (await import('./publishing')).castVote(ref, vote).catch(() => {})
+/**
+ * Votes on a player's shared day (right / wrong), or takes the vote back (null), as the selected
+ * character. False when it isn't verified: unverified keys only read.
+ */
+export async function voteOn(ref: SharedRef, vote: Vote | null): Promise<boolean> {
+  return (await import('./publishing')).castVote(ref, vote).catch(() => false)
 }

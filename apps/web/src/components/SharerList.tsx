@@ -16,7 +16,7 @@ import type { EventNotification, MiniWorldChangeNotification, RaidAnnouncementNo
 import { dreamScarBoss } from '../lib/rotations'
 import { useActiveCharacter } from '../data/characters'
 import { useCatalogState } from '../data/CatalogProvider'
-import { shortKey, useNostrSettings } from '../nostr/settings'
+import { shortKey, allFollowed, useNostrSettings } from '../nostr/settings'
 import { WorldNow } from '../observer/WorldNow'
 import { AuthorName, useFollowToggle } from './NostrAuthor'
 import { IconCheck, IconFollow } from './icons'
@@ -74,7 +74,7 @@ export function SharerList({
 }) {
   const t = useT()
   const follow = useFollowToggle()
-  const { followed: followingNow } = useNostrSettings()
+  const followingNow = allFollowed(useNostrSettings())
   // Everyone not yet added starts picked when there's one; with many, the player chooses.
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set(sharers.length === 1 ? sharers.filter((s) => !added?.has(keyOf(s))).map(keyOf) : []))
   // Whose share shows below the grid: none until a card is clicked (or the only one).

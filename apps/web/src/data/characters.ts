@@ -294,6 +294,12 @@ function subscribeActive(fn: () => void) {
   }
 }
 
+/** The selected character, outside React; null when none is (or it was deleted). */
+export function getActiveCharacter(): Character | null {
+  const id = readActiveId()
+  return (id && read().find((c) => c.id === id)) || null
+}
+
 /** The selected character's id ('' for none), as stored: it may name one since deleted. */
 function useActiveCharacterId(): string {
   return useSyncExternalStore(subscribeActive, readActiveId, () => '')
@@ -359,41 +365,15 @@ export function useActiveWorld(): string {
 }
 
 // ---- the main character -------------------------------------------------------------------------
-// The player's own character that speaks for them (Nostr shows and verifies it): the one picked on
-// the account page, else the first one added. Shared characters (someone else's) never are.
-
-const MAIN_KEY = 'tibiagram.mainChar'
-const mainListeners = new Set<() => void>()
-let memoryMain = ''
+// Before each character had its own Nostr key, one key spoke for the account's "main character" (the
+// one picked on the account page, else the first added). Read once, so that key stays with it
+// (`nostr/settings.ts`).
 
 function readMainId(): string {
   try {
-    return localStorage.getItem(MAIN_KEY) ?? memoryMain
+    return localStorage.getItem('tibiagram.mainChar') ?? ''
   } catch {
-    return memoryMain
-  }
-}
-
-/** Picks the main character. */
-export function setMainCharacter(id: string): void {
-  memoryMain = id
-  try {
-    localStorage.setItem(MAIN_KEY, id)
-  } catch {
-    /* storage blocked: memoryMain holds it */
-  }
-  for (const l of mainListeners) l()
-}
-
-function subscribeMain(fn: () => void) {
-  mainListeners.add(fn)
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === MAIN_KEY || e.key === null) fn()
-  }
-  window.addEventListener('storage', onStorage)
-  return () => {
-    mainListeners.delete(fn)
-    window.removeEventListener('storage', onStorage)
+    return ''
   }
 }
 
@@ -406,11 +386,6 @@ export function mainOf(all: Character[], id: string): Character | null {
 
 export function getMainCharacter(): Character | null {
   return mainOf(read(), readMainId())
-}
-
-export function useMainCharacter(): Character | null {
-  const id = useSyncExternalStore(subscribeMain, readMainId, () => '')
-  return mainOf(useCharacters(), id)
 }
 
 const ownedKeys = (c: Character, m: Metric): string[] => (m === 'outfit' ? Object.keys(c.outfit) : c[m])

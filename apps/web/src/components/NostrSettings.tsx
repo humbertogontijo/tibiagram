@@ -6,12 +6,14 @@
  * - Receiving: automatic shows what others share live; off, the player adds it by hand.
  * - Sharing: one switch: the player's day (world changes input from Guide NPCs and, with Observer
  *   linked, its mini world changes, raids and events) goes out by itself as it grows.
- * - Main character (picked under Characters): others see its name beside what the player shares
- *   once it is verified (under Characters, `CharacterVerification.tsx`).
- * - The key: made here when sharing starts (kept in this browser, moves with the account export),
- *   or brought as an `nsec`, a browser extension (NIP-07), or a remote signer (NIP-46, `bunker://`).
- *   A key brought from elsewhere also counts its own Nostr follows and public mutes, and can add the
- *   relays from its NIP-65 list; a key made here publishes one.
+ * - The player acts as the character selected in the account menu: others see its name beside
+ *   what it shares, and only a verified character posts (verified under Characters,
+ *   `CharacterVerification.tsx`).
+ * - Keys: one per character (ADR 0009), made here when a character is first verified (kept in this
+ *   browser, moved by the account export). One character may use a key brought from elsewhere: an
+ *   `nsec`, a browser extension (NIP-07), or a remote signer (NIP-46, `bunker://`). That key also
+ *   counts its own Nostr follows and public mutes, and can add the relays from its NIP-65 list; keys
+ *   made here publish one.
  * - Followed and muted players (follow by npub too).
  * - A Nostr subsection: the key, and relays (each with how it has been doing in this browser).
  *
@@ -19,12 +21,12 @@
  */
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useCharacters, useMainCharacter } from '../data/characters'
+import { useActiveCharacter, useCharacters, type Character } from '../data/characters'
 import { verificationOf } from '../data/verification'
 import { refreshProfileLists, relaysChanged, setAutoPull } from '../nostr/hooks'
 import { useProfileLists } from '../nostr/profileLists'
 import { relayState, useRelayHealth } from '../nostr/relayHealth'
-import { DEFAULT_RELAYS, isRelayUrl, setMuted, setNostrSettings, shortKey, useNostrSettings } from '../nostr/settings'
+import { allFollowed, DEFAULT_RELAYS, isRelayUrl, setMuted, setNostrSettings, shortKey, useNostrSettings } from '../nostr/settings'
 import { useFollowToggle } from './NostrAuthor'
 import { useObserverStatus } from '../observer/ObserverPromo'
 import { IconCheck, IconCopy, IconEye, IconKeyboard, IconPlus, IconFollow, IconRefresh, IconTrash, IconX } from './icons'
@@ -52,24 +54,23 @@ export function NostrSettings() {
   const t = useT()
   const s = useNostrSettings()
   const observer = useObserverStatus() === 'linked'
-  const [mods, load] = useNostrBundle(s.signer != null)
+  const acting = useActiveCharacter()
+  const me = acting && acting.source.kind !== 'shared' ? acting : null
+  const [mods, load] = useNostrBundle(!!me)
   const [pubkey, setPubkey] = useState<string | null>(null)
   useEffect(() => {
     let live = true
-    if (mods) void mods[0].myPubkey().then((pk) => live && setPubkey(pk))
+    if (mods && me) void mods[0].pubkeyOf(me.id).then((pk) => live && setPubkey(pk))
+    else setPubkey(null)
     return () => {
       live = false
     }
-  }, [mods, s])
+  }, [mods, s, me])
 
-  // Sharing needs a key: turning it on makes one here (the player can bring their own instead, below).
-  const setShare = async (share: boolean) => {
+  // Only verified characters post: sharing goes out as each world's verified character.
+  const setShare = (share: boolean) => {
     // The one moment a player agrees to posting: say what posting means.
     if (share && !window.confirm(t('nostr.shareConfirm'))) return
-    if (share && s.signer == null) {
-      const [client] = await load()
-      setPubkey(client.makeLocalKey())
-    }
     setNostrSettings({ share })
   }
 
@@ -102,7 +103,7 @@ export function NostrSettings() {
           </span>
           <div className="stack gap-2 min-0">
             <label className="toggle nostr-master">
-              <input type="checkbox" checked={s.share} onChange={(e) => void setShare(e.target.checked)} />
+              <input type="checkbox" checked={s.share} onChange={(e) => setShare(e.target.checked)} />
               <span>
                 <b>{t('nostr.shareOn')}</b>
               </span>
@@ -124,7 +125,7 @@ export function NostrSettings() {
           </div>
         </div>
 
-        <MainRow pubkey={pubkey} />
+        <ActingRow character={me} pubkey={pubkey} />
         <PeopleRow mods={mods} load={load} />
       </div>
 
@@ -136,7 +137,7 @@ export function NostrSettings() {
           <p className="muted small mt-1">{t('net.nostrSub')}</p>
         </div>
         <div className="card settings nostr-settings">
-          <KeyRow mods={mods} load={load} pubkey={pubkey} setPubkey={setPubkey} />
+          <KeyRow character={me} mods={mods} load={load} pubkey={pubkey} setPubkey={setPubkey} />
           <RelaysRow />
         </div>
       </div>
@@ -160,11 +161,13 @@ function ShareKind({ source, label }: { source: 'manual' | 'observer'; label: st
 }
 
 function KeyRow({
+  character,
   mods,
   load,
   pubkey,
   setPubkey,
 }: {
+  character: Character | null
   mods: [Client, Verify] | null
   load: () => Promise<[Client, Verify]>
   pubkey: string | null
@@ -172,16 +175,21 @@ function KeyRow({
 }) {
   const t = useT()
   const toast = useToast()
-  const { signer } = useNostrSettings()
+  const { signer: anySigner, keyCharacter } = useNostrSettings()
+  const all = useCharacters()
   const [importing, setImporting] = useState<'nsec' | 'bunker' | null>(null)
   const [secret, setSecret] = useState('')
   const [connecting, setConnecting] = useState(false)
   const [bunkerUrl, setBunkerUrl] = useState('')
+  // The key brought from elsewhere belongs to one character: this one, another, or none.
+  const signer = anySigner && keyCharacter === character?.id ? anySigner : null
+  const signerElsewhere = anySigner && keyCharacter !== character?.id ? all.find((c) => c.id === keyCharacter) : undefined
   const connect = async () => {
+    if (!character) return
     setConnecting(true)
     try {
       const [c] = await load()
-      setPubkey(await c.connectBunker(bunkerUrl))
+      setPubkey(await c.connectBunker(character.id, bunkerUrl))
       setBunkerUrl('')
       setImporting(null)
     } catch {
@@ -190,9 +198,19 @@ function KeyRow({
       setConnecting(false)
     }
   }
-  const label = signer === 'nip07' ? t('nostr.keyExtension') : signer === 'nip46' ? t('nostr.keyBunker') : t('nostr.keyHere')
-  const forgetQ = signer === 'local' ? 'nostr.forgetQ' : signer === 'nip46' ? 'nostr.stopBunkerQ' : 'nostr.stopExtensionQ'
-  const forgetLabel = signer === 'local' ? t('nostr.forget') : signer === 'nip46' ? t('nostr.stopBunker') : t('nostr.stopExtension')
+  const label = signer === 'nip07' ? t('nostr.keyExtension') : signer === 'nip46' ? t('nostr.keyBunker') : signer === 'local' ? t('nostr.keyBrought') : t('nostr.keyHere')
+  const forgetQ = signer === 'nip46' ? 'nostr.stopBunkerQ' : signer === 'nip07' ? 'nostr.stopExtensionQ' : 'nostr.forgetQ'
+  const forgetLabel = signer === 'nip46' ? t('nostr.stopBunker') : signer === 'nip07' ? t('nostr.stopExtension') : t('nostr.forget')
+  if (!character)
+    return (
+      <div className="setting">
+        <span className="setting-label">
+          {t('nostr.key')}
+          <span className="muted small">{t('nostr.keySub')}</span>
+        </span>
+        <p className="muted small m-0">{t('act.pickCharacter')}</p>
+      </div>
+    )
   // NIP-07 extensions put `window.nostr` there; checked without loading the Nostr bundle.
   const extension = typeof window !== 'undefined' && 'nostr' in window
   const copy = (text: string, done: string) => void navigator.clipboard.writeText(text).then(() => toast(done), () => window.prompt('', text))
@@ -207,18 +225,18 @@ function KeyRow({
         {pubkey && mods ? (
           <>
             <p className="small">
-              {label}: <code className="nostr-npub">{mods[0].shortNpub(pubkey)}</code>
+              <b>{character.name}</b> · {label}: <code className="nostr-npub">{mods[0].shortNpub(pubkey)}</code>
             </p>
             <div className="row gap-1 wrap">
               <button type="button" className="btn btn-sm" onClick={() => copy(mods[0].npub(pubkey), t('nostr.npubCopied'))}>
                 <IconCopy /> {t('nostr.copyNpub')}
               </button>
-              {signer === 'local' && (
+              {(signer === 'local' || !signer) && (
                 <button
                   type="button"
                   className="btn btn-sm btn-ghost"
                   onClick={() => {
-                    const sk = mods[0].localSecretHex()
+                    const sk = mods[0].secretHexOf(character.id)
                     if (sk && window.confirm(t('nostr.copyNsecQ'))) copy(mods[0].nsec(sk), t('nostr.nsecCopied'))
                   }}
                 >
@@ -229,8 +247,8 @@ function KeyRow({
                 type="button"
                 className="btn btn-sm btn-ghost nostr-danger"
                 onClick={() => {
-                  if (!window.confirm(t(forgetQ))) return
-                  mods[0].forgetKey()
+                  if (!window.confirm(t(forgetQ, { name: character.name }))) return
+                  mods[0].forgetKey(character.id)
                   setPubkey(null)
                 }}
               >
@@ -240,9 +258,10 @@ function KeyRow({
           </>
         ) : (
           <>
-            <p className="muted small">{t('nostr.noKey')}</p>
+            <p className="muted small">{t('nostr.noKey', { name: character.name })}</p>
+            {signerElsewhere && <p className="muted small m-0">{t('nostr.signerElsewhere', { name: signerElsewhere.name })}</p>}
             <div className="row gap-1 wrap">
-              <button type="button" className="btn btn-sm" onClick={() => void load().then(([c]) => setPubkey(c.makeLocalKey()))}>
+              <button type="button" className="btn btn-sm" onClick={() => void load().then(async ([c]) => setPubkey(await c.ensureKey(character.id)))}>
                 {t('nostr.makeKey')}
               </button>
               <button type="button" className="btn btn-sm btn-ghost" aria-pressed={importing === 'nsec'} onClick={() => setImporting((v) => (v === 'nsec' ? null : 'nsec'))}>
@@ -257,8 +276,9 @@ function KeyRow({
                   className="btn btn-sm btn-ghost"
                   onClick={() =>
                     void load().then(async ([c]) => {
-                      c.chooseExtension()
-                      setPubkey(await c.myPubkey())
+                      if (signerElsewhere && !window.confirm(t('nostr.moveSignerQ', { from: signerElsewhere.name, to: character.name }))) return
+                      c.chooseExtension(character.id)
+                      setPubkey(await c.pubkeyOf(character.id))
                     })
                   }
                 >
@@ -298,10 +318,11 @@ function KeyRow({
                 onSubmit={(e) => {
                   e.preventDefault()
                   void load().then(async ([c]) => {
-                    if (!c.importLocalKey(secret)) return toast(t('nostr.badKey'))
+                    if (signerElsewhere && !window.confirm(t('nostr.moveSignerQ', { from: signerElsewhere.name, to: character.name }))) return
+                    if (!c.importLocalKey(character.id, secret)) return toast(t('nostr.badKey'))
                     setSecret('')
                     setImporting(null)
-                    setPubkey(await c.myPubkey())
+                    setPubkey(await c.pubkeyOf(character.id))
                   })
                 }}
               >
@@ -319,47 +340,38 @@ function KeyRow({
 }
 
 /**
- * The main character (picked under Characters): what Nostr shows for the player. Characters are
- * verified under Characters (`CharacterVerification.tsx`); here, whether the main one is.
+ * Who the player posts as: the character selected in the account menu, and whether it is verified
+ * (only verified characters post, vote or comment; verified under Characters).
  */
-function MainRow({ pubkey }: { pubkey: string | null }) {
+function ActingRow({ character, pubkey }: { character: Character | null; pubkey: string | null }) {
   const t = useT()
-  const main = useMainCharacter()
-  const mineCount = useCharacters().filter((c) => c.source.kind !== 'shared').length
-  const isVerified = !!main && !!pubkey && !!verificationOf(main, pubkey)
+  const isVerified = !!character && !!pubkey && !!verificationOf(character, pubkey)
   return (
     <div className="setting">
       <span className="setting-label">
-        {t('nostr.main')}
-        <span className="muted small">{t('nostr.mainSub')}</span>
+        {t('nostr.acting')}
+        <span className="muted small">{t('nostr.actingSub')}</span>
       </span>
       <div className="stack gap-2 min-0">
-        {!main ? (
+        {!character ? (
           <p className="muted small m-0">
-            {t('nostr.mainNone')} <Link to="/add">{t('acct.addCharacter')}</Link>
+            {t('act.pickCharacter')} <Link to="/add">{t('acct.addCharacter')}</Link>
           </p>
         ) : (
-          <>
-            <p className="m-0">
-              <b>{main.name}</b> <span className="muted small">· {main.world}</span>
-              {isVerified ? (
-                <span className="small nostr-verified">
-                  {' '}
-                  · <IconCheck /> {t('nostr.verified')}
-                </span>
-              ) : (
-                <span className="small">
-                  {' '}
-                  · <Link to="/account#verification">{t('nostr.verifyIt')}</Link>
-                </span>
-              )}
-            </p>
-            {mineCount > 1 && (
-              <p className="muted small m-0">
-                <Link to="/account#main-character">{t('nostr.mainChange')}</Link>
-              </p>
+          <p className="m-0">
+            <b>{character.name}</b> <span className="muted small">· {character.world}</span>
+            {isVerified ? (
+              <span className="small nostr-verified">
+                {' '}
+                · <IconCheck /> {t('nostr.verified')}
+              </span>
+            ) : (
+              <span className="small">
+                {' '}
+                · {t('nostr.readOnly')} <Link to="/account#verification">{t('nostr.verifyIt')}</Link>
+              </span>
             )}
-          </>
+          </p>
         )}
       </div>
     </div>
@@ -370,7 +382,9 @@ function MainRow({ pubkey }: { pubkey: string | null }) {
 function PeopleRow({ mods, load }: { mods: [Client, Verify] | null; load: () => Promise<[Client, Verify]> }) {
   const t = useT()
   const toast = useToast()
-  const { followed, mutes } = useNostrSettings()
+  const s = useNostrSettings()
+  const followed = allFollowed(s)
+  const { mutes } = s
   const follow = useFollowToggle()
   const [adding, setAdding] = useState('')
   const add = async () => {
@@ -482,7 +496,8 @@ function RelaysRow() {
     setFromProfile(true)
     try {
       const c = await import('../nostr/client')
-      const pk = await c.myPubkey()
+      const { keyCharacter } = (await import('../nostr/settings')).nostrSettings()
+      const pk = keyCharacter ? await c.pubkeyOf(keyCharacter) : null
       const theirs = pk ? await c.relayListOf(pk) : []
       const added = theirs.filter((r) => !relays.includes(r))
       if (added.length) setRelays([...relays, ...added])

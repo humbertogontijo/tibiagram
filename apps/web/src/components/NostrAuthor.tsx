@@ -6,19 +6,43 @@ import type { SharedStamp } from '@tibiagram/tibia-observer'
 import type { Author } from '../nostr/trust'
 import { addressOf, useChangedSinceVote, useMyVote, type Vote } from '../data/votes'
 import { mutePlayer, followPlayer, voteOn } from '../nostr/hooks'
-import { nostrSettings, shortKey, useNostrSettings } from '../nostr/settings'
-import { IconBellOff, IconCheck, IconFollow } from './icons'
-import { Menu } from './ui'
+import { allFollowed, shortKey, useNostrSettings } from '../nostr/settings'
+import { getActiveCharacter } from '../data/characters'
+import { verificationOf } from '../data/verification'
+import { Link } from 'react-router-dom'
+import { keyProfileHref } from '../lib/profileLinks'
+import { IconBellOff, IconCheck, IconFollow, IconUser } from './icons'
+import { Menu, useToast } from './ui'
 import { useT } from '../i18n'
 
 /**
- * Follows or unfollows a player. A follow is public (it ranks sharers for everyone) and signed: the first
- * one without a key asks first, then makes one here.
+ * Whether the player can act on the network now, saying why not: they act as the character selected
+ * in the account menu, and only a verified character posts, votes or comments (ADR 0009).
+ * `verified: false` asks only for a character (following works before verifying; the list goes out
+ * once it is).
  */
-export function useFollowToggle(): (pubkey: string, on: boolean) => void {
+export function useActGuard(): (verified?: boolean) => boolean {
   const t = useT()
+  const toast = useToast()
+  return (verified = true) => {
+    const me = getActiveCharacter()
+    if (!me || me.source.kind === 'shared') {
+      toast(t('act.pickCharacter'))
+      return false
+    }
+    if (verified && !verificationOf(me)) {
+      toast(t('act.verifyFirst', { name: me.name }))
+      return false
+    }
+    return true
+  }
+}
+
+/** Follows or unfollows a player, as the selected character (unfollowing: as none of the player's characters). */
+export function useFollowToggle(): (pubkey: string, on: boolean) => void {
+  const guard = useActGuard()
   return (pubkey, on) => {
-    if (on && nostrSettings().signer == null && !window.confirm(t('follow.confirm'))) return
+    if (on && !guard(false)) return
     void followPlayer(pubkey, on)
   }
 }
@@ -33,9 +57,9 @@ export function AuthorName({ author }: { author: Author }) {
   const label = author.name ?? shortKey(author.pubkey)
   const mine = useMyVote(author.ref ? addressOf(author.ref) : '')
   const changed = useChangedSinceVote(author.ref)
+  const guard = useActGuard()
   const vote = (v: Vote) => {
-    if (!author.ref) return
-    if (nostrSettings().signer == null && !window.confirm(t('vote.confirm'))) return
+    if (!author.ref || !guard()) return
     void voteOn(author.ref, mine === v ? null : v)
   }
   return (
@@ -57,6 +81,9 @@ export function AuthorName({ author }: { author: Author }) {
         </button>
       )}
     >
+      <Link role="menuitem" to={keyProfileHref(author.pubkey)}>
+        <IconUser /> {t('profile.open')}
+      </Link>
       <button type="button" role="menuitem" onClick={() => follow(author.pubkey, !author.followed)}>
         <IconFollow filled={!author.followed} /> {author.followed ? t('nostr.unfollow') : t('nostr.follow')}
       </button>
@@ -81,7 +108,7 @@ export function AuthorName({ author }: { author: Author }) {
  */
 export function SharedStampLabel({ stamp }: { stamp: SharedStamp }) {
   const t = useT()
-  const { followed } = useNostrSettings()
+  const followed = allFollowed(useNostrSettings())
   if (!stamp.pubkey) return <span className="muted shared-by">{t(stamp.via === 'link' ? 'stamp.link' : 'stamp.someone')}</span>
   return (
     <span className="muted shared-by">

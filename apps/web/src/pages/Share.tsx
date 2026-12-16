@@ -15,7 +15,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import type { SharedStamp } from '@tibiagram/tibia-observer'
 import { AuthorName } from '../components/NostrAuthor'
-import { useNostrSettings } from '../nostr/settings'
+import { allFollowed, useNostrSettings } from '../nostr/settings'
 import { serverDay } from '../share/day'
 import { KIND } from '../share/event'
 import { characterCodec } from '../share/kinds/character'
@@ -95,7 +95,7 @@ function ShareView({ events }: { events: LinkEvent[] }) {
 /** "Sent by …" above what a signed link carries; nothing for an unsigned one. */
 function From({ event, children }: { event: LinkEvent; children: React.ReactNode }) {
   const t = useT()
-  const { followed } = useNostrSettings()
+  const followed = allFollowed(useNostrSettings())
   if (!event.signed || !event.pubkey) return <>{children}</>
   return (
     <>

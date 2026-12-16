@@ -12,7 +12,7 @@ import { EntryRow } from '../components/CategoryRow'
 import { EntryDetailsProvider, useOpenEntry } from '../components/OpenEntry'
 import { ListRow } from '../components/ListRow'
 import { EntryArt, Slot } from '../components/Slot'
-import { IconCheck, IconCollection, IconEdit, IconExport, IconMore, IconPlus, IconSearch, IconTrash, IconX } from '../components/icons'
+import { IconCheck, IconCollection, IconEdit, IconExport, IconMore, IconNetwork, IconPlus, IconSearch, IconTrash, IconX } from '../components/icons'
 import { Dialog, Menu, RarityCell, Segmented, useToast } from '../components/ui'
 import {
   holderPct,
@@ -53,6 +53,7 @@ import { PageSkeleton } from './Character'
 import { collectionCodec, type SharedCollection } from '../share/kinds/collection'
 import { fragmentOf } from '../share/link'
 import { useShareLink } from '../share/useShareLink'
+import { useActGuard } from '../components/NostrAuthor'
 
 type T = ReturnType<typeof useT>
 
@@ -396,6 +397,15 @@ function CollectionView({
     }
   }
 
+  // Publish to other players (ADR 0009): as the character selected in the account menu, verified.
+  const guard = useActGuard()
+  const publish = async () => {
+    if (!guard() || !window.confirm(t('coll.publishQ', { name: saved.name || t('coll.untitled') }))) return
+    const caption = window.prompt(t('progress.captionPh')) ?? ''
+    const r = await (await import('../nostr/progress')).publishCollection(saved, caption).catch(() => 'queued' as const)
+    toast(t(r === 'posted' ? 'coll.published' : r === 'queued' ? 'progress.queued' : 'act.verifyFirst', { name: character?.name ?? '' }))
+  }
+
   const shownSections = editing ? collection.sections : collection.sections.filter((s) => visibleItems(s.items).length > 0)
 
   return (
@@ -460,6 +470,9 @@ function CollectionView({
                       </button>
                     )}
                   >
+                    <button type="button" role="menuitem" disabled={!saved.sections.some((s) => s.items.length)} onClick={() => void publish()}>
+                      <IconNetwork /> {t('coll.publish')}
+                    </button>
                     <button type="button" role="menuitem" className="danger" onClick={() => setConfirmDelete(true)}>
                       <IconTrash /> {t('coll.delete')}
                     </button>

@@ -8,7 +8,7 @@ import { useRef } from 'react'
 import type { SharedRef, Votes } from '@tibiagram/tibia-observer'
 import { addressOf, useChangedSinceVote, useMyVote, type Vote } from '../data/votes'
 import { voteOn } from '../nostr/hooks'
-import { nostrSettings } from '../nostr/settings'
+import { useActGuard } from './NostrAuthor'
 import { useT } from '../i18n'
 
 export function VoteButtons({ target, votes }: { target: SharedRef; votes?: Votes }) {
@@ -18,8 +18,9 @@ export function VoteButtons({ target, votes }: { target: SharedRef; votes?: Vote
   // The counts were read with the vote the player had then; show their change at once.
   const then = useRef(mine)
   const count = (v: Vote) => (v === 'right' ? (votes?.right ?? 0) : (votes?.wrong ?? 0)) - Number(then.current === v) + Number(mine === v)
+  const guard = useActGuard()
   const cast = (v: Vote) => {
-    if (nostrSettings().signer == null && !window.confirm(t('vote.confirm'))) return
+    if (!guard()) return
     void voteOn(target, mine === v ? null : v)
   }
   return (
@@ -46,5 +47,29 @@ export function VoteButtons({ target, votes }: { target: SharedRef; votes?: Vote
         </span>
       )}
     </span>
+  )
+}
+
+/** 👍 on any other post (a snapshot, a milestone, a collection): a like (NIP-25 `+`), pressed again to take it back. */
+export function LikeButton({ target, votes }: { target: SharedRef; votes?: Votes }) {
+  const t = useT()
+  const mine = useMyVote(addressOf(target))
+  const then = useRef(mine)
+  const n = (votes?.right ?? 0) - Number(then.current === 'right') + Number(mine === 'right')
+  const guard = useActGuard()
+  return (
+    <button
+      type="button"
+      className={`vote right${mine === 'right' ? ' on' : ''}`}
+      aria-pressed={mine === 'right'}
+      title={t('post.like')}
+      onClick={(e) => {
+        e.stopPropagation()
+        if (guard()) void voteOn(target, mine === 'right' ? null : 'right')
+      }}
+    >
+      <span aria-hidden>👍</span> <span className="sr-only">{t('post.like')}</span>
+      {n > 0 && <span className="vote-n">{n}</span>}
+    </button>
   )
 }

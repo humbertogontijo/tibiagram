@@ -41,6 +41,9 @@ const PAGES: [path: string, load: () => Promise<Record<string, unknown>>, name: 
   ['/collections', () => import('./Collections'), 'CollectionsPage'],
   ['/collections/x', () => import('./Collections'), 'CollectionPage'],
   ['/account', () => import('./Account'), 'AccountPage'],
+  ['/feed', () => import('./Feed'), 'FeedPage'],
+  ['/c/Antica/Knightly', () => import('./Profile'), 'CharacterProfilePage'],
+  ['/p/npub1x', () => import('./Profile'), 'KeyProfilePage'],
   ['/about', () => import('./About'), 'AboutPage'],
   ['/styleguide', () => import('./Styleguide'), 'StyleguidePage'],
 ]

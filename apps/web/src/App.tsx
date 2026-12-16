@@ -29,6 +29,9 @@ const SnapshotPage = page(() => import('./pages/Snapshot'), 'SnapshotPage')
 const StyleguidePage = page(() => import('./pages/Styleguide'), 'StyleguidePage')
 const SharePage = page(() => import('./pages/Share'), 'SharePage')
 const NostrPostPage = page(() => import('./pages/Share'), 'NostrPostPage')
+const FeedPage = page(() => import('./pages/Feed'), 'FeedPage')
+const CharacterProfilePage = page(() => import('./pages/Profile'), 'CharacterProfilePage')
+const KeyProfilePage = page(() => import('./pages/Profile'), 'KeyProfilePage')
 
 function ScrollToTop() {
   const page = pagePath(useLocation().pathname)
@@ -61,6 +64,10 @@ export default function App() {
                   <Route path="s/:tab?" element={<SharePage />} />
                   <Route path="n/:code/:tab?" element={<NostrPostPage />} />
                   <Route path="today" element={<BriefPage />} />
+                  {/* The social side (docs/social.md): the feed, and players' public profiles. */}
+                  <Route path="feed" element={<FeedPage />} />
+                  <Route path="c/:world/:name" element={<CharacterProfilePage />} />
+                  <Route path="p/:key" element={<KeyProfilePage />} />
                   <Route path="compare" element={<ComparePage />} />
                   <Route path="collections" element={<CollectionsPage />} />
                   <Route path="collections/:id" element={<CollectionPage />} />

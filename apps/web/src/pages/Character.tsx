@@ -18,6 +18,7 @@ import {
   type Character,
 } from '../data/characters'
 import { useOpenCharacter } from '../components/OpenCharacter'
+import { ShareProgress } from '../components/ShareProgress'
 
 import { savedCopyOf, saveShared } from '../lib/share'
 import { ExportCharacterDialog } from '../components/CharacterTransfer'
@@ -72,7 +73,9 @@ export function CharacterPage({ part }: { part: PartKey | null }) {
             <div className="banner mb-5">
               <span className="grow">{t('char.readOnly')}</span>
             </div>
-          ) : undefined
+          ) : (
+            <ShareProgress catalog={catalog} character={character} />
+          )
         }
         headerActions={
           <>

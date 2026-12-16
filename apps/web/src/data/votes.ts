@@ -1,13 +1,19 @@
 /**
- * The player's own votes on others' shared days ("right" / "wrong", NIP-25 reactions sent by
- * `nostr/publishing.ts`), by the post's address (`kind:pubkey:d`): what the buttons show, and which
+ * The player's own votes on others' posts (on a day "right" / "wrong", elsewhere a like: NIP-25
+ * reactions sent by `nostr/publishing.ts`), by the post's address (`kind:pubkey:d`) or id: what the buttons show, and which
  * version of the post they voted on. Kept 30 days.
  */
 import { useSyncExternalStore } from 'react'
 import type { SharedRef } from '@tibiagram/tibia-observer'
 
-/** A shared post's address (`kind:pubkey:d`), what votes point at. */
-export const addressOf = (r: SharedRef) => `${r.kind}:${r.pubkey}:${r.d}`
+/** Addressable kinds (30000–39999): a newer event replaces the author's older one with the same `d`. */
+export const isAddressable = (kind: number) => kind >= 30_000 && kind < 40_000
+
+/**
+ * What votes point at: an addressable post's address (`kind:pubkey:d`, so a vote outlasts the post
+ * being sent again), any other post's id.
+ */
+export const addressOf = (r: SharedRef) => (isAddressable(r.kind) ? `${r.kind}:${r.pubkey}:${r.d}` : r.id)
 
 const KEY = 'tibiagram.votes'
 const KEEP_MS = 30 * 86_400_000

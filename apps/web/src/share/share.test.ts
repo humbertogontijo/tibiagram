@@ -85,8 +85,8 @@ describe('trust', () => {
   const ctx = (over: Partial<TrustContext> = {}): TrustContext => ({
     followed: new Set(),
     mutes: new Set(),
-    verifiedOn: () => null,
-    pow: () => 16,
+    // Everyone verified on every world unless a test says otherwise.
+    verifiedOn: (pk) => `Char ${pk.slice(0, 4)}`,
     ...over,
   })
   const answer = (who: ReturnType<typeof signer>, says: string) => {
@@ -122,10 +122,10 @@ describe('trust', () => {
     expect(got.authors[0]!.ref?.pubkey).toBe(c.pk)
   })
 
-  test('strangers need proof of work, unless verified on the world', () => {
-    const [lazy, known] = [signer(), signer()]
-    const list = [answer(lazy, AWASH.says[1]!), answer(known, AWASH.says[2]!)]
-    const got = pickGuide(ctx({ pow: () => 0, verifiedOn: (pk, w) => (pk === known.pk && w === 'Antica' ? 'Knightly Bob' : null) }), 'Antica', list).Awash!
+  test('unverified keys only read: only characters verified on the world count, followed or not', () => {
+    const [lazy, known, followedStranger] = [signer(), signer(), signer()]
+    const list = [answer(lazy, AWASH.says[1]!), answer(known, AWASH.says[2]!), answer(followedStranger, AWASH.says[3]!)]
+    const got = pickGuide(ctx({ followed: new Set([followedStranger.pk]), verifiedOn: (pk, w) => (pk === known.pk && w === 'Antica' ? 'Knightly Bob' : null) }), 'Antica', list).Awash!
     expect(got.report.says).toEqual([AWASH.says[2]!])
     expect(got.authors).toMatchObject([{ pubkey: known.pk, name: 'Knightly Bob', followed: false }])
     expect(got.others).toBe(0)

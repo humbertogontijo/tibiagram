@@ -1,6 +1,6 @@
 # 9. A social network of structured posts, on public relays, with a key per character
 
-Date: 2026-12-15 · Status: proposed (amends [0007](0007-share-events-and-nostr.md) and [0008](0008-signed-character-labels.md))
+Date: 2026-12-15 · Status: accepted 2026-12-16 (amends [0007](0007-share-events-and-nostr.md) and [0008](0008-signed-character-labels.md))
 
 ## Context
 

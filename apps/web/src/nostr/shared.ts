@@ -15,10 +15,10 @@ import { dayCodec, type DayShare } from '../share/kinds/day'
 import type { MarketReading } from '../share/kinds/market'
 import { eventKey } from '../share/kinds/observer'
 import { lastServerSaveMs } from '../lib/monsterChecks'
-import { listen, myPubkey, powOf, query } from './client'
+import { broughtKey, listen, pubkeyOf, query } from './client'
 import { effectiveLists, profileLists, setProfileLists } from './profileLists'
 import { addressOf, FOLLOWS_D } from './publishing'
-import { nostrSettings } from './settings'
+import { allFollowed, nostrSettings } from './settings'
 import { pickFacts, pickGuide, refOf, stampOf, standing, type SharedGuide, type SharerOrder, type TrustContext } from './trust'
 import { knownVerified, renewVerifications, verifyAuthors, type VerifiedCharacter } from './verify'
 
@@ -83,21 +83,24 @@ async function readPosts(filter: ReturnType<typeof worldDayFilter>, nowMs: numbe
   return postsOf(events, nowMs).filter((p) => !deleted(p))
 }
 
-/** Whether the key in use came from elsewhere, so its own Nostr lists count (`profileLists.ts`). */
-const broughtKey = () => {
-  const s = nostrSettings()
-  return s.signer != null && !s.madeHere
+/** The character whose key came from elsewhere, if any: that key's own Nostr lists count (`profileLists.ts`). */
+const broughtFor = (): string | null => {
+  const id = nostrSettings().keyCharacter
+  return id && broughtKey(id) ? id : null
 }
 
-function context(verified: Map<string, VerifiedCharacter[]>): TrustContext {
+/** What the player knows about authors, with the labels read so far (more are added as voters and followers turn up). */
+export type Context = TrustContext & { verified: Map<string, VerifiedCharacter[]> }
+
+export function context(verified: Map<string, VerifiedCharacter[]>): Context {
   const s = nostrSettings()
-  const { followed, mutes } = effectiveLists(s.followed, s.mutes, broughtKey() ? profileLists() : null)
+  const { followed, mutes } = effectiveLists(allFollowed(s), s.mutes, broughtFor() ? profileLists() : null)
   return {
+    verified,
     followed,
     mutes,
     // A world's own characters for its facts; any verified character for events (not per world).
     verifiedOn: (pk, world) => (verified.get(pk) ?? []).find((c) => !world || same(c.world, world))?.name ?? null,
-    pow: powOf,
   }
 }
 
@@ -112,7 +115,8 @@ let readingLists: Promise<void> | null = null
  */
 export function refreshProfileLists(force = false): Promise<void> {
   readingLists ??= (async () => {
-    const pk = broughtKey() ? await myPubkey() : null
+    const id = broughtFor()
+    const pk = id ? await pubkeyOf(id) : null
     if (!pk) return setProfileLists(null)
     const had = profileLists(pk)
     if (!force && had && Date.now() - had.at < PROFILE_LISTS_MS) return
@@ -133,7 +137,7 @@ export function refreshProfileLists(force = false): Promise<void> {
  * Also renews the player's own labels when they're running out (at most once a day) and sends
  * them while sharing.
  */
-async function verifiedFor(authors: string[]): Promise<Map<string, VerifiedCharacter[]>> {
+export async function verifiedFor(authors: string[]): Promise<Map<string, VerifiedCharacter[]>> {
   void renewVerifications().catch(() => {})
   return verifyAuthors(authors).catch(() => knownVerified())
 }
@@ -164,13 +168,24 @@ const compareSharers = (a: Rankable, b: Rankable) =>
   Number(b.rank === FOLLOWED) - Number(a.rank === FOLLOWED) || b.score - a.score || b.rank - a.rank || b.guides - a.guides || b.lastAt - a.lastAt
 
 /**
- * How much a player's follow or vote weighs: someone you follow 3, anyone else who counts
- * (verified, on your lists, or with proof of work) 1, the rest nothing. A web of trust, one step deep.
+ * How much a player's follow or vote weighs: a verified character you follow 3, any other verified
+ * character 1, unverified keys nothing. A web of trust, one step deep.
  */
-const weightOf = (ctx: TrustContext, e: SignedEvent) => (ctx.followed.has(e.pubkey) ? 3 : standing(ctx, e, '') ? 1 : 0)
+export const weightOf = (ctx: TrustContext, e: SignedEvent) => (standing(ctx, e, '') ? (ctx.followed.has(e.pubkey) ? 3 : 1) : 0)
+
+/** Reads the labels of `events`' authors not known yet into `ctx`: voters and followers count only verified. */
+export async function learnAuthors(ctx: Context, events: SignedEvent[]): Promise<void> {
+  const want = [...new Set(events.map((e) => e.pubkey))].filter((pk) => !ctx.verified.has(pk))
+  if (!want.length) return
+  const found = await verifyAuthors(want).catch(() => knownVerified())
+  for (const pk of want) {
+    const chars = found.get(pk)
+    if (chars) ctx.verified.set(pk, chars)
+  }
+}
 
 /** The newest of each author's events, by `key` (a newer reaction or list replaces the older). */
-function newestBy(events: SignedEvent[], key: (e: SignedEvent) => string): SignedEvent[] {
+export function newestBy(events: SignedEvent[], key: (e: SignedEvent) => string): SignedEvent[] {
   const m = new Map<string, SignedEvent>()
   for (const e of events) {
     const k = `${e.pubkey}|${key(e)}`
@@ -183,10 +198,11 @@ function newestBy(events: SignedEvent[], key: (e: SignedEvent) => string): Signe
  * Each of `pubkeys`' followers (public follow lists, `publishFollows`), weighted ({@link weightOf});
  * never the player themselves.
  */
-async function followerCounts(ctx: TrustContext, pubkeys: string[]): Promise<Map<string, number>> {
+async function followerCounts(ctx: Context, pubkeys: string[]): Promise<Map<string, number>> {
   const out = new Map<string, number>()
   if (!pubkeys.length) return out
   const lists = await query({ kinds: [KIND.followSet], '#d': [FOLLOWS_D], '#p': pubkeys }).catch(() => [] as SignedEvent[])
+  await learnAuthors(ctx, lists)
   const want = new Set(pubkeys)
   for (const e of newestBy(lists, () => '')) {
     const w = weightOf(ctx, e)
@@ -201,19 +217,42 @@ const SHARED_KINDS = [String(KIND.day)]
 const vote = (e: SignedEvent) => (e.content === '+' ? 1 : e.content === '-' ? -1 : 0)
 const REPUTATION_DAYS = 30
 
-/** Players' votes on `posts` (each a player's day: right / wrong, weighted; never the author's own), by post address. */
-async function readVotes(ctx: TrustContext, posts: SignedEvent[]): Promise<Map<string, Votes>> {
+/**
+ * Players' votes on `posts` (a day: right / wrong; anything else: likes, as `right`), weighted, never
+ * the author's own, by what they point at ({@link addressOf}: an address, or a regular post's id).
+ */
+export async function readVotes(
+  ctx: Context,
+  posts: SignedEvent[],
+  /** Each voter's player (linked characters share one): a player's vote counts once, its best weight. */
+  playerOf?: (voters: string[]) => Promise<Map<string, string>>,
+): Promise<Map<string, Votes>> {
   const out = new Map<string, Votes>()
-  const addrs = [...new Set(posts.map((e) => addressOf(refOf(e))))]
-  if (!addrs.length) return out
+  const targets = [...new Set(posts.map((e) => addressOf(refOf(e))))]
+  if (!targets.length) return out
   const authorOf = new Map(posts.map((e) => [addressOf(refOf(e)), e.pubkey]))
-  const reactions = await query({ kinds: [KIND.reaction], '#a': addrs }).catch(() => [] as SignedEvent[])
-  for (const r of newestBy(reactions, (e) => e.tags.find((t) => t[0] === 'a')?.[1] ?? '')) {
-    const a = r.tags.find((t) => t[0] === 'a')?.[1] ?? ''
+  const addrs = targets.filter((t) => t.includes(':'))
+  const ids = targets.filter((t) => !t.includes(':'))
+  const [byA, byE] = await Promise.all([
+    addrs.length ? query({ kinds: [KIND.reaction], '#a': addrs }).catch(() => [] as SignedEvent[]) : [],
+    ids.length ? query({ kinds: [KIND.reaction], '#e': ids }).catch(() => [] as SignedEvent[]) : [],
+  ])
+  const targetOf = (e: SignedEvent) => e.tags.find((t) => t[0] === 'a')?.[1] ?? e.tags.find((t) => t[0] === 'e' && ids.includes(t[1]!))?.[1] ?? ''
+  const reactions = [...byA, ...byE]
+  await learnAuthors(ctx, reactions)
+  const counted = newestBy(reactions, targetOf).filter((r) => weightOf(ctx, r) && vote(r) && authorOf.get(targetOf(r)) !== r.pubkey)
+  const players = playerOf ? await playerOf([...new Set(counted.map((r) => r.pubkey))]).catch(() => new Map<string, string>()) : new Map<string, string>()
+  // Per post and player: the heaviest vote.
+  const best = new Map<string, { w: number; v: number; a: string }>()
+  for (const r of counted) {
+    const a = targetOf(r)
+    const k = `${a}|${players.get(r.pubkey) ?? r.pubkey}`
     const w = weightOf(ctx, r)
-    if (!w || !vote(r) || authorOf.get(a) === r.pubkey) continue
+    if ((best.get(k)?.w ?? 0) < w) best.set(k, { w, v: vote(r), a })
+  }
+  for (const { w, v: dir, a } of best.values()) {
     const v = out.get(a) ?? { right: 0, wrong: 0 }
-    if (vote(r) > 0) v.right += w
+    if (dir > 0) v.right += w
     else v.wrong += w
     out.set(a, v)
   }
@@ -230,7 +269,7 @@ const trustKey = (ctx: TrustContext) => `${[...ctx.followed].sort().join()}|${[.
  * shared in the last {@link REPUTATION_DAYS} days, plus their followers). Kept {@link STANDING_MS}:
  * it moves slowly, and Today reads the shared day every minute.
  */
-async function standingOf(ctx: TrustContext, pubkeys: string[], nowMs: number): Promise<{ followers: Map<string, number>; scores: Map<string, number> }> {
+export async function standingOf(ctx: Context, pubkeys: string[], nowMs: number): Promise<{ followers: Map<string, number>; scores: Map<string, number> }> {
   const trust = trustKey(ctx)
   const stale = [...new Set(pubkeys)].filter((pk) => {
     const hit = standings.get(pk)
@@ -246,11 +285,12 @@ async function standingOf(ctx: TrustContext, pubkeys: string[], nowMs: number): 
 }
 
 /** Each of `pubkeys`' score: their `followers`, plus right minus wrong on their days in the last {@link REPUTATION_DAYS} days. */
-async function reputation(ctx: TrustContext, pubkeys: string[], followers: Map<string, number>, nowMs: number): Promise<Map<string, number>> {
+async function reputation(ctx: Context, pubkeys: string[], followers: Map<string, number>, nowMs: number): Promise<Map<string, number>> {
   const out = new Map(followers)
   if (!pubkeys.length) return out
   const since = seconds(nowMs) - REPUTATION_DAYS * 86_400
   const reactions = await query({ kinds: [KIND.reaction], '#p': pubkeys, '#k': SHARED_KINDS, since }).catch(() => [] as SignedEvent[])
+  await learnAuthors(ctx, reactions)
   const want = new Set(pubkeys)
   for (const r of newestBy(reactions, (e) => e.tags.find((t) => t[0] === 'a')?.[1] ?? e.tags.find((t) => t[0] === 'e')?.[1] ?? '')) {
     const p = r.tags.find((t) => t[0] === 'p')?.[1]
@@ -542,7 +582,7 @@ export async function loadMarket(world: string, from: string, to: string): Promi
 export type Sharer = {
   /** Who, with their day's post (to vote on). */
   from: SharedStamp
-  /** How they count (`trust.ts`): 2 followed, 1 verified, 0 proof of work. */
+  /** How they count (`trust.ts`): 2 followed, 1 verified. */
   rank: number
   followed: boolean
   /** How many players follow them (weighted: someone you follow counts 3). */
