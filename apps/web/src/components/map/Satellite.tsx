@@ -1,18 +1,16 @@
 /**
- * The game client's satellite view of the surface (floors 0-7), drawn over TibiaMaps' floor image
- * where the client has a picture: 512 px tiles at three zooms (`scripts/client-map.py`), the one
- * closest to the zoom shown, and only the tiles in view. Underground there is none: the client too
- * shows the minimap there.
- *
- * Coordinates are fields; the layer it sits in is one field to a CSS pixel from `origin`, scaled.
+ * The game client's satellite view of the surface (floors 0-7): 512 px tiles at three zooms
+ * (`scripts/client-map.py`), which `FloorCanvas` draws over the minimap where the client has a
+ * picture, the zoom closest to the one shown. Underground there is none: the client too shows the
+ * minimap there.
  */
-import { memo, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { assetUrl } from '../../lib/paths'
 import { useStoredChoice } from '../../data/prefs'
 import './satellite.css'
 
 /** `{"<scale>": {fields, tiles: {"<z>": [[x, y]]}}}`: what `client-map.py` wrote. */
-type SatelliteIndex = Record<string, { fields: number; tiles: Record<string, [number, number][]> }>
+export type SatelliteIndex = Record<string, { fields: number; tiles: Record<string, [number, number][]> }>
 
 let pending: Promise<SatelliteIndex> | null = null
 let loaded: SatelliteIndex | null = null
@@ -28,7 +26,7 @@ function load(): Promise<SatelliteIndex> {
   return pending
 }
 
-function useSatelliteIndex(): SatelliteIndex | null {
+export function useSatelliteIndex(): SatelliteIndex | null {
   const [index, setIndex] = useState(loaded)
   useEffect(() => {
     if (index) return
@@ -57,32 +55,17 @@ function scaleFor(s: number): string {
   return s > 1.2 ? '16' : s > 0.6 ? '32' : '64'
 }
 
-/** The fields in view: `[x0, y0, x1, y1]`. */
-export type FieldBox = [number, number, number, number]
+/** Screen pixels a field takes in each zoom's own images. */
+const NATIVE: Record<string, number> = { '16': 2, '32': 1, '64': 0.5 }
 
-/** The satellite tiles of floor `z` that touch `box`, at the zoom for screen scale `s`. */
-export const SatelliteLayer = memo(function SatelliteLayer({ z, s, box, origin }: { z: number; s: number; box: FieldBox; origin: { x: number; y: number } }) {
-  const index = useSatelliteIndex()
-  if (!index || !hasSatellite(z)) return null
-  // The zoom for this scale, else any the floor has.
-  const scale = [scaleFor(s), '32', '64', '16'].find((k) => index[k]?.tiles[z]?.length)
-  if (!scale) return null
-  const { fields, tiles } = index[scale]!
-  const [x0, y0, x1, y1] = box
-  return (
-    <>
-      {tiles[z]!.map(([x, y]) =>
-        x + fields > x0 && x < x1 && y + fields > y0 && y < y1 ? (
-          <img
-            key={`${scale}:${x}:${y}`}
-            className="map-sat"
-            src={assetUrl(`map/satellite/${scale}/${z}/${x}-${y}.webp`)}
-            alt=""
-            draggable={false}
-            style={{ left: x - origin.x, top: y - origin.y, width: fields, height: fields }}
-          />
-        ) : null,
-      )}
-    </>
-  )
-})
+/** The satellite tiles to draw floor `z` with at scale `s` (device pixels a field): the
+ * closest zoom, else any the floor has; null when it has none. */
+export function satelliteScale(
+  index: SatelliteIndex,
+  z: number,
+  s: number,
+): { key: string; fields: number; native: number; tiles: [number, number][] } | null {
+  const key = [scaleFor(s), '32', '64', '16'].find((k) => index[k]?.tiles[z]?.length)
+  if (!key) return null
+  return { key, fields: index[key]!.fields, native: NATIVE[key] ?? 1, tiles: index[key]!.tiles[z]! }
+}

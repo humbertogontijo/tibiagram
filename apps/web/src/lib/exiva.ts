@@ -55,9 +55,6 @@ export function parseExiva(text: string): Exiva | null {
   return withDiff({ range, dir, level: range === 'near' ? 'same' : 'any' })
 }
 
-/** Each range's distances, inclusive. */
-const RANGE_SPAN: Record<Range, [number, number]> = { next: [0, 4], near: [5, 99], far: [100, 250], veryFar: [251, Infinity] }
-
 /** The range a square offset falls in. */
 export function rangeOf(dx: number, dy: number): Range {
   const d = Math.max(Math.abs(dx), Math.abs(dy))
@@ -99,25 +96,4 @@ export type Cast = { exiva: Exiva; from: [number, number, number] }
 /** Whether a target position fits every cast. */
 export function fitsAll(casts: Cast[], at: [number, number, number]): boolean {
   return casts.every((c) => fits(c.exiva, c.from, at))
-}
-
-/**
- * Whether any tile of the `cell` × `cell` square at (x, y) on floor `z` fits every cast (spawn
- * squares are given by their top-left tile). Used to pick the spawns a result points to.
- */
-export function cellMayFit(casts: Cast[], x: number, y: number, z: number, cell: number): boolean {
-  // Cheap first: the square's nearest and farthest distance must reach each cast's range.
-  for (const c of casts) {
-    const span = (a: number, b: number) => (a <= 0 && b >= 0 ? 0 : Math.min(Math.abs(a), Math.abs(b)))
-    const dx0 = x - c.from[0]
-    const dy0 = y - c.from[1]
-    const dx1 = dx0 + cell - 1
-    const dy1 = dy0 + cell - 1
-    const near = Math.max(span(dx0, dx1), span(dy0, dy1))
-    const far = Math.max(Math.abs(dx0), Math.abs(dx1), Math.abs(dy0), Math.abs(dy1))
-    const [lo, hi] = RANGE_SPAN[c.exiva.range]
-    if (far < lo || near > hi) return false
-  }
-  for (let oy = 0; oy < cell; oy++) for (let ox = 0; ox < cell; ox++) if (fitsAll(casts, [x + ox, y + oy, z])) return true
-  return false
 }

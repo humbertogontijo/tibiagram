@@ -2,14 +2,21 @@
  * The Cyclopedia map's areas, subareas and NPCs (`areas.json`: the client's `map.dat`; see the data
  * pipeline's `site/write.ts`), and the lookups the map draws with. Loaded by the map only.
  *
- * Subareas have shapes on the surface only; the map uses them on floors 0 to `subareaFloor` (7).
+ * Subareas have a shape on every floor they reach (grown by `packages/subareas`): `areas.json`
+ * sums each floor up (box, name spot); the tiles are in `subareas-<z>.json`, loaded per floor
+ * (`useSubareaFloor`).
  */
 import { useEffect, useState } from 'react'
 import { assetUrl } from '../lib/paths'
+import { decodeSubareaFloor, forEachRunOf, subareaAt, type SubareaFloor } from '@tibiagram/shared/subareaFloor'
 
-import type { AreasFile, MapArea, MapNpc, MapSubarea, MapTile, MapTraveler, SubareaBasis } from '@tibiagram/shared/siteData'
+import type { AreasFile, MapArea, MapNpc, MapSubarea, MapSubareaFloor, MapTile, MapTraveler, SubareaBasis, SubareaFloorFile } from '@tibiagram/shared/siteData'
 
-export type { AreasFile, MapArea, MapNpc, MapSubarea, MapTile, MapTraveler, SubareaBasis }
+export type { AreasFile, MapArea, MapNpc, MapSubarea, MapSubareaFloor, MapTile, MapTraveler, SubareaBasis, SubareaFloor }
+export { forEachRunOf, subareaAt }
+
+/** The floor map.dat's masks (and labels) are drawn on. */
+export const SURFACE = 7
 
 let pending: Promise<AreasFile> | null = null
 
@@ -39,64 +46,50 @@ export function useAreas(): AreasFile | null {
   return areas
 }
 
-/** Which subarea covers each surface tile. */
-type SubareaGrid = {
-  x: number
-  y: number
-  width: number
-  height: number
-  /** Subarea id per tile, row by row from (x, y); 0 for none. */
-  ids: Uint16Array
-}
+const floorFiles = new Map<number, Promise<SubareaFloor>>()
 
-/** Calls `fn(x, y, length)` for each run of a subarea's tiles. */
-export function forEachRun(s: MapSubarea, fn: (x: number, y: number, len: number) => void): void {
-  if (!s.origin) return
-  const [ox, oy] = s.origin
-  for (let i = 0; i < s.runs.length; i += 3) fn(ox + s.runs[i + 1]!, oy + s.runs[i]!, s.runs[i + 2]!)
-}
-
-/** The tiles a subarea's shape spans (inclusive), or null for one without a shape. */
-export function boundsOf(s: MapSubarea): { x0: number; y0: number; x1: number; y1: number } | null {
-  let b: { x0: number; y0: number; x1: number; y1: number } | null = null
-  forEachRun(s, (x, y, len) => {
-    if (len <= 0) return
-    if (!b) b = { x0: x, y0: y, x1: x + len - 1, y1: y }
-    else b = { x0: Math.min(b.x0, x), y0: Math.min(b.y0, y), x1: Math.max(b.x1, x + len - 1), y1: Math.max(b.y1, y) }
-  })
-  return b
-}
-
-export function subareaGrid(subareas: MapSubarea[]): SubareaGrid {
-  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
-  for (const s of subareas)
-    forEachRun(s, (x, y, len) => {
-      x0 = Math.min(x0, x)
-      y0 = Math.min(y0, y)
-      x1 = Math.max(x1, x + len - 1)
-      y1 = Math.max(y1, y)
+function loadFloor(z: number): Promise<SubareaFloor> {
+  let p = floorFiles.get(z)
+  if (!p) {
+    p = fetch(assetUrl(`data/subareas-${z}.json`), { cache: 'no-cache' }).then((res) => {
+      if (!res.ok) throw new Error(`subareas-${z}.json: HTTP ${res.status}`)
+      return (res.json() as Promise<SubareaFloorFile>).then(decodeSubareaFloor)
     })
-  if (x0 > x1) return { x: 0, y: 0, width: 0, height: 0, ids: new Uint16Array(0) }
-  const width = x1 - x0 + 1
-  const height = y1 - y0 + 1
-  const ids = new Uint16Array(width * height)
-  for (const s of subareas) forEachRun(s, (x, y, len) => ids.fill(s.id, (y - y0) * width + x - x0, (y - y0) * width + x - x0 + len))
-  return { x: x0, y: y0, width, height, ids }
+    p.catch(() => floorFiles.delete(z))
+    floorFiles.set(z, p)
+  }
+  return p
 }
 
-/** The subarea on surface tile (x, y); 0 for none. */
-export function subareaAt(g: SubareaGrid, x: number, y: number): number {
-  const cx = x - g.x
-  const cy = y - g.y
-  return cx >= 0 && cy >= 0 && cx < g.width && cy < g.height ? g.ids[cy * g.width + cx]! : 0
+/** Floor `z`'s subareas, tile by tile (null while loading or when it fails). */
+export function useSubareaFloor(z: number): SubareaFloor | null {
+  const [floor, setFloor] = useState<SubareaFloor | null>(null)
+  useEffect(() => {
+    let live = true
+    setFloor(null)
+    loadFloor(z).then(
+      (f) => live && setFloor(f),
+      () => {},
+    )
+    return () => {
+      live = false
+    }
+  }, [z])
+  return floor?.z === z ? floor : null
 }
 
-const grids = new WeakMap<AreasFile, SubareaGrid>()
-/** `subareaGrid` of the file's subareas, built once per file. */
-export function gridOf(areas: AreasFile): SubareaGrid {
-  let g = grids.get(areas)
-  if (!g) grids.set(areas, (g = subareaGrid(areas.subareas)))
-  return g
+/** A subarea's shape on floor `z`, if it has one there. */
+export const floorOf = (s: MapSubarea, z: number): MapSubareaFloor | undefined => s.floors.find((f) => f.z === z)
+
+/** The floor to show a subarea on: floor 7 when it has a shape there, else its largest. */
+export function homeFloor(s: MapSubarea): MapSubareaFloor | undefined {
+  return floorOf(s, SURFACE) ?? s.floors.reduce<MapSubareaFloor | undefined>((a, b) => (!a || b.tiles > a.tiles ? b : a), undefined)
+}
+
+/** The tiles a subarea's shape spans on floor `z` (inclusive), or null for none there. */
+export function boundsOf(s: MapSubarea, z: number): { x0: number; y0: number; x1: number; y1: number } | null {
+  const f = floorOf(s, z)
+  return f ? { x0: f.box[0], y0: f.box[1], x1: f.box[2], y1: f.box[3] } : null
 }
 
 /** A box of tiles, [x0, x1) × [y0, y1). */
@@ -127,24 +120,34 @@ export const subareaById = (areas: AreasFile, id: number): MapSubarea | undefine
 /** The name of the area listing a subarea ('' when unknown). */
 export const areaNameOf = (areas: AreasFile, areaId: number): string => lookupsOf(areas).areaName.get(areaId) ?? ''
 
+/** Hint text for a subarea in search suggestions: its official CipSoft alias (when any) and area. */
+export function subareaHint(areas: AreasFile, s: MapSubarea): string {
+  const area = areaNameOf(areas, s.area)
+  return s.alias ? (area ? `${s.alias} · ${area}` : s.alias) : area
+}
+
 /** Where a subarea is: its label (`labelOf`), else where its first NPC stands (subareas with no
- * shape, mostly underground); null when neither. */
+ * shape); null when neither. */
 export const anchorOf = (areas: AreasFile, id: number): MapTile | null => lookupsOf(areas).anchor.get(id) ?? null
 
-/** Tiles a subarea covers. */
-function tilesOf(s: MapSubarea): number {
-  let n = 0
-  for (let i = 2; i < s.runs.length; i += 3) n += s.runs[i]!
-  return n
-}
+/** Tiles a subarea's shapes cover, every floor. */
+const tilesOf = (s: MapSubarea): number => s.floors.reduce((n, f) => n + f.tiles, 0)
 
 /** Below this many tiles, a subarea without map.dat's label is a leftover patch (a few tiles of
  * "Venore" around the city's subareas): the map neither names nor offers it. */
 const MIN_UNLABELED_TILES = 500
+/** Below this many tiles on a floor, the map doesn't name a subarea there (a stair's landing). */
+const MIN_FLOOR_TILES = 60
 
 /** The subarea is a place to name and offer: it has a shape and map.dat labels it or it is large. */
 export function isPlace(s: MapSubarea): boolean {
-  return !!s.origin && s.runs.length > 0 && (!!s.label || tilesOf(s) >= MIN_UNLABELED_TILES)
+  return s.floors.length > 0 && (!!s.label || tilesOf(s) >= MIN_UNLABELED_TILES)
+}
+
+/** Where to name a subarea on floor `z` (null: not there, or too little of it to name). */
+export function labelOnFloor(s: MapSubarea, z: number): MapTile | null {
+  const f = floorOf(s, z)
+  return f && (f.tiles >= MIN_FLOOR_TILES || (z === SURFACE && s.label)) ? [f.label[0], f.label[1], z] : null
 }
 
 /**
@@ -157,7 +160,9 @@ export function findPlace(areas: AreasFile, name: string): { subarea: MapSubarea
     const n = part.trim().toLowerCase()
     if (!n) continue
     for (const candidate of [n, `${n} city`]) {
-      const sub = areas.subareas.find((s) => isPlace(s) && s.name.toLowerCase() === candidate)
+      const sub = areas.subareas.find(
+        (s) => isPlace(s) && (s.name.toLowerCase() === candidate || s.alias?.toLowerCase() === candidate),
+      )
       const at = sub && labelOf(sub)
       if (sub && at) return { subarea: sub, at }
     }
@@ -167,11 +172,9 @@ export function findPlace(areas: AreasFile, name: string): { subarea: MapSubarea
   return null
 }
 
-/** Where to write a subarea's name: map.dat's label, else the middle run of its middle row. */
+/** Where a subarea is: its name's spot on its home floor (`homeFloor`), else map.dat's label. */
 export function labelOf(s: MapSubarea): MapTile | null {
-  if (s.label) return s.label
-  if (!s.origin || !s.runs.length) return null
-  const rows = s.runs.length / 3
-  const i = Math.floor(rows / 2) * 3
-  return [s.origin[0] + s.runs[i + 1]! + Math.floor(s.runs[i + 2]! / 2), s.origin[1] + s.runs[i]!, s.origin[2]]
+  const f = homeFloor(s)
+  if (f) return f.z === SURFACE && s.label ? s.label : [f.label[0], f.label[1], f.z]
+  return s.label
 }

@@ -5,7 +5,7 @@
  * it lives in; picking a subarea selects it on the map and opens its monsters.
  */
 import { useMemo, useState, type ReactNode } from 'react'
-import { anchorOf, areaNameOf, inBox, subareaById, type AreasFile, type MapSubarea, type TileBox } from '../../data/areas'
+import { anchorOf, areaNameOf, inBox, subareaById, subareaHint, type AreasFile, type MapSubarea, type TileBox } from '../../data/areas'
 import { monsterName, monsterOf, type Catalog } from '../../data/catalog'
 import { subareaHunts } from '../../lib/mapProgress'
 import { useBestiaryNow } from '../../data/bestiaryNow'
@@ -36,7 +36,6 @@ export function BestiaryList({
   onClearMonster,
   monsterNote,
   display,
-  clickHint,
 }: {
   catalog: Catalog
   areas: AreasFile
@@ -57,8 +56,6 @@ export function BestiaryList({
   monsterNote?: ReactNode
   /** The map's own display switch (monster looks), after the list's. */
   display: ToolToggle
-  /** Whether clicking the map selects a subarea (surface floors). */
-  clickHint: boolean
 }) {
   const t = useT()
   const progress = useProgress(chId)
@@ -113,7 +110,15 @@ export function BestiaryList({
     const names = new Set<string>()
     for (const s of withMonsters)
       if (!names.has(s.name) && names.add(s.name))
-        list.push({ id: `s:${s.id}`, label: s.name, kind: 'subarea', sub: s.id, hint: areaNameOf(areas, s.area), tag: t('map.subarea') })
+        list.push({
+          id: `s:${s.id}`,
+          label: s.name,
+          ...(s.alias ? { aliases: [s.alias] } : {}),
+          kind: 'subarea',
+          sub: s.id,
+          hint: subareaHint(areas, s),
+          tag: t('map.subarea'),
+        })
     return list.sort((a, b) => a.label.localeCompare(b.label))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `nameOf` is new each render and reads only `catalog`
   }, [withMonsters, catalog, areas, t])
@@ -127,6 +132,7 @@ export function BestiaryList({
         (s) =>
           !q ||
           s.name.toLowerCase().includes(q) ||
+          (s.alias?.toLowerCase().includes(q) ?? false) ||
           areaNameOf(areas, s.area).toLowerCase().includes(q) ||
           s.monsters.some(([k]) => nameOf(k).toLowerCase().includes(q)),
       )
@@ -204,7 +210,7 @@ export function BestiaryList({
             <p>{t('map.bestiaryInfo')}</p>
             {progress && <p>{t('map.huntInfo')}</p>}
             <p>{t('map.zoomHint')}</p>
-            {clickHint && <p>{t('map.clickHint')}</p>}
+            <p>{t('map.clickHint')}</p>
           </>
         }
         list={list}

@@ -4,7 +4,8 @@
 Satellite: the client's `satellite-<scale>-<x>-<y>-<z>-<hash>.bmp.lzma` files are 512 px squares
 of the surface floors (0-7) at three zooms: scale 16 covers 256 fields (2 px a field), 32 covers
 512 (1 px a field), 64 covers 1024 (half a pixel a field). `x` and `y` count blocks of 32 fields.
-Each becomes a WebP (its transparency kept: nothing was drawn there).
+Each becomes a lossless WebP (its transparency kept: nothing was drawn there); lossy WebP
+halves the colour resolution, which mutes and smears this pixel art.
 
 Houses: `staticdata`'s houses (id 1, name 2, description 3, rent 4, beds 5, entrance 6, size 7,
 guildhall 8, town 9, shop 10) and `staticmapdata`'s house areas: a box (origin, size in fields and
@@ -112,7 +113,7 @@ def satellite(assets: Path) -> None:
         img = unpack(path).convert("RGBA")
         if img.getchannel("A").getextrema()[1] == 0:
             continue
-        img.save(out, "WEBP", quality=80, method=4)
+        img.save(out, "WEBP", lossless=True, quality=100, method=6)
         total += out.stat().st_size
         entry = index.setdefault(str(scale), {"fields": FIELDS[scale], "tiles": {}})
         entry["tiles"].setdefault(str(z), []).append([x, y])

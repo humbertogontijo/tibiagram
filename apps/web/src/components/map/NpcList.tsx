@@ -4,7 +4,7 @@
  * opens its details); picking a subarea selects it and opens its NPCs.
  */
 import { useMemo, useState } from 'react'
-import { anchorOf, areaNameOf, inBox, subareaById, type AreasFile, type TileBox } from '../../data/areas'
+import { anchorOf, areaNameOf, inBox, subareaById, subareaHint, type AreasFile, type TileBox } from '../../data/areas'
 import type { MapNpcSpot } from '../../data/mapNpcs'
 import { SearchCombo, type ComboOption } from '../SearchCombo'
 import { NpcLook, npcHint, travelerNote } from './npcText'
@@ -99,7 +99,15 @@ export function NpcList({
     }))
     for (const id of bySub.keys()) {
       const s = subareaById(areas, id)!
-      list.push({ id: `s:${id}`, label: s.name, kind: 'subarea', sub: id, hint: areaNameOf(areas, s.area), tag: t('map.subarea') })
+      list.push({
+        id: `s:${id}`,
+        label: s.name,
+        ...(s.alias ? { aliases: [s.alias] } : {}),
+        kind: 'subarea',
+        sub: id,
+        hint: subareaHint(areas, s),
+        tag: t('map.subarea'),
+      })
     }
     return list.sort((a, b) => a.label.localeCompare(b.label))
   }, [npcs, bySub, areas, t])
@@ -116,6 +124,7 @@ export function NpcList({
         const s = subareaById(areas, id)!
         return (
           s.name.toLowerCase().includes(q) ||
+          (s.alias?.toLowerCase().includes(q) ?? false) ||
           areaNameOf(areas, s.area).toLowerCase().includes(q) ||
           here.some((i) => npcs[i]!.name.toLowerCase().includes(q))
         )

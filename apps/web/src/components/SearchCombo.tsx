@@ -9,6 +9,8 @@ import { IconSearch, IconX } from './icons'
 export type ComboOption = {
   id: string
   label: string
+  /** Alternative searchable names (e.g. CipSoft map.dat aliases like "Hero Cave"). */
+  aliases?: string[]
   /** Shown after the label, muted (e.g. where it is). */
   hint?: string
   /** A short tag at the end (e.g. "NPC"). */
@@ -47,16 +49,25 @@ export function SearchCombo<T extends ComboOption>({
   const listId = useId()
   const listRef = useRef<HTMLUListElement>(null)
 
-  // Names starting with the text first, then words starting with it, then anywhere.
+  // Names starting with the text first, then words starting with it, then anywhere (aliases after primary label at the same tier).
   const shown = useMemo(() => {
     const q = value.trim().toLowerCase()
     if (!q) return options.slice(0, max)
     const ranked: [number, T][] = []
+    const score = (text: string) => {
+      const lower = text.toLowerCase()
+      const at = lower.indexOf(q)
+      return at < 0 ? -1 : at === 0 ? 0 : lower[at - 1] === ' ' ? 1 : 2
+    }
     for (const o of options) {
-      const name = o.label.toLowerCase()
-      const at = name.indexOf(q)
-      if (at < 0) continue
-      ranked.push([at === 0 ? 0 : name[at - 1] === ' ' ? 1 : 2, o])
+      let best = score(o.label)
+      if (o.aliases) {
+        for (const a of o.aliases) {
+          const s = score(a)
+          if (s >= 0 && (best < 0 || s + 0.5 < best)) best = s + 0.5
+        }
+      }
+      if (best >= 0) ranked.push([best, o])
     }
     ranked.sort((a, b) => a[0] - b[0] || a[1].label.localeCompare(b[1].label))
     return ranked.slice(0, max).map(([, o]) => o)

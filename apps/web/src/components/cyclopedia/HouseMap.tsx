@@ -4,10 +4,11 @@
  * through and two zoom buttons. It doesn't pan: "Show on map" opens the full map there.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { floorImageUrl, MAP_BOUNDS } from '@tibiagram/tibiamaps'
+import { MAP_BOUNDS } from '../map/floors'
+import { FloorCanvas } from '../map/FloorCanvas'
 import type { HouseFloor } from '../../data/houses'
 import { useT } from '../../i18n'
-import { SatelliteLayer, useMapLook } from '../map/Satellite'
+import { useMapLook } from '../map/Satellite'
 import { floorLabel } from '../map/floors'
 
 const ZOOMS = [2, 3, 4, 6, 8]
@@ -75,14 +76,13 @@ export function HouseMap({ floors, entrance }: { floors: HouseFloor[]; entrance:
   const cy = (y0 + y1) / 2
   const tx = (width || 300) / 2 - (cx - MAP_BOUNDS.xMin) * s
   const ty = HEIGHT / 2 - (cy - MAP_BOUNDS.yMin) * s
-  const half = Math.ceil(Math.max(width || 300, HEIGHT) / s / 2) + 8
   const zi = ZOOMS.indexOf(s)
+  const view = useMemo(() => ({ x: tx, y: ty, s }), [tx, ty, s])
 
   return (
     <div ref={box} className="house-map" style={{ height: HEIGHT }}>
+      <FloorCanvas z={z} look={look} view={view} width={width || 300} height={HEIGHT} />
       <div className="house-map-layer" style={{ transform: `translate(${tx}px, ${ty}px) scale(${s})` }}>
-        <img src={floorImageUrl(z, 'map')} width={MAP_BOUNDS.width} height={MAP_BOUNDS.height} alt="" draggable={false} />
-        {look === 'satellite' && <SatelliteLayer z={z} s={s} origin={{ x: MAP_BOUNDS.xMin, y: MAP_BOUNDS.yMin }} box={[cx - half, cy - half, cx + half, cy + half]} />}
         {floor && (
           <canvas
             ref={canvas}

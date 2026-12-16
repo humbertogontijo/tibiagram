@@ -1,5 +1,12 @@
 /** Map floors as the game numbers them (0 highest, 7 ground, 15 deepest), and their names. */
 import type { useT } from '../../i18n'
+import { MINIMAP_BOUNDS, minimapPath } from '@tibiagram/shared/siteData'
+import { assetUrl } from '../../lib/paths'
+
+/** The floor images' top-left tile and size (1 px a tile). */
+export const MAP_BOUNDS = MINIMAP_BOUNDS
+/** Floor `z`'s minimap image, built from a minimap export (`scrapers/tibia-client`'s `minimap`). */
+export const floorImageUrl = (z: number) => assetUrl(minimapPath(z))
 
 export const GROUND = 7
 

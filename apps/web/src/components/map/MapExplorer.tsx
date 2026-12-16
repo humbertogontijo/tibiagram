@@ -6,27 +6,29 @@
  * Wardens and exiva, boss pins for the bosstiary, NPCs for the NPCs tab. The Tools page's map and the map dialog (`MapDialog`)
  * both show it, keeping its state (`MapState`) in the URL or in the dialog.
  *
- * Floor images come from TibiaMaps (github.com/tibiamaps/tibia-map-data, MIT, made for hotlinking);
+ * Floor images are our own, stitched from a minimap export (`scrapers/tibia-client`'s `minimap`);
  * spawns and boss pins from `spawns.json`; areas, subareas and NPCs from `areas.json`.
  *
- * Subareas only exist on floors 0-7 (their shapes are the surface's): there a click selects one (it
- * blinks yellow, like the game client's) and the panel opens it. Monsters
+ * Subareas have a shape on every floor they reach (floor 7 is CipSoft's mask; the rest is grown by
+ * `packages/subareas`, loaded a floor at a time): a click selects one (it is filled yellow, like the
+ * game client's) and the panel opens it. Monsters
  * show as a marker per group of spawns (`lib/spawnGroups.ts`); the selected subarea's markers open
- * a card with their monsters, and on the NPCs tab its NPCs can be picked. Underground, where there
- * are no shapes to click, every marker and NPC can be. With a
+ * a card with their monsters, and on the NPCs tab its NPCs can be picked. Until the floor's shapes
+ * load, every marker and NPC can be. With a
  * character, the bestiary tab dims the monsters it has finished (see `lib/mapProgress.ts`).
  */
 import { EchoList } from './EchoList'
 import { BestiaryList } from './BestiaryList'
 import { BossList } from './BossList'
-import { GROUND, floorLabel } from './floors'
+import { GROUND, MAP_BOUNDS, floorImageUrl, floorLabel } from './floors'
 import { SpawnPlaces } from './SpawnPlaces'
 import { NpcList } from './NpcList'
 import { NpcLook, npcHint, travelerNote } from './npcText'
 import { MonsterStatus, useProgress } from './MonsterGroups'
 import { ClientPanel } from '../ClientPanel'
 import './mapWindow.css'
-import { hasSatellite, SatelliteLayer, useMapLook } from './Satellite'
+import { hasSatellite, useMapLook } from './Satellite'
+import { FloorCanvas } from './FloorCanvas'
 import { ExivaPanel, NO_EXIVA, type ExivaState } from './ExivaPanel'
 import { fitsAll, type Cast } from '../../lib/exiva'
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -34,16 +36,33 @@ import { MonsterArt } from '../LookSprite'
 import { SearchCombo, type ComboOption } from '../SearchCombo'
 import { useCatalogState } from '../../data/CatalogProvider'
 import { useActiveCharacter, useActiveWorld } from '../../data/characters'
-import { anchorOf, areaNameOf, boundsOf, findPlace, forEachRun, gridOf, isPlace, labelOf, subareaAt, subareaById, useAreas, type MapSubarea } from '../../data/areas'
+import {
+  anchorOf,
+  findPlace,
+  floorOf,
+  forEachRunOf,
+  homeFloor,
+  isPlace,
+  labelOnFloor,
+  SURFACE,
+  subareaAt,
+  subareaById,
+  subareaHint,
+  useAreas,
+  useSubareaFloor,
+  type MapSubarea,
+} from '../../data/areas'
 import { useMapNpcs } from '../../data/mapNpcs'
-import { bossFloor, busiestSquare, floorsOf, useSpawns, type BossPin, type SpawnSquare } from '../../data/spawns'
+import { useMarkers, type MapMarker } from '../../data/markers'
+import { useStoredChoice } from '../../data/prefs'
+import { FilterCheck } from '../ListControls'
+import { bossFloor, busiestSpot, floorsOf, useSpawns, type BossPin, type SpawnPoint } from '../../data/spawns'
 import { floorGroups, groupLevel, type SpawnGroup } from '../../lib/spawnGroups'
 import { worldActivity } from '@tibiagram/tibia-observer'
 import { useObserverLive } from '../../observer/useObserver'
 import { raidLabel } from '../../lib/observerLinks'
 import { assetUrl } from '../../lib/paths'
 import { useT } from '../../i18n'
-import { floorImageUrl, MAP_BOUNDS } from '@tibiagram/tibiamaps'
 
 const BOUNDS = MAP_BOUNDS
 export { GROUND } from './floors'
@@ -53,7 +72,9 @@ const MAX_SCALE = 16
 const THAIS = { x: 32369, y: 32241 }
 /** Below this scale the map names areas; at or above it, subareas. */
 const SUBAREA_LABELS_AT = 1
-/** NPC and monster looks show from this scale (a 16-tile spawn square is then 32 px). */
+/** The minimap's markers show from this scale. */
+const MARKERS_AT = 0.5
+/** NPCs show from this scale. */
 const NPCS_AT = 2
 const LOOKS_AT = 0.5
 /** Above this many spawn groups around the view, monster markers are left out. */
@@ -86,7 +107,7 @@ type Viewport = { x0: number; y0: number; x1: number; y1: number; s: number }
  * that fits that much of the map in view (it fills {@link FIT_MARGIN} of it, up to the closest zoom)
  * instead of `s`: only the map knows its size. */
 type Focus = { x: number; y: number; s: number; n: number; fit?: { w: number; h: number } }
-const EMPTY: SpawnSquare[] = []
+const EMPTY: SpawnPoint[] = []
 
 
 export function MapExplorer({
@@ -106,12 +127,13 @@ export function MapExplorer({
   const npcs = useMapNpcs(world)
   const key = state.c
   const z = state.z ?? GROUND
-  const onSurface = z <= (areas?.subareaFloor ?? GROUND)
   /** The NPC picked in the search, by its index in `npcs`. */
   const [npc, setNpc] = useState<number | null>(null)
   const [tradersOpen, setTradersOpen] = useState(false)
   const [showNpcs, setShowNpcs] = useState(true)
   const [showLooks, setShowLooks] = useState(true)
+  const [markerPref, setMarkerPref] = useStoredChoice<'on' | 'off'>('tibiagram.map.markers', ['on', 'off'], 'on')
+  const showMarkers = markerPref === 'on'
   // Text typed in the subarea box, for the subarea selected then: it shows the selected one's
   // name until something is typed, and a new selection (from anywhere) shows its own.
   const [typedSub, setTypedSub] = useState<{ for: number; text: string } | null>(null)
@@ -134,34 +156,42 @@ export function MapExplorer({
     const seen = new Set<string>()
     return areas.subareas
       .filter((s) => isPlace(s) && !seen.has(s.name) && seen.add(s.name))
-      .map((s) => ({ id: String(s.id), sub: s.id, label: s.name, hint: areaNameOf(areas, s.area) }))
+      .map((s) => ({
+        id: String(s.id),
+        sub: s.id,
+        label: s.name,
+        ...(s.alias ? { aliases: [s.alias] } : {}),
+        hint: subareaHint(areas, s),
+      }))
       .sort((a, b) => a.label.localeCompare(b.label))
   }, [areas])
-  const squares: SpawnSquare[] = (key && spawns?.monsters[key]) || EMPTY
-  const floors = useMemo(() => floorsOf(squares), [squares])
-  const cell = spawns?.cell ?? 16
+  const points: SpawnPoint[] = (key && spawns?.monsters[key]) || EMPTY
+  const floors = useMemo(() => floorsOf(points), [points])
 
   const found = areas && state.a ? subareaById(areas, state.a) : undefined
-  const subarea = found?.origin ? found : null
-  const selected = onSurface ? subarea : null
+  const subarea = found?.floors.length ? found : null
   const tradersSelected = tradersOpen && !state.a
   useEffect(() => {
     if (state.a) setTradersOpen(false)
   }, [state.a])
   const subQuery = typedSub?.for === state.a ? typedSub.text : (subarea?.name ?? '')
 
-  /** Centers on a subarea, zoomed so all of it fits the map (see `Focus`). Falls back to its name's spot. */
-  const fitSubarea = (s: MapSubarea) => {
-    const b = boundsOf(s)
-    if (b) return setFocus({ x: (b.x0 + b.x1 + 1) / 2, y: (b.y0 + b.y1 + 1) / 2, s: 1, fit: { w: b.x1 - b.x0 + 1, h: b.y1 - b.y0 + 1 }, n: ++focusN.current })
-    const at = labelOf(s)
-    if (at) centerOn(at[0], at[1], Math.max(viewport?.s ?? 1, 1.5))
+  /** The floor to show a subarea on from floor `from`: that one when it is there, else its home (`homeFloor`). */
+  const floorFor = (s: MapSubarea, from: number) => floorOf(s, from) ?? homeFloor(s)
+  /** Centers on a subarea's shape on floor `from` (else its home floor), zoomed so all of it fits
+   * the map (see `Focus`); returns the floor shown. */
+  const fitSubarea = (s: MapSubarea, from: number): number | undefined => {
+    const f = floorFor(s, from)
+    if (!f) return undefined
+    const [x0, y0, x1, y1] = f.box
+    setFocus({ x: (x0 + x1 + 1) / 2, y: (y0 + y1 + 1) / 2, s: 1, fit: { w: x1 - x0 + 1, h: y1 - y0 + 1 }, n: ++focusN.current })
+    return f.z
   }
 
   /** Centers on where `k` spawns most on floor `fz`. */
   const focusMonster = (k: string, fz: number) => {
-    const spot = spawns?.monsters[k] && busiestSquare(spawns.monsters[k]!, fz, cell)
-    if (spot) centerOn(spot[0] + cell / 2, spot[1] + cell / 2, Math.max(viewport?.s ?? 0, FOCUS_SCALE))
+    const spot = spawns?.monsters[k] && busiestSpot(spawns.monsters[k]!, fz)
+    if (spot) centerOn(spot[0] + 0.5, spot[1] + 0.5, Math.max(viewport?.s ?? 0, FOCUS_SCALE))
   }
 
   const pickNpc = (i: number, center = true) => {
@@ -186,8 +216,13 @@ export function MapExplorer({
       }
     }
     if (key && !spawns.monsters[key] && spawns.bosses[key]) {
-      if (state.tab !== 'bosses') update({ tab: 'bosses' })
-      return goToBoss(key)
+      const p = chooseBossPin(key)
+      update({
+        ...(state.tab !== 'bosses' ? { tab: 'bosses' } : {}),
+        ...(!state.a && p?.[3] ? { a: p[3] } : {}),
+      })
+      if (p) goToPin(p)
+      return
     }
     if (key) {
       const fz = state.z ?? floors[0]?.z ?? z
@@ -197,16 +232,20 @@ export function MapExplorer({
     }
     const place = state.p ? findPlace(areas, state.p) : null
     if (place) {
-      update({ p: '', a: place.subarea?.id ?? 0, z: GROUND })
-      return place.subarea ? fitSubarea(place.subarea) : centerOn(place.at[0], place.at[1], 1)
+      update({ p: '', a: place.subarea?.id ?? 0, z: place.at[2] })
+      if (place.subarea) fitSubarea(place.subarea, place.at[2])
+      else centerOn(place.at[0], place.at[1], 1)
+      return
     }
     const tile = state.at.match(/^(\d+),(\d+)$/)
     if (tile) {
       update({ at: '' })
       return centerOn(Number(tile[1]) + 0.5, Number(tile[2]) + 0.5, Math.max(viewport?.s ?? 0, FOCUS_SCALE))
     }
-    if (subarea) fitSubarea(subarea)
-    else centerOn(THAIS.x, THAIS.y, 1)
+    if (subarea) {
+      const fz = fitSubarea(subarea, z)
+      if (fz != null && fz !== z) update({ z: fz })
+    } else centerOn(THAIS.x, THAIS.y, 1)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the opening view, once the map data is in; the URL state is read at that moment only
   }, [spawns, areas, npcs])
 
@@ -234,26 +273,36 @@ export function MapExplorer({
     if (p[2] !== z) update({ z: p[2] })
     centerOn(p[0] + 0.5, p[1] + 0.5, Math.max(viewport?.s ?? 0, FOCUS_SCALE))
   }
-  /** Centres on a boss: its first pin on this floor, else on the floor with the most. */
-  const goToBoss = (k: string) => {
+  /** Picks which pin of a boss to focus: the clicked one, else one in the selected subarea, else
+   * the first on this floor or the floor with the most pins. */
+  const chooseBossPin = (k: string, pinIndex?: number): BossPin | undefined => {
     const pins = spawns?.bosses[k] ?? []
-    const fz = bossFloor(pins, state.z ?? z)
-    const p = pins.find((x) => x[2] === fz)
+    if (pinIndex != null && pins[pinIndex]) return pins[pinIndex]
+    const inSub = state.a ? pins.filter((x) => x[3] === state.a) : []
+    const pool = inSub.length ? inSub : pins
+    const fz = bossFloor(pool, state.z ?? z)
+    return pool.find((x) => x[2] === fz)
+  }
+  /** From the boss list or a pin: show that boss alone (again: all), selecting its subarea when
+   * clicked from a pin on the map or while no subarea is selected. */
+  const pickBoss = (k: string, pinIndex?: number) => {
+    setNpc(null)
+    const p = chooseBossPin(k, pinIndex)
+    const sub = p?.[3] ?? 0
+    if (k === key && (pinIndex == null || !sub || state.a === sub)) return update({ c: '' })
+    update({
+      c: k,
+      n: '',
+      ...(sub && (pinIndex != null || !state.a) ? { a: sub } : {}),
+    })
     if (p) goToPin(p)
   }
-  /** From the boss list or a pin: show that boss alone (again: all). */
-  const pickBoss = (k: string) => {
-    setNpc(null)
-    if (k === key) return update({ c: '' })
-    update({ c: k, n: '' })
-    goToBoss(k)
-  }
 
-  /** Selects a subarea, going up to the surface when below it, and fits the map to it. */
+  /** Selects a subarea and fits the map to it: on this floor when it is here, else on its home floor. */
   const pickSubarea = (id: number) => {
-    update({ a: id, ...(onSurface ? {} : { z: GROUND }) })
     const s = areas && subareaById(areas, id)
-    if (s) fitSubarea(s)
+    const fz = s ? fitSubarea(s, z) : undefined
+    update({ a: id, ...(fz != null && fz !== z ? { z: fz } : {}) })
   }
 
   const typeSubarea = (name: string) => {
@@ -285,7 +334,7 @@ export function MapExplorer({
   /** Selects a subarea and shows it: its shape, else (none) where its first NPC stands. */
   const showArea = (id: number) => {
     const s = areas && subareaById(areas, id)
-    if (s && labelOf(s)) return pickSubarea(id)
+    if (s?.floors.length) return pickSubarea(id)
     const at = areas && anchorOf(areas, id)
     update({ a: id, ...(at ? { z: at[2] } : {}) })
     if (at) centerOn(at[0], at[1], Math.max(viewport?.s ?? 1, FOCUS_SCALE))
@@ -341,6 +390,7 @@ export function MapExplorer({
               />
             </div>
             </div>
+            <FilterCheck label={t('map.markers')} checked={showMarkers} onChange={(on) => setMarkerPref(on ? 'on' : 'off')} hint={t('map.markersHint')} />
           </ClientPanel>
           <ClientPanel title={t('map.display')}>
           <div className="seg map-tabs" role="group" aria-label={t('map.listLabel')}>
@@ -355,7 +405,7 @@ export function MapExplorer({
         </div>
         <MapView
           z={z}
-          surface={onSurface}
+          showMarkers={showMarkers}
           showNpcs={showNpcs}
           showLooks={monsterLayer && showLooks}
           npcLayer={tab === 'npcs'}
@@ -367,7 +417,7 @@ export function MapExplorer({
           onPickBoss={pickBoss}
           onPickNpc={(i) => (i === npc ? clearNpc() : pickNpc(i, false))}
           area={state.a}
-          selected={selected?.id ?? 0}
+          selected={subarea?.id ?? 0}
           onSelect={(id) => {
             update({ a: id })
             leaveNpc(id)
@@ -470,7 +520,6 @@ export function MapExplorer({
                 onPickMonster={pickListed}
                 onClearMonster={() => update({ c: '' })}
                 monsterNote={monsterNote}
-                clickHint={onSurface}
                 display={{ label: t('map.looksChip'), on: showLooks, onChange: setShowLooks, hint: t('map.monsterLooks') }}
               />
             ) : (
@@ -496,7 +545,7 @@ export function MapExplorer({
 
 function MapView({
   z,
-  surface,
+  showMarkers,
   showNpcs,
   showLooks,
   npcLayer,
@@ -521,25 +570,25 @@ function MapView({
   onPickTile,
 }: {
   z: number
-  /** Outline and name the subareas (floors 0-7). */
-  surface: boolean
+  /** Draw the minimap's markers. */
+  showMarkers: boolean
   showNpcs: boolean
-  /** Draw monster looks in the spawn squares. */
+  /** Draw monster looks where they spawn. */
   showLooks: boolean
   /** Draw NPCs at all (all of them with `showNpcs`, else the picked one and the travellers). */
   npcLayer: boolean
   /** The Travelling traders group is selected: show only travelling traders on the map. */
   tradersOnly: boolean
-  /** The searched monster, shown first in its squares (or, on the boss layer, the boss shown alone). */
+  /** The searched monster, shown first in its markers (or, on the boss layer, the boss shown alone). */
   active: string
   /** Draw boss pins instead of spawns: every boss's (with `showBosses`), or the active one's. */
   bossLayer: boolean
   showBosses: boolean
   onPickMonster: (key: string) => void
-  onPickBoss: (key: string) => void
+  onPickBoss: (key: string, pinIndex?: number) => void
   onPickNpc: (i: number) => void
-  /** The subarea selected: on the surface only its monsters and NPCs can be clicked (a click
-   * elsewhere selects a subarea); underground, with no shapes to click, they all can. */
+  /** The subarea selected: only its monsters and NPCs can be clicked (a click elsewhere selects a
+   * subarea); while the floor's shapes load, they all can. */
   area: number
   selected: number
   onSelect: (id: number) => void
@@ -560,8 +609,8 @@ function MapView({
 }) {
   const t = useT()
   const file = useAreas()
-  const areas = surface ? file : null
-  const grid = file ? gridOf(file) : null
+  const floor = useSubareaFloor(z)
+  const areas = floor ? file : null
   const box = useRef<HTMLDivElement>(null)
   const selectCanvas = useRef<HTMLCanvasElement>(null)
   const exivaCanvas = useRef<HTMLCanvasElement>(null)
@@ -571,7 +620,7 @@ function MapView({
   /** The marker whose card is open (a spawn group or NPC), closed on another floor, subarea or pick. */
   const [card, setCard] = useState<{ kind: 'group'; id: string } | { kind: 'npc'; index: number } | null>(null)
   // Zooming regroups the markers, so an open card's group may be gone.
-  const level = groupLevel(view.s).span
+  const level = JSON.stringify(groupLevel(view.s))
   useEffect(() => setCard(null), [z, area, showLooks, showNpcs, npcLayer, level, active, npc])
   const closeCard = useCallback(() => setCard(null), [])
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null)
@@ -584,7 +633,7 @@ function MapView({
   const [dragging, setDragging] = useState(false)
   const viewRef = useRef(view)
   viewRef.current = view
-  const hoverId = areas && grid && hover ? subareaAt(grid, hover.x, hover.y) : 0
+  const hoverId = areas && floor && hover ? subareaAt(floor, hover.x, hover.y) : 0
   const subName = (id: number) => areas?.subareas.find((s) => s.id === id)?.name
 
   useEffect(() => {
@@ -647,11 +696,10 @@ function MapView({
     const ctx = selectCanvas.current?.getContext('2d')
     if (!ctx) return
     ctx.clearRect(0, 0, BOUNDS.width, BOUNDS.height)
-    const sel = areas && selected ? areas.subareas.find((x) => x.id === selected) : null
-    if (!sel) return
+    if (!floor || !selected) return
     ctx.fillStyle = 'rgba(255, 220, 60, 0.45)'
-    forEachRun(sel, (x, y, len) => ctx.fillRect(x - BOUNDS.xMin, y - BOUNDS.yMin, len, 1))
-  }, [areas, selected])
+    forEachRunOf(floor, selected, (x, y, len) => ctx.fillRect(x - BOUNDS.xMin, y - BOUNDS.yMin, len, 1))
+  }, [floor, selected])
 
   const zoomAt = (cx: number, cy: number, factor: number) =>
     setView((v) => {
@@ -718,7 +766,7 @@ function MapView({
     const npcAt = click ? target.closest<HTMLElement>('[data-npc]') : null
     const bossAt = click ? target.closest<HTMLElement>('[data-boss]') : null
     if (click && exivaPicking) onPickTile(tileAt(e.clientX, e.clientY))
-    else if (bossAt) onPickBoss(bossAt.dataset.boss!)
+    else if (bossAt) onPickBoss(bossAt.dataset.boss!, bossAt.dataset.bossPin != null ? Number(bossAt.dataset.bossPin) : undefined)
     else if (group) {
       const id = group.dataset.group!
       setCard(card?.kind === 'group' && card.id === id ? null : { kind: 'group', id })
@@ -728,9 +776,9 @@ function MapView({
     }
     // A click beside an open card only closes it.
     else if (click && card) setCard(null)
-    else if (click && areas && grid) {
+    else if (click && areas && floor) {
       const tile = tileAt(e.clientX, e.clientY)
-      const id = subareaAt(grid, tile.x, tile.y)
+      const id = subareaAt(floor, tile.x, tile.y)
       onSelect(id === selected ? 0 : id)
     }
     press.current = null
@@ -756,7 +804,7 @@ function MapView({
   // The floors above and below, so changing floor shows the next image straight away.
   useEffect(() => {
     const id = setTimeout(() => {
-      for (const n of [z - 1, z + 1]) if (n >= 0 && n <= 15) new Image().src = floorImageUrl(n, 'map')
+      for (const n of [z - 1, z + 1]) if (n >= 0 && n <= 15) new Image().src = floorImageUrl(n)
     }, 1500)
     return () => clearTimeout(id)
   }, [z])
@@ -779,33 +827,19 @@ function MapView({
       onPointerCancel={onPointerUp}
       onPointerLeave={() => setHover(null)}
     >
+      <FloorCanvas z={z} look={look} view={view} width={size.w} height={size.h} onError={() => setBroken(true)} />
       <div className="map-layer" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}>
-        <img
-          src={floorImageUrl(z, 'map')}
-          width={BOUNDS.width}
-          height={BOUNDS.height}
-          alt={t('map.floorAlt', { z })}
-          draggable={false}
-          onError={() => setBroken(true)}
-        />
-        {look === 'satellite' && (
-          <SatelliteLayer
-            z={z}
-            s={view.s}
-            origin={{ x: BOUNDS.xMin, y: BOUNDS.yMin }}
-            box={[near.x0 - MARK_CHUNK, near.y0 - MARK_CHUNK, near.x1 + MARK_CHUNK, near.y1 + MARK_CHUNK]}
-          />
-        )}
         <canvas ref={selectCanvas} className="map-selection" width={BOUNDS.width} height={BOUNDS.height} />
         <canvas ref={exivaCanvas} width={BOUNDS.width} height={BOUNDS.height} hidden={!exivaCasts.length} />
       </div>
       <div className="map-marks" aria-hidden="true">
         <div className="map-marks-layer" style={{ transform: `translate(${view.x}px, ${view.y}px)` }}>
-          {areas && <Labels {...near} big={view.s < SUBAREA_LABELS_AT} selected={selected} />}
+          {showMarkers && view.s >= MARKERS_AT && <MinimapMarks {...near} z={z} />}
+          {file && <Labels {...near} z={z} big={view.s < SUBAREA_LABELS_AT} selected={selected} />}
           {/* A highlighted monster's markers show alone, at any zoom and with monsters switched off. */}
           {bossLayer && (active || (showBosses && view.s >= LOOKS_AT)) && <BossPins {...near} z={z} active={active} chId={chId} />}
           {!bossLayer && (active || (showLooks && view.s >= LOOKS_AT)) && (
-            <SpawnSpots {...near} z={z} active={active} chId={chId} area={area} anywhere={!surface} open={card?.kind === 'group' ? card.id : null} />
+            <SpawnSpots {...near} z={z} active={active} chId={chId} area={area} anywhere={!floor} open={card?.kind === 'group' ? card.id : null} />
           )}
           {file && npcLayer && (
             <Npcs
@@ -816,7 +850,7 @@ function MapView({
               tradersOnly={tradersOnly}
               world={world}
               area={area}
-              anywhere={!surface}
+              anywhere={!floor}
               open={card?.kind === 'npc' ? card.index : null}
             />
           )}
@@ -896,20 +930,22 @@ const inNear = (n: Near, x: number, y: number) => x >= n.x0 && x < n.x1 && y >= 
 /** Where a tile's centre sits on the marker layer. */
 const spot = (n: Near, x: number, y: number) => ({ left: (x - BOUNDS.xMin + 0.5) * n.s, top: (y - BOUNDS.yMin + 0.5) * n.s })
 
-/** Area names when zoomed out, else the named subareas'. */
-const Labels = memo(function Labels({ big, selected, ...n }: Near & { big: boolean; selected: number }) {
+/** Area names when zoomed out (on floor 7), else the named subareas' on this floor. */
+const Labels = memo(function Labels({ z, big, selected, ...n }: Near & { z: number; big: boolean; selected: number }) {
   const areas = useAreas()
   const labels = useMemo(
     () =>
       !areas
         ? []
         : big
-        ? areas.areas.flatMap((a) => (a.label ? [{ id: a.id, name: a.name, at: a.label }] : []))
+        ? z === SURFACE
+          ? areas.areas.flatMap((a) => (a.label ? [{ id: a.id, name: a.name, at: a.label }] : []))
+          : []
         : areas.subareas.flatMap((s) => {
-            const at = isPlace(s) ? labelOf(s) : null
+            const at = isPlace(s) ? (z === SURFACE && s.label ? s.label : labelOnFloor(s, z)) : null
             return at ? [{ id: s.id, name: s.name, at }] : []
           }),
-    [areas, big],
+    [areas, big, z],
   )
   return (
     <>
@@ -918,6 +954,41 @@ const Labels = memo(function Labels({ big, selected, ...n }: Near & { big: boole
           <span key={l.id} className={`map-label${big ? ' area' : l.id === selected ? ' on' : ''}`} style={spot(n, l.at[0], l.at[1])}>
             {l.name}
           </span>
+        ) : null,
+      )}
+    </>
+  )
+})
+
+/** The client's marker icons: one 11 px icon per kind, side by side. */
+const MARKER_ICONS = assetUrl('map/markers.png')
+
+/** Each floor's markers (they come sorted by floor). */
+const markersByFloor = new WeakMap<MapMarker[], MapMarker[][]>()
+function markersOn(all: MapMarker[], z: number): MapMarker[] {
+  let floors = markersByFloor.get(all)
+  if (!floors) {
+    floors = Array.from({ length: 16 }, () => [])
+    for (const m of all) floors[m[2]]?.push(m)
+    markersByFloor.set(all, floors)
+  }
+  return floors[z] ?? []
+}
+
+/** The minimap's markers on this floor near the view, at the client's size; hovering one shows its note. */
+const MinimapMarks = memo(function MinimapMarks({ z, ...n }: Near & { z: number }) {
+  const all = useMarkers(true)
+  if (!all) return null
+  return (
+    <>
+      {markersOn(all, z).map((m, i) =>
+        inNear(n, m[0], m[1]) ? (
+          <span
+            key={i}
+            className={`map-marker${m[4] ? ' noted' : ''}`}
+            style={{ ...spot(n, m[0], m[1]), backgroundImage: `url(${MARKER_ICONS})`, backgroundPosition: `${-11 * m[3]}px 0` }}
+            title={m[4] || undefined}
+          />
         ) : null,
       )}
     </>
@@ -1007,7 +1078,8 @@ function shownIn(g: SpawnGroup, active: string, done: ((k: string) => boolean) |
   return (g.list.find(([k]) => k === active) ?? (done && g.list.find(([k]) => !done(k))) ?? g.list[0]!)[0]
 }
 
-/** A marker per spawn group near the view (grouped for the zoom: closer in, fewer squares per group):
+/** A marker per spawn group near the view (grouped for the zoom: closer in, smaller groups, down to
+ * each spawn on its own tile):
  * its monster's look and spawn count. With a monster highlighted, only its spawns are grouped and
  * shown, until it is cleared (in the panel or on its card); with a subarea selected, only the
  * markers inside it (underground: under it) show. The selected subarea's markers open a card (`SpotCard`) when
@@ -1036,7 +1108,7 @@ const SpawnSpots = memo(function SpawnSpots({
   const progress = useProgress(chId)
   if (!spawns || !catalog || !file) return null
   const done = progress ? (k: string) => progress.of(k).status === 'done' : null
-  const near = floorGroups(spawns, file, z, groupLevel(n.s), active).filter(
+  const near = floorGroups(spawns, z, groupLevel(n.s), active).filter(
     (g) => (!area || g.sub === area) && g.x1 > n.x0 && g.x0 < n.x1 && g.y1 > n.y0 && g.y0 < n.y1,
   )
   if (near.length > MAX_SPOTS) return null
@@ -1055,7 +1127,7 @@ const SpawnSpots = memo(function SpawnSpots({
           <span
             key={g.id}
             className={`map-look${on ? ' on' : ''}${allDone ? ' done' : ''}${pick ? ' pick' : ''}${g.id === open ? ' open' : ''}`}
-            style={spot(n, g.at[0] - 0.5, g.at[1] - 0.5)}
+            style={spot(n, g.at[0], g.at[1])}
             title={g.list.map(([k, m]) => `${nameOf(k)} ×${m}${done?.(k) ? ' ✓' : ''}`).join('\n')}
             {...(pick ? { 'data-group': g.id } : {})}
           >
@@ -1090,6 +1162,7 @@ const BossPins = memo(function BossPins({ z, active, chId, ...n }: Near & { z: n
               style={spot(n, p[0], p[1])}
               title={entry.name}
               data-boss={k}
+              data-boss-pin={i}
             >
               <CellArt metric="bosstiary" entry={entry} still />
             </span>
@@ -1168,12 +1241,12 @@ function SpotCard({
   const { catalog } = useCatalogState()
   const file = useAreas()
   const progress = useProgress(chId)
-  const g = spawns && file ? floorGroups(spawns, file, z, groupLevel(n.s), active).find((x) => x.id === id) : undefined
+  const g = spawns && file ? floorGroups(spawns, z, groupLevel(n.s), active).find((x) => x.id === id) : undefined
   if (!g || !catalog) return null
   const label = t('map.spotSpawns', { n: g.spawns })
   return (
     <MapCard
-      at={spot(n, g.at[0] - 0.5, g.at[1] - 0.5)}
+      at={spot(n, g.at[0], g.at[1])}
       viewX={viewX}
       width={width}
       label={label}

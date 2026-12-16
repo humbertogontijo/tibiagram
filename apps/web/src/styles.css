@@ -5914,6 +5914,18 @@ button.showcase-badge {
 .map-label.on {
   color: var(--map-mark);
 }
+/* A minimap marker: the client's 11 px icon, centred on its tile; one with a note names it on hover. */
+.map-marker {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+.map-marker.noted {
+  pointer-events: auto;
+}
 /* The client's raid marker, at its own size, just above the place's name. */
 .map-raid {
   position: absolute;
@@ -6144,12 +6156,14 @@ button.showcase-badge {
 .map-view[data-cursor='grabbing'] * {
   cursor: grabbing;
 }
+/* No `will-change: transform`: a promoted layer is painted once at its own size and the GPU
+   stretches it, smoothing the minimap's 1 px tiles into a blur whatever `image-rendering` says.
+   Unpromoted, each zoom repaints at the size shown, tiles as hard squares. */
 .map-layer {
   position: absolute;
   top: 0;
   left: 0;
   transform-origin: 0 0;
-  will-change: transform;
 }
 .map-layer img,
 .map-layer canvas {

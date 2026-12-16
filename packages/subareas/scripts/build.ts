@@ -1,112 +1,40 @@
 /**
- * Every Cyclopedia subarea on every floor, grown with the recipe `bun run evaluate` scored best
- * (see README.md): CipSoft's floor-7 masks as they are, then every walkable tile to the nearest
- * start by walk, teleports included and doors open (map.dat labels and NPCs; behind a head start, TibiaWiki pins
- * never inside another subarea's mask, and pockets whose spawns match TibiaWiki's creatures for a
- * maskless subarea), then tiles no walk reaches to the nearest on their floor, then each pocket off
- * the surface wholly to its majority.
+ * Every Cyclopedia subarea on every floor, grown with the recipe (`recipe.ts`, scored by
+ * `bun run evaluate`, see README.md). A mask with no walkable tile of its own keeps its mask.
  *
- * Writes `generated/subareas.json` (`SubareasFile`): each subarea's walkable tiles per floor, what
- * its shape rests on (`basis`), and Crystal Server's spawns counted in the subarea they stand in
- * (the same spawn file and commit as `@tibiagram/data/crystal-server/spawns`).
+ * Writes `data/subareas/subareas.json` (`SubareasFile`): each subarea's walkable tiles per floor,
+ * what its shape rests on (`basis`), and Crystal Server's spawns counted in the subarea they stand in
+ * (the same spawn file and commit as `@tibiagram/data/crystal-server/spawns`). `LOST=1` lists the
+ * subareas whose starts still kept nothing; `WHY=197,161` each start of those subareas and the
+ * subarea that ended up with its tile. `ROCK=20` the 20 largest pockets no walk reaches, with the
+ * Crystal Server links (of any kind, used or not) that start or end in them.
  *
  * Usage: `bun run build` (after `bun run fetch`).
  */
 import mapdata from '@tibiagram/data/tibia-client/mapdata'
 import spawnsFile from '@tibiagram/data/crystal-server/spawns'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { FINGERPRINT, areaBoxes, fingerprint } from '../src/fingerprint'
-import { DEFAULTS, WALL, fillIslands, grow, indexOf, pockets, snap, votePockets, type GrowOptions, type Start } from '../src/grow'
-import type { Basis, SubareasFile } from '../src/types'
-import { loadSpawns } from './spawns'
-import { jumps, openDoors } from './links'
-import { loadWorld } from './world'
+import { WALL, pockets, snap } from '../src/grow'
+import linksFile from '@tibiagram/data/crystal-server/links'
+import type { LinksFile } from '@tibiagram/crystal-server'
+import { encodeRuns, shapeFloor, summarize } from '../src/shapes'
+import { extractEntrances, mainlandDistances } from '../src/entrances'
+import type { Basis, FloorShapesFile, SubareasFile } from '../src/types'
+import { SURFACE, allTransitions, growAll, loadInputs, plan, venoreBoatTile } from './recipe'
 
-const OPTIONS: GrowOptions = { ...DEFAULTS, floorCost: 40 }
-/** How far behind official starts TibiaWiki's pins and creature matches start. */
-const WIKI_HEAD = 150
-const AREA_MARGIN = 64
-const SURFACE = 7
-const OUT = join(import.meta.dir, '..', '..', '..', 'data', 'subareas', 'subareas.json')
-const DATA_WIKI = join(import.meta.dir, '..', '..', '..', 'data', 'tibia-wiki', 'subarea-pins.json')
-const LOCAL_WIKI = join(import.meta.dir, '..', '.cache', 'wiki-pins.json')
-const WIKI = existsSync(DATA_WIKI) ? DATA_WIKI : LOCAL_WIKI
+const DIR = join(import.meta.dir, '..', '..', '..', 'data', 'subareas')
+const OUT = join(DIR, 'subareas.json')
+const FLOORS_DIR = join(DIR, 'floors')
 
-type Sub = { id: number; name: string; area: number; label: [number, number, number] | null; origin: [number, number, number] | null; runs: [number, number, number][] }
-const subs = mapdata.subarea as Sub[]
-const world = loadWorld()
-// Door tiles a minimap drew closed (scrapers/crystal-map).
-const doors = openDoors(world)
-const plane = world.w * world.h
-
-// Masks, largest first so the smallest wins an overlap (a city inside its surroundings).
-const mask = new Uint16Array(plane)
-for (const s of subs.filter((s) => s.origin).sort((a, b) => size(b) - size(a))) {
-  const [ox, oy] = s.origin!
-  for (const [row, col, len] of s.runs) {
-    for (let k = 0; k < len; k++) {
-      const i = indexOf(world, ox + col + k, oy + row, SURFACE)
-      if (i >= 0) mask[i - SURFACE * plane] = s.id
-    }
-  }
-}
-function size(s: Sub) {
-  return s.runs.reduce((n, r) => n + r[2], 0)
-}
-
-const basis = new Map<number, Basis>()
-const starts: Start[] = []
-for (let i = 0; i < plane; i++) {
-  if (mask[i] && world.tiles[SURFACE * plane + i] !== WALL) starts.push({ sub: mask[i]!, i: SURFACE * plane + i })
-}
-for (const s of subs) if (s.origin) basis.set(s.id, 'mask')
-const official = (sub: number, i: number) => {
-  if (i < 0) return
-  starts.push({ sub, i })
-  if (!basis.has(sub)) basis.set(sub, 'official')
-}
-for (const s of subs) if (s.label) official(s.id, snap(world, ...s.label, 12))
-for (const n of mapdata.npc as unknown as { at: [number, number, number] | null; subarea: number }[]) {
-  if (n.at && n.subarea) official(n.subarea, snap(world, ...n.at, 2))
-}
-if (!existsSync(WIKI)) throw new Error('no wiki pins: run `bun run scripts/wiki.ts`')
-const wiki = JSON.parse(readFileSync(WIKI, 'utf8')) as Record<string, { title: string; pins: [number, number, number][]; creatures: string[] }>
-for (const [id, { pins }] of Object.entries(wiki)) {
-  const sub = Number(id)
-  for (const [x, y, z] of pins) {
-    const i = snap(world, x, y, z, 4)
-    if (i < 0) continue
-    // On another subarea's mask the pin marks an entrance, not the place.
-    if (z === SURFACE && mask[i - SURFACE * plane] && mask[i - SURFACE * plane] !== sub) continue
-    starts.push({ sub, i, head: WIKI_HEAD })
-    if (!basis.has(sub)) basis.set(sub, 'wiki')
-  }
-}
-
-// Pockets off the surface whose spawns match a maskless subarea's TibiaWiki creatures.
-const placements = await loadSpawns()
-const pocketOf = pockets(world).id
-for (let i = SURFACE * plane; i < (SURFACE + 1) * plane; i++) pocketOf[i] = 0
-const boxes = areaBoxes(subs, mapdata.area as { id: number; label: number[] | null }[], AREA_MARGIN)
-const candidates = subs
-  .filter((s) => !s.origin && wiki[s.id]?.creatures.length && boxes.has(s.area))
-  .map((s) => ({ sub: s.id, creatures: wiki[s.id]!.creatures, box: boxes.get(s.area)! }))
-const lists = Object.values(wiki).map((w) => w.creatures).filter((l) => l.length)
-const spawnTiles = placements.map((p) => ({ name: p.name, i: snap(world, p.x, p.y, p.z, 2) })).filter((s) => s.i >= 0)
+const inp = await loadInputs()
+const { subs, world, plane, mask, spawns: placements } = inp
+const { starts, cuts, basis, counts } = plan(inp)
+const { label, rescued, rock } = growAll(inp, starts, inp.npcs, undefined, cuts)
+const transitions = allTransitions(inp)
+const dist = mainlandDistances(world, venoreBoatTile(inp), transitions)
+const { bySub: entrancesBySub, mainland } = extractEntrances(world, label, transitions, dist)
 const xy = (i: number): [number, number] => [world.x0 + ((i % plane) % world.w), world.y0 + Math.floor((i % plane) / world.w)]
-const matches = fingerprint(candidates, lists, spawnTiles, pocketOf, xy, FINGERPRINT)
-for (const m of matches) {
-  starts.push({ sub: m.sub, i: m.i, head: WIKI_HEAD })
-  if (!basis.has(m.sub)) basis.set(m.sub, 'wiki')
-}
-
-// Crystal Server's teleports (scrapers/crystal-map). Its stairs, ladders, scripted moves and NPC
-// travel are left out: `bun run evaluate` scores each, and they made things worse.
-const teleports = jumps(world, ['teleport'])
-const { label } = grow(world, starts, { ...OPTIONS, jumps: teleports })
-const islands = fillIslands(world, label)
-const voted = votePockets(world, label, starts, 0, SURFACE - 1) + votePockets(world, label, starts, SURFACE + 1, world.floors - 1)
 
 const floors = new Map<number, Map<number, number>>()
 for (let i = 0; i < label.length; i++) {
@@ -117,11 +45,37 @@ for (let i = 0; i < label.length; i++) {
   f.set(z, (f.get(z) ?? 0) + 1)
   floors.set(sub, f)
 }
+// A mask with no walkable tile of its own (sea or rock outlines, like Krailos) keeps its mask: its
+// floor-7 tiles, walls included.
+for (const s of subs) {
+  if (!s.origin || floors.has(s.id)) continue
+  let n = 0
+  for (let i = 0; i < plane; i++) if (mask[i] === s.id) n++
+  if (n) floors.set(s.id, new Map([[SURFACE, n]]))
+}
+
+// Shapes to draw, floor by floor (`src/shapes.ts`): `floors/<z>.json`, and each subarea's box and
+// name spot per floor.
+const shapes = new Map<number, Record<number, { tiles: number; box: [number, number, number, number]; label: [number, number] }>>()
+mkdirSync(FLOORS_DIR, { recursive: true })
+for (let z = 0; z < world.floors; z++) {
+  const at = z * plane
+  const grid = shapeFloor(label.subarray(at, at + plane), world.tiles.subarray(at, at + plane), world.w, world.h, undefined, z === SURFACE ? mask : undefined)
+  const file: FloorShapesFile = { z, x0: world.x0, y0: world.y0, runs: encodeRuns(grid, world.w, world.h) }
+  writeFileSync(join(FLOORS_DIR, `${z}.json`), JSON.stringify(file) + '\n')
+  for (const [id, s] of summarize(grid, world.w, world.h)) {
+    const byFloor = shapes.get(id) ?? {}
+    byFloor[z] = {
+      tiles: s.tiles,
+      box: [s.box[0] + world.x0, s.box[1] + world.y0, s.box[2] + world.x0, s.box[3] + world.y0],
+      label: [s.label[0] + world.x0, s.label[1] + world.y0],
+    }
+    shapes.set(id, byFloor)
+  }
+}
 
 // Spawns, from the same Crystal Server commit as game-ids' spawns.json.
-const cell = spawnsFile.cell as number
 const spawns = new Map<number, Map<string, number>>()
-const sqCounts = new Map<string, Map<number, number>>()
 const total = placements.length
 let placed = 0
 for (const p of placements) {
@@ -132,26 +86,12 @@ for (const p of placements) {
   const names = spawns.get(sub) ?? new Map<string, number>()
   names.set(p.name, (names.get(p.name) ?? 0) + 1)
   spawns.set(sub, names)
-  const sk = `${p.x - (p.x % cell)},${p.y - (p.y % cell)},${p.z}`
-  const bySub = sqCounts.get(sk) ?? new Map<number, number>()
-  bySub.set(sub, (bySub.get(sub) ?? 0) + 1)
-  sqCounts.set(sk, bySub)
-}
-
-const squares: Record<string, number> = {}
-for (const [sk, bySub] of sqCounts) {
-  let best = 0
-  let bestN = -1
-  for (const [sub, n] of bySub) {
-    if (n > bestN || (n === bestN && sub < best)) [best, bestN] = [sub, n]
-  }
-  if (best) squares[sk] = best
 }
 
 const out: SubareasFile = {
   source: {
     map: (mapdata.source as { map: string }).map,
-    floors: 'tibiamaps/tibia-map-data + local client minimap; teleports and doors from @tibiagram/crystal-server',
+    floors: 'tibiamaps/tibia-map-data + local client minimap; teleports, stairs and ladders from @tibiagram/crystal-server',
     wiki: 'tibia.fandom.com',
     spawns: spawnsFile.source as string,
   },
@@ -162,14 +102,83 @@ const out: SubareasFile = {
         const f = floors.get(s.id)!
         const byFloor = Object.fromEntries([...f].sort(([a], [b]) => a - b))
         const creatures = Object.fromEntries([...(spawns.get(s.id) ?? [])].sort(([a, n], [b, m]) => m - n || a.localeCompare(b)))
-        return [s.id, { basis: basis.get(s.id)!, tiles: [...f.values()].reduce((a, b) => a + b, 0), floors: byFloor, creatures }]
+        const entrances = entrancesBySub.get(s.id) ?? []
+        return [
+          s.id,
+          {
+            basis: basis.get(s.id)!,
+            tiles: [...f.values()].reduce((a, b) => a + b, 0),
+            mainland: mainland.has(s.id),
+            floors: byFloor,
+            shapes: shapes.get(s.id) ?? {},
+            entrances,
+            creatures,
+          },
+        ]
       }),
   ),
-  squares,
 }
 writeFileSync(OUT, JSON.stringify(out) + '\n')
+// Subareas that had starts but ended with no tiles: their starts lost every tile to stronger ones.
+const lost = new Map<number, number>()
+for (const st of starts) if (!floors.has(st.sub)) lost.set(st.sub, (lost.get(st.sub) ?? 0) + 1)
+if (process.env.LOST) console.log(`starts that kept nothing: ${[...lost].map(([id, n]) => `${subs.find((s) => s.id === id)!.name} (${n})`).join(', ')}`)
+// `WHY=197,161`: each start of those subareas, and which subarea ended up owning its tile.
+for (const id of (process.env.WHY ?? '').split(',').filter(Boolean).map(Number)) {
+  const name = (n: number) => subs.find((s) => s.id === n)?.name ?? '-'
+  const mine = starts.filter((s) => s.sub === id)
+  const at = (i: number) => [...xy(i), (i / plane) | 0].join(',')
+  console.log(`${id} ${name(id)}: ${mine.length} starts${mine.length ? '' : ' (none)'}`)
+  for (const s of mine.slice(0, 12)) console.log(`  ${at(s.i)} head ${s.head} → ${label[s.i] ? name(label[s.i]!) : 'nobody'}`)
+}
+const totalEntrances = [...entrancesBySub.values()].reduce((n, arr) => n + arr.length, 0)
 const count = (b: Basis) => Object.values(out.subareas).filter((s) => s.basis === b).length
 console.log(
-  `subareas.json: ${Object.keys(out.subareas).length} of ${subs.length} subareas (${count('mask')} mask, ${count('official')} official points, ${count('wiki')} wiki only); ` +
-    `${doors} doors opened; ${matches.length} pockets matched by creatures; ${islands} tiles by nearest, ${voted} by pocket vote; ${placed} of ${total} spawns placed`,
+  `subareas.json: ${Object.keys(out.subareas).length} of ${subs.length} subareas (${count('mask')} mask, ${count('official')} official points, ${count('wiki')} wiki only; ` +
+    `${mainland.size} Mainland, ${totalEntrances} entrances); ` +
+    `${counts.pockets} pockets matched by creatures, ${counts.signatures} signature spawns, ${counts.entrances} entrance starts, ${counts.seeded} static seeds; ` +
+    `${rescued.length} rescued; ${placed} of ${total} spawns placed`,
 )
+
+// Tiles off the surface reached only through rock: where a way in (lever, boat, script) is missing.
+let cutTiles = 0
+let offTiles = 0
+for (let i = 0; i < label.length; i++) {
+  const z = (i / plane) | 0
+  if (z === SURFACE || world.tiles[i] === WALL) continue
+  offTiles++
+  if (rock[i]) cutTiles++
+}
+console.log(`off the surface, ${cutTiles} of ${offTiles} walkable tiles reached only through rock`)
+if (process.env.ROCK) {
+  const { id, count } = pockets(world)
+  const size = new Uint32Array(count + 1)
+  const cut = new Uint32Array(count + 1)
+  const first = new Int32Array(count + 1).fill(-1)
+  for (let i = 0; i < id.length; i++) {
+    const p = id[i]!
+    if (!p || ((i / plane) | 0) === SURFACE) continue
+    size[p]!++
+    if (rock[i]) cut[p]!++
+    if (first[p] < 0) first[p] = i
+  }
+  const file = linksFile as unknown as LinksFile
+  const linksIn = new Map<number, Map<string, number>>()
+  const l = file.links
+  for (let k = 0; k < l.length; k += 7) {
+    for (const [x, y, z, end] of [[l[k]!, l[k + 1]!, l[k + 2]!, 'from'], [l[k + 3]!, l[k + 4]!, l[k + 5]!, 'to']] as const) {
+      const i = snap(world, x, y, z, 1)
+      const p = i >= 0 ? id[i]! : 0
+      if (!p) continue
+      const m = linksIn.get(p) ?? linksIn.set(p, new Map()).get(p)!
+      const kk = `${file.kinds[l[k + 6]!]} ${end}`
+      m.set(kk, (m.get(kk) ?? 0) + 1)
+    }
+  }
+  const name = (n: number) => subs.find((s) => s.id === n)?.name ?? '-'
+  const top = [...size.keys()].filter((p) => p && cut[p]! * 2 > size[p]!).sort((a, b) => size[b]! - size[a]!).slice(0, Number(process.env.ROCK))
+  for (const p of top) {
+    const i = first[p]!
+    console.log(`  ${[...xy(i), (i / plane) | 0].join(',')}  ${size[p]} tiles → ${name(label[i]!)}; links: ${[...(linksIn.get(p) ?? [])].map(([k, n]) => `${k} ${n}`).join(', ') || 'none'}`)
+  }
+}

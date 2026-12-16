@@ -1,4 +1,4 @@
-export const KINDS = ['floor', 'ladder', 'teleport', 'script', 'travel'] as const
+export const KINDS = ['floor', 'ladder', 'teleport', 'script', 'travel', 'tool', 'levitate'] as const
 export type Kind = (typeof KINDS)[number]
 
 /**
