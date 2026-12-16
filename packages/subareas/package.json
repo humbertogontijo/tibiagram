@@ -8,10 +8,12 @@
   },
   "scripts": {
     "build": "bun run scripts/build.ts",
+    "seed": "bun run scripts/seed.ts",
     "evaluate": "bun run scripts/evaluate.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test src",
-    "evaluate:recipe": "FP_ALL=1 bun run scripts/evaluate.ts --experiment npc --islands --vote --floor-cost 40 --wiki off-mask --wiki-head 150 --fingerprint 150 --links teleport --doors"
+    "evaluate:recipe": "bun run scripts/evaluate.ts --experiment npc",
+    "evaluate:intibia": "bun run scripts/evaluate.ts --experiment intibia"
   },
   "dependencies": {
     "@tibiagram/crystal-server": "workspace:*",

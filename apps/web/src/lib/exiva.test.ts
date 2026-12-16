@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { cellMayFit, dirFits, fits, parseExiva, rangeOf, type Cast } from './exiva'
+import { dirFits, fits, fitsAll, parseExiva, rangeOf, type Cast } from './exiva'
 
 test('reads Find Person and Find Fiend results', () => {
   expect(parseExiva('12:01:33 Eternal Oblivion is very far to the south-east.')).toEqual({ range: 'veryFar', dir: 'south-east', level: 'any' })
@@ -41,6 +41,6 @@ test('casts intersect', () => {
   const b: Cast = { exiva: parseExiva('X is to the north.')!, from: [1050, 1080, 7] }
   expect(fits(a.exiva, a.from, [1050, 1000, 7])).toBe(true)
   expect(fits(a.exiva, a.from, [1050, 1000, 6])).toBe(false)
-  expect(cellMayFit([a, b], 1040, 992, 7, 16)).toBe(true)
-  expect(cellMayFit([a, b], 1200, 992, 7, 16)).toBe(false)
+  expect(fitsAll([a, b], [1050, 1000, 7])).toBe(true)
+  expect(fitsAll([a, b], [1200, 992, 7])).toBe(false)
 })

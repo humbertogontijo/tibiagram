@@ -27,7 +27,8 @@ export function readRcc(buf: Buffer): Map<string, Buffer> {
   const files = new Map<string, Buffer>()
   const name = (off: number) => {
     const n = buf.readUInt16BE(names + off)
-    return buf.subarray(names + off + 6, names + off + 6 + n * 2).swap16().toString('utf16le')
+    // Copied: swap16 flips the bytes in place, which would garble a name read twice.
+    return Buffer.from(buf.subarray(names + off + 6, names + off + 6 + n * 2)).swap16().toString('utf16le')
   }
   const walk = (i: number, path: string) => {
     const e = tree + i * entrySize

@@ -9,7 +9,8 @@ import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const [repo, commit] = (spawnsFile.source as string).split('@') as [string, string]
-export const CACHE = join(import.meta.dir, '..', '.cache', 'crystalserver')
+/** `CRYSTAL_DIR` reuses a checkout elsewhere (another worktree's). */
+export const CACHE = process.env.CRYSTAL_DIR ?? join(import.meta.dir, '..', '.cache', 'crystalserver')
 const PATHS = [
   'data/items/items.xml',
   'data/global.lua',

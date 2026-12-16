@@ -61,8 +61,7 @@ describe('map progress', () => {
     name: `Place ${id}`,
     area: 1,
     label: null,
-    origin: [x, 100, 7],
-    runs: Array.from({ length: 32 }, (_, row) => [row, 0, 32]).flat(),
+    floors: [{ z: 7, tiles: 32 * 32, box: [x, 100, x + 31, 131], label: [x + 16, 116] }],
     monsters,
     size: null,
   })

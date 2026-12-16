@@ -1,20 +1,20 @@
 /**
- * Where monsters spawn (`spawns.json`: the world map's spawns counted per square; see the data
- * pipeline's `site/write.ts`), by bestiary / bosstiary key. Loaded by the map only.
+ * Where monsters spawn (`spawns.json`: every placement on the world map, with its subarea; see the
+ * data pipeline's `site/world.ts`), by bestiary / bosstiary key. Loaded by the map only.
  */
 import { useEffect, useState } from 'react'
 import { assetUrl } from '../lib/paths'
 
-import type { BossPin, SpawnSquare, SpawnsFile } from '@tibiagram/shared/siteData'
+import { decodeSpawns, type BossPin, type SpawnPoint, type SpawnsFile, type SpawnsWire } from '@tibiagram/shared/siteData'
 
-export type { BossPin, SpawnSquare, SpawnsFile }
+export type { BossPin, SpawnPoint, SpawnsFile }
 
 let pending: Promise<SpawnsFile> | null = null
 
 function loadSpawns(): Promise<SpawnsFile> {
   pending ??= fetch(assetUrl('data/spawns.json'), { cache: 'no-cache' }).then((res) => {
     if (!res.ok) throw new Error(`spawns.json: HTTP ${res.status}`)
-    return res.json() as Promise<SpawnsFile>
+    return (res.json() as Promise<SpawnsWire>).then(decodeSpawns)
   })
   pending.catch(() => {
     pending = null
@@ -38,24 +38,32 @@ export function useSpawns(): { spawns: SpawnsFile | null; failed: boolean } {
 }
 
 /** Spawns per floor, most first. */
-export function floorsOf(squares: SpawnSquare[]): { z: number; n: number }[] {
+export function floorsOf(points: SpawnPoint[]): { z: number; n: number }[] {
   const by = new Map<number, number>()
-  for (const [, , z, n] of squares) by.set(z, (by.get(z) ?? 0) + n)
+  for (const [, , z] of points) by.set(z, (by.get(z) ?? 0) + 1)
   return [...by].map(([z, n]) => ({ z, n })).sort((a, b) => b.n - a.n || a.z - b.z)
 }
 
-/** The square on floor `z` with the most spawns around it (itself and its 8 neighbours). */
-export function busiestSquare(squares: SpawnSquare[], z: number, cell: number): SpawnSquare | null {
-  const on = squares.filter((s) => s[2] === z)
-  const at = new Map(on.map((s) => [`${s[0]},${s[1]}`, s[3]]))
-  let best: SpawnSquare | null = null
-  let bestN = -1
-  for (const s of on) {
-    let n = 0
-    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) n += at.get(`${s[0] + dx * cell},${s[1] + dy * cell}`) ?? 0
-    if (n > bestN) [best, bestN] = [s, n]
+/** Where on floor `z` spawns are thickest: the middle (to the tile) of the spawns in and around
+ * the busiest `cell`-wide square (itself and its 8 neighbours). */
+export function busiestSpot(points: SpawnPoint[], z: number, cell = 16): [number, number] | null {
+  const by = new Map<string, SpawnPoint[]>()
+  const key = (cx: number, cy: number) => `${cx},${cy}`
+  for (const p of points) {
+    if (p[2] !== z) continue
+    const k = key(Math.floor(p[0] / cell), Math.floor(p[1] / cell))
+    by.set(k, [...(by.get(k) ?? []), p])
   }
-  return best
+  let best: SpawnPoint[] = []
+  for (const k of by.keys()) {
+    const [cx, cy] = k.split(',').map(Number) as [number, number]
+    const around: SpawnPoint[] = []
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) around.push(...(by.get(key(cx + dx, cy + dy)) ?? []))
+    if (around.length > best.length) best = around
+  }
+  if (!best.length) return null
+  const mid = (i: 0 | 1) => Math.floor(best.reduce((s, p) => s + p[i], 0) / best.length)
+  return [mid(0), mid(1)]
 }
 
 /** A boss's pins on floor `z`, else (none there) on the floor with the most, for centring on it. */

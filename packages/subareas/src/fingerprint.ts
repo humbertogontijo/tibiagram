@@ -8,8 +8,8 @@
 
 type Spawn = { name: string; i: number }
 type Box = [number, number, number, number]
-type Candidate = { sub: number; creatures: string[]; box: Box }
-type Match = { sub: number; pocket: number; i: number; share: number; spawns: number }
+type Candidate = { sub: number; creatures: string[]; boxes: Box[] }
+type Match = { sub: number; pocket: number; i: number; share: number; spawns: number; cover: number }
 
 type FingerprintOptions = {
   /** Least weighted share of a pocket's spawns that must be on the subarea's list. */
@@ -36,6 +36,7 @@ export function fingerprint(
   pocketOf: Int32Array,
   xy: (i: number) => [number, number],
   o: FingerprintOptions = FINGERPRINT,
+  allowPocket?: (pocket: number) => boolean,
 ): Match[] {
   // Inverse document frequency over every subarea list we know (not just the candidates').
   const df = new Map<string, number>()
@@ -45,33 +46,45 @@ export function fingerprint(
   const inPocket = new Map<number, Spawn[]>()
   for (const s of spawns) {
     const p = pocketOf[s.i]!
-    if (p) (inPocket.get(p) ?? inPocket.set(p, []).get(p)!).push(s)
+    if (p && (!allowPocket || allowPocket(p))) (inPocket.get(p) ?? inPocket.set(p, []).get(p)!).push(s)
   }
 
   const best = new Map<number, Match>()
   for (const cand of candidates) {
     const listed = new Set(cand.creatures.map(key))
     if (!listed.size) continue
-    const [x0, y0, x1, y1] = cand.box
     const found: Match[] = []
     for (const [pocket, ss] of inPocket) {
-      const [x, y] = xy(ss[0]!.i)
-      if (x < x0 || x > x1 || y < y0 || y > y1) continue
+      // Test the pocket's spawn centroid against candidate boxes (not just ss[0], which may sit at an edge).
+      let sx = 0
+      let sy = 0
+      for (const s of ss) {
+        const [px, py] = xy(s.i)
+        sx += px
+        sy += py
+      }
+      const x = sx / ss.length
+      const y = sy / ss.length
+      if (!cand.boxes.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1)) continue
       let on = 0
       let all = 0
       let n = 0
+      const seen = new Set<string>()
       for (const s of ss) {
         const w = idf(key(s.name))
         all += w
-        if (listed.has(key(s.name))) (on += w), n++
+        if (listed.has(key(s.name))) (on += w), n++, seen.add(key(s.name))
       }
       if (n < o.minSpawns || !all || on / all < o.minShare) continue
-      found.push({ sub: cand.sub, pocket, i: ss.find((s) => listed.has(key(s.name)))!.i, share: on / all, spawns: n })
+      const cover = seen.size / listed.size
+      found.push({ sub: cand.sub, pocket, i: ss.find((s) => listed.has(key(s.name)))!.i, share: on / all, spawns: n, cover })
     }
     found.sort((a, b) => b.share * Math.log(1 + b.spawns) - a.share * Math.log(1 + a.spawns))
     for (const m of found.slice(0, o.maxPockets)) {
       const held = best.get(m.pocket)
-      if (!held || m.share > held.share) best.set(m.pocket, m)
+      // A tie goes to the list the pocket covers more of: a short list it fills says more than a
+      // long one it touches (Abandoned Sewers' demons, also on Oramond Dungeon's long list).
+      if (!held || m.share > held.share || (m.share === held.share && m.cover > held.cover)) best.set(m.pocket, m)
     }
   }
   return [...best.values()]
@@ -79,13 +92,23 @@ export function fingerprint(
 
 type MaskedSub = { area: number; origin: [number, number, number] | null; runs: [number, number, number][] }
 
-/** Each area's extent: the boxes of its masked subareas and its label, grown by `margin`. */
-export function areaBoxes(subs: MaskedSub[], areas: { id: number; label: number[] | null }[], margin: number): Map<number, Box> {
-  const out = new Map<number, Box>()
-  const add = (area: number, x0: number, y0: number, x1: number, y1: number) => {
-    const b = out.get(area)
-    out.set(area, b ? [Math.min(b[0], x0), Math.min(b[1], y0), Math.max(b[2], x1), Math.max(b[3], y1)] : [x0, y0, x1, y1])
-  }
+/**
+ * Each area's extent: the box of each of its masked subareas and its label, grown by `margin`, and
+ * `points` (where else its subareas are known to be), grown by `pointMargin`: a point stands
+ * somewhere inside a cave system a mask's box would span. Kept apart rather than joined: an area's
+ * members can lie far apart (Thais's Aragonia, Edron's Azzilon Castle), and one box round them all
+ * took in half the continent.
+ */
+export function areaBoxes(
+  subs: MaskedSub[],
+  areas: { id: number; label: number[] | null }[],
+  margin: number,
+  points: { area: number; x: number; y: number }[] = [],
+  pointMargin = margin,
+): Map<number, Box[]> {
+  const out = new Map<number, Box[]>()
+  const add = (area: number, x0: number, y0: number, x1: number, y1: number, m = margin) =>
+    (out.get(area) ?? out.set(area, []).get(area)!).push([x0 - m, y0 - m, x1 + m, y1 + m])
   for (const s of subs) {
     if (!s.origin) continue
     const [ox, oy] = s.origin
@@ -95,6 +118,32 @@ export function areaBoxes(subs: MaskedSub[], areas: { id: number; label: number[
     add(s.area, ox, oy, x1, y1)
   }
   for (const a of areas) if (a.label) add(a.id, a.label[0]!, a.label[1]!, a.label[0]!, a.label[1]!)
-  for (const [k, b] of out) out.set(k, [b[0] - margin, b[1] - margin, b[2] + margin, b[3] + margin])
+  for (const p of points) add(p.area, p.x, p.y, p.x, p.y, pointMargin)
+  return out
+}
+
+type Signed = { sub: number; i: number; name: string }
+
+/**
+ * Signature creatures: a creature only one subarea's list names says where that subarea is. Each
+ * spawn (or boss position) of such a creature is a start for it. `lists` are every subarea's
+ * lists by id; `spawns` the placements (tile `i`) to read from. When `scope` is given, uniqueness
+ * is computed over those subareas (e.g. maskless subareas only, so a surface city/island page that
+ * lists all local creatures doesn't hide an underground dungeon's signature creature).
+ */
+export function signatures(lists: Map<number, string[]>, spawns: Spawn[], only?: Set<number>, scope?: Set<number>): Signed[] {
+  const owners = new Map<string, Set<number>>()
+  for (const [sub, l] of lists) {
+    if (scope && !scope.has(sub)) continue
+    for (const c of l) (owners.get(key(c)) ?? owners.set(key(c), new Set()).get(key(c))!).add(sub)
+  }
+  const out: Signed[] = []
+  for (const s of spawns) {
+    const o = owners.get(key(s.name))
+    if (!o || o.size !== 1) continue
+    const sub = [...o][0]!
+    if (only && !only.has(sub)) continue
+    out.push({ sub, i: s.i, name: s.name })
+  }
   return out
 }

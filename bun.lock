@@ -61,7 +61,6 @@
         "@tibiagram/shared": "workspace:*",
         "@tibiagram/tibia-observer": "workspace:*",
         "@tibiagram/tibiadata": "workspace:*",
-        "@tibiagram/tibiamaps": "workspace:*",
         "@tibiagram/tibiamarket": "workspace:*",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
@@ -214,6 +213,9 @@
     "scrapers/tibia-client": {
       "name": "@tibiagram/tibia-client",
       "version": "0.0.0",
+      "dependencies": {
+        "fast-png": "^8.0.0",
+      },
       "devDependencies": {
         "@types/bun": "^1.3.13",
         "typescript": "^6.0.3",

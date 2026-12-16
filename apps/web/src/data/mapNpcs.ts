@@ -11,7 +11,7 @@ import { useMemo } from 'react'
 import type { AllNotifications } from '@tibiagram/tibia-observer'
 import { useObserverLive } from '../observer/useObserver'
 import { lastServerSaveMs, serverParts } from '../lib/monsterChecks'
-import { findPlace, gridOf, subareaAt, useAreas, type AreasFile, type MapTraveler } from './areas'
+import { findPlace, useAreas, type AreasFile, type MapTraveler } from './areas'
 
 export type MapNpcSpot = {
   name: string
@@ -57,8 +57,7 @@ export function yasirSpots(yasir: MapTraveler, texts: string[]): MapTraveler['sp
  * in Carlin and Ankrahmun lie just outside their city's shape). 0 when neither.
  */
 export function travelerSub(areas: AreasFile, spot: MapTraveler['spots'][number]): number {
-  const id = subareaAt(gridOf(areas), spot.at[0], spot.at[1])
-  return id || (findPlace(areas, spot.town)?.subarea?.id ?? 0)
+  return spot.sub || (findPlace(areas, spot.town)?.subarea?.id ?? 0)
 }
 
 function build(areas: AreasFile, weekday: number, yasirTexts: string[] | null): MapNpcSpot[] {

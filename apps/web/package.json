@@ -17,7 +17,6 @@
     "@tibiagram/shared": "workspace:*",
     "@tibiagram/tibia-observer": "workspace:*",
     "@tibiagram/tibiadata": "workspace:*",
-    "@tibiagram/tibiamaps": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",

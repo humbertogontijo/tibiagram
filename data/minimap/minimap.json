@@ -1,0 +1,10 @@
+{
+  "source": "minimap-without-markers.zip",
+  "chunks": 1094,
+  "bounds": {
+    "xMin": 31744,
+    "yMin": 30976,
+    "width": 2560,
+    "height": 2048
+  }
+}

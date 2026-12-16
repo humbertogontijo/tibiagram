@@ -554,17 +554,12 @@ button.cyc-drop:focus-visible {
   transform-origin: 0 0;
 }
 
-.house-map-layer img,
 .house-map-layer canvas {
   position: absolute;
   top: 0;
   left: 0;
   image-rendering: pixelated;
   pointer-events: none;
-}
-
-.house-map-layer img.map-sat {
-  image-rendering: auto;
 }
 
 .house-map-fields {

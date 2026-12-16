@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/types.ts"
+    ".": "./src/types.ts",
+    "./otbm": "./src/otbm.ts",
+    "./items": "./src/items.ts"
   },
   "scripts": {
     "build": "bun run scripts/build.ts",

@@ -9,8 +9,7 @@ const sub = (id: number, name: string, monsters: [string, number][], size: MapSu
   name,
   area: 1,
   label: null,
-  origin: size?.basis === 'mask' ? [32000, 32000, 7] : null,
-  runs: [],
+  floors: size?.basis === 'mask' ? [{ z: 7, tiles: size.tiles, box: [32000, 32000, 32009, 32009], label: [32005, 32005] }] : [],
   size,
   monsters,
 })

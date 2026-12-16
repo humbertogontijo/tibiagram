@@ -3,12 +3,12 @@ import type { MiniWorldChangeNotification } from '@tibiagram/tibia-observer'
 import { orientalTrader, serverWeekday, travelerSub, yasirSpots } from './mapNpcs'
 import type { AreasFile, MapTraveler } from './areas'
 
-/** "Carlin City" is the run of tiles (10..14, 10); "Edron" has no shape. Runs are [row, column, length]. */
+/** "Carlin City" has a shape on floor 7; "Edron" has none. */
 const areasFile = {
   areas: [{ id: 1, name: 'Carlin', label: null }],
   subareas: [
-    { id: 271, name: 'Carlin City', area: 1, label: [12, 10, 7], origin: [10, 10, 7], runs: [0, 0, 5] },
-    { id: 455, name: 'Edron', area: 1, label: null, origin: null, runs: [] },
+    { id: 271, name: 'Carlin City', area: 1, label: [12, 10, 7], floors: [{ z: 7, tiles: 5, box: [10, 10, 14, 10], label: [12, 10] }] },
+    { id: 455, name: 'Edron', area: 1, label: null, floors: [] },
   ],
   npcs: [],
   travelers: [],
@@ -46,7 +46,7 @@ describe('travelling NPCs', () => {
   })
 
   test('a traveler is in the subarea his spot lies in, else his town\'s', () => {
-    expect(travelerSub(areasFile, { at: [12, 10, 7], town: 'Carlin' })).toBe(271)
+    expect(travelerSub(areasFile, { at: [12, 10, 7], town: 'Carlin', sub: 271 })).toBe(271)
     // Off every shape (as Yasir's Carlin spot is): the town's own subarea.
     expect(travelerSub(areasFile, { at: [40, 40, 6], town: 'Carlin' })).toBe(271)
     expect(travelerSub(areasFile, { at: [40, 40, 6], town: 'Edron' })).toBe(0)

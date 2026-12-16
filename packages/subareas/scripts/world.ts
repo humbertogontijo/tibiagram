@@ -82,9 +82,12 @@ function paint(world: World, z: number, ax: number, ay: number, w: number, map: 
       const wx = ax + x - world.x0
       if (wx < 0 || wx >= world.w) continue
       const c = path[y * w + x]!
-      const grey = c >> 16 === ((c >> 8) & 0xff) && c >> 16 === (c & 0xff)
+      const mc = map[y * w + x]!
+      // `#fafafa` (waypoint cost 250) on a `#000000` (empty void) map tile is a floating
+      // architectural/border ornament with no ground tile underneath (e.g. stone buttresses).
+      const grey = c >> 16 === ((c >> 8) & 0xff) && c >> 16 === (c & 0xff) && !(c === 0xfafafa && mc === 0)
       const i = z * world.w * world.h + wy * world.w + wx
-      world.tiles[i] = world.tiles[i]! | (grey ? GREY : 0) | (map[y * w + x] === YELLOW ? YELLOW_FLAG : 0)
+      world.tiles[i] = world.tiles[i]! | (grey ? GREY : 0) | (mc === YELLOW ? YELLOW_FLAG : 0)
     }
   }
 }
@@ -95,7 +98,7 @@ export function loadWorld(maxStairs = MAX_STAIRS): World {
   const world: World = { x0: x0!, y0: y0!, w: x1! - x0! + 1, h: y1! - y0! + 1, floors: FLOORS, tiles: new Uint8Array(0) }
   const chunks = existsSync(CLIENT_MINIMAP) ? readdirSync(CLIENT_MINIMAP).filter((f) => /^Minimap_Color_\d+_\d+_\d+\.png$/.test(f)).sort() : []
   const key = createHash('sha256')
-    .update(JSON.stringify([4, mapdata.bounds, readFileSync(join(CACHE, 'bounds.json'), 'utf8'), chunks.map((f) => [f, statSync(join(CLIENT_MINIMAP, f)).mtimeMs])]))
+    .update(JSON.stringify([5, mapdata.bounds, readFileSync(join(CACHE, 'bounds.json'), 'utf8'), chunks.map((f) => [f, statSync(join(CLIENT_MINIMAP, f)).mtimeMs])]))
     .digest('hex')
     .slice(0, 16)
   const bin = join(CACHE, '..', `world-${key}.bin`)

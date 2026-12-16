@@ -435,16 +435,49 @@ export type MonsterStats = {
  * `catalog.json`, which every page loads. */
 export type MonstersFile = Record<string, MonsterStats>
 
-/** `[x, y, z, count, sub?]`: `count` spawns in the `cell`-wide square whose top-left tile is x, y;
- * `sub` is its grown per-floor subarea id when known (0 / omitted: none). */
-export type SpawnSquare = [number, number, number, number, number?]
-/** `spawns.json`: where each monster spawns (world map spawns counted per `cell`-sized
- * square), by catalog key. */
-export type SpawnsFile = { source: string; cell: number; monsters: Record<string, SpawnSquare[]>; bosses: Record<string, BossPin[]> }
+/** `[x, y, z, sub]`: a tile a monster spawns on, and the grown subarea it stands in (0: none). */
+export type SpawnPoint = [number, number, number, number]
+/** `spawns.json`: where each monster spawns (every placement on the world map), by catalog key,
+ * each monster's points packed by `encodeSpawnPoints`; and each boss's pins. */
+export type SpawnsWire = { source: string; monsters: Record<string, number[]>; bosses: Record<string, BossPin[]> }
+/** `spawns.json` as the site uses it, points unpacked (`decodeSpawns`). */
+export type SpawnsFile = { source: string; monsters: Record<string, SpawnPoint[]>; bosses: Record<string, BossPin[]> }
 
-/** `[x, y, z]`: where to go to fight a boss (TibiaWiki's spot, else Crystal Server's; see the site
- * data's `bossPins`). */
-export type BossPin = [number, number, number]
+/** Packs spawn points: flat `x, y, z, sub`, each the change from the point before (the first from
+ * 0), in floor, row, column order, so the numbers stay small. */
+export function encodeSpawnPoints(points: SpawnPoint[]): number[] {
+  const sorted = [...points].sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0])
+  const out: number[] = []
+  let prev: SpawnPoint = [0, 0, 0, 0]
+  for (const p of sorted) {
+    out.push(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2], p[3] - prev[3])
+    prev = p
+  }
+  return out
+}
+
+export function decodeSpawnPoints(flat: number[]): SpawnPoint[] {
+  const out: SpawnPoint[] = []
+  let [x, y, z, sub] = [0, 0, 0, 0]
+  for (let i = 0; i + 3 < flat.length; i += 4) {
+    x += flat[i]!
+    y += flat[i + 1]!
+    z += flat[i + 2]!
+    sub += flat[i + 3]!
+    out.push([x, y, z, sub])
+  }
+  return out
+}
+
+export function decodeSpawns(wire: SpawnsWire): SpawnsFile {
+  const monsters: SpawnsFile['monsters'] = {}
+  for (const [k, flat] of Object.entries(wire.monsters)) monsters[k] = decodeSpawnPoints(flat)
+  return { source: wire.source, monsters, bosses: wire.bosses }
+}
+
+/** `[x, y, z, subarea id]`: where to go to fight a boss (TibiaWiki's spot, else Crystal Server's;
+ * see the site data's `bossPins`), and the grown subarea that spot is in (absent: none). */
+export type BossPin = [number, number, number, number?]
 
 // ---- spawn-chances.json ---------------------------------------------------------------------------
 
@@ -541,24 +574,42 @@ export type MarketFile = { source: string; items: MarketFileItem[]; imbuements: 
 
 /** `[x, y, z]`, a tile. */
 export type MapTile = [number, number, number]
+/** The map's floor images (`minimap/floor-ZZ.png`, built by `scrapers/tibia-client`'s `minimap`
+ * from a minimap export, 1 px per tile): their top-left tile and size. The site build checks the
+ * images span exactly this. */
+export const MINIMAP_BOUNDS = { xMin: 31744, yMin: 30976, width: 2560, height: 2048 } as const
+/** Floor `z`'s image, relative to the site's root. */
+export const minimapPath = (z: number) => `data/minimap/floor-${String(z).padStart(2, '0')}.png`
+/** `[x, y, z, icon, note]`: a minimap marker; `icon` indexes the client's marker icons
+ * (`map/markers.png`, 11 px each), `note` its text ('' for none). */
+export type MapMarker = [number, number, number, number, string]
+/** `markers.json`: the minimap's markers (`scrapers/tibia-client`'s `markers`), by floor, row, column. */
+export type MapMarkersFile = { source: string; markers: MapMarker[] }
 /** An area of the Cyclopedia map (a region: Thais, Edron, ...), with its subareas by id. */
 export type MapArea = { id: number; name: string; label: MapTile | null; subareas: number[] }
-/**
- * A subarea of the Cyclopedia map. Only surface subareas have a shape (`origin`, `runs`): the client's
- * masks are drawn on floor 7 and the site keeps them for the floors above too; underground subareas
- * are names only. `runs` is flat `row, column, length` triples from `origin`, the tiles it covers.
- */
 /** What a subarea's estimated extent rests on, strongest first: CipSoft's surface mask (exact on
  * floor 7, the other floors estimated), map.dat's own points (label, NPCs), or TibiaWiki pins only. */
 export type SubareaBasis = 'mask' | 'official' | 'wiki'
+/** A subarea on one floor: its drawn tiles, its box `[x0, y0, x1, y1]` (inclusive) and where to
+ * write its name (on floor 7, map.dat's label when it has one). */
+export type MapSubareaFloor = { z: number; tiles: number; box: [number, number, number, number]; label: [number, number] }
+/**
+ * A subarea of the Cyclopedia map. Its shape on each floor is grown by `packages/subareas` (floor 7
+ * is CipSoft's mask; the rest follows the stairs, ladders and other ways a player walks there); the
+ * tiles themselves are in each floor's `subareas-<z>.json` (`SubareaFloorFile`), `floors` sums
+ * them up.
+ */
 export type MapSubarea = {
   id: number
   name: string
+  /** CipSoft map.dat alias (e.g. "Hero Cave" for "Edron Northern Ruins"), when distinct from `name`. */
+  alias?: string
   /** The area listing it (the first, for one listed by several). */
   area: number
+  /** map.dat's label (floor 7), if it has one. */
   label: MapTile | null
-  origin: MapTile | null
-  runs: number[]
+  /** The floors it has a shape on, top first. */
+  floors: MapSubareaFloor[]
   /** Its walkable tiles on every floor, as `scrapers/subareas` estimates them; null when nothing
    * places it. */
   size: { tiles: number; basis: SubareaBasis } | null
@@ -573,12 +624,14 @@ export type MapNpc = [string, number, number, number, number, number[]?]
 /** `areas.json`: the Cyclopedia map's areas, subareas and NPCs (the client's `map.dat`), for the map. */
 /** Where a travelling NPC can stand: Rashid by weekday (`day`, 0 Sunday, from server save to server
  * save), Yasir in one of a few towns while the Oriental Trader mini world change is on. */
-export type MapTravelerSpot = { at: MapTile; town: string; day?: number }
+export type MapTravelerSpot = { at: MapTile; town: string; day?: number; /** The subarea its tile is in, if any. */ sub?: number }
 export type MapTraveler = { name: string; look: number[] | null; spots: MapTravelerSpot[] }
+/** `subareas-<z>.json`: which subarea every tile of floor `z` is in, from tile (`x0`, `y0`): flat
+ * `dy, dx, length, id` runs, row by row (`dy` rows down from the previous run's row, `dx` tiles
+ * right from the previous run's end in the same row, else from column 0). Lazy-loaded per floor. */
+export type SubareaFloorFile = { z: number; x0: number; y0: number; runs: number[] }
 export type AreasFile = {
   source: { map: string; spawns: string; npcs: string }
-  /** The deepest floor with subareas. */
-  subareaFloor: number
   areas: MapArea[]
   subareas: MapSubarea[]
   npcs: MapNpc[]

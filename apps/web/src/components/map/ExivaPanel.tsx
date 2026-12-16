@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react'
 import { useCatalogState } from '../../data/CatalogProvider'
 import type { BestiaryEntry } from '../../data/catalog'
 import type { SpawnsFile } from '../../data/spawns'
-import { cellMayFit, parseExiva, type Cast, type Exiva } from '../../lib/exiva'
+import { fitsAll, parseExiva, type Cast, type Exiva } from '../../lib/exiva'
 import { fmt, useT } from '../../i18n'
 
 export type ExivaState = { casts: Cast[]; pending: Exiva | null }
@@ -32,8 +32,7 @@ function fiendCandidates(spawns: SpawnsFile, entries: BestiaryEntry[], casts: Ca
     if (difficulty !== 'unknown' && (e.difficulty ?? '').toLowerCase() !== difficulty) continue
     if (e.rare) continue
     let n = 0
-    for (const [x, y, z, count] of spawns.monsters[e.key] ?? [])
-      if (floors.includes(z) && cellMayFit(casts, x, y, z, spawns.cell)) n += count
+    for (const p of spawns.monsters[e.key] ?? []) if (floors.includes(p[2]) && fitsAll(casts, [p[0], p[1], p[2]])) n++
     if (n) out.push([e.key, n])
   }
   return out.sort(([a, n], [b, m]) => m - n || a.localeCompare(b))

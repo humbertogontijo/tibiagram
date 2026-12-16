@@ -1,19 +1,19 @@
 /**
  * Where the highlighted monster spawns, under the Bestiary filter: a floor (each with its spawns,
- * in floor order), then the places on that floor, busiest first. A place is a cluster of its own
- * spawn squares (`lib/spawnGroups.ts`), named after the subarea it lies in, else the nearest one
- * ("near …"); underground, subareas are the surface's above, so the name is a guide, not a border.
+ * in floor order), then the places on that floor, busiest first. A place is a cluster of its
+ * spawns (`lib/spawnGroups.ts`), named after the subarea it lies in, else the nearest one on
+ * that floor ("near …").
  * Picking a place centres the map on it.
  */
 import { useMemo, useState } from 'react'
-import { labelOf, subareaById, type AreasFile } from '../../data/areas'
+import { labelOnFloor, subareaById, type AreasFile } from '../../data/areas'
 import { floorsOf, type SpawnsFile } from '../../data/spawns'
 import { floorGroups, type SpawnGroup } from '../../lib/spawnGroups'
 import { floorLabel } from './floors'
 import { fmt, useT } from '../../i18n'
 
-/** Places are clusters of squares up to this many squares apart, at most this many tiles across. */
-const PLACE = { span: 160, reach: 3 }
+/** Places are clusters of 16-tile squares up to this many squares apart, at most this many tiles across. */
+const PLACE = { cell: 16, span: 160, reach: 3 }
 const SHOWN = 5
 
 export function SpawnPlaces({
@@ -35,16 +35,20 @@ export function SpawnPlaces({
 }) {
   const t = useT()
   const [all, setAll] = useState(false)
-  const squares = useMemo(() => spawns.monsters[monster] ?? [], [spawns, monster])
-  const floors = useMemo(() => floorsOf(squares).sort((a, b) => a.z - b.z), [squares])
+  const points = useMemo(() => spawns.monsters[monster] ?? [], [spawns, monster])
+  const floors = useMemo(() => floorsOf(points).sort((a, b) => a.z - b.z), [points])
   const named = useMemo(
-    () => areas.subareas.flatMap((s) => (labelOf(s) ? [{ name: s.name, at: labelOf(s)! }] : [])),
-    [areas],
+    () =>
+      areas.subareas.flatMap((s) => {
+        const at = labelOnFloor(s, z)
+        return at ? [{ name: s.name, at }] : []
+      }),
+    [areas, z],
   )
   const places = useMemo(() => {
     if (!floors.some((f) => f.z === z)) return []
-    return [...floorGroups(spawns, areas, z, PLACE, monster)].sort((a, b) => b.spawns - a.spawns)
-  }, [spawns, areas, monster, z, floors])
+    return [...floorGroups(spawns, z, PLACE, monster)].sort((a, b) => b.spawns - a.spawns)
+  }, [spawns, monster, z, floors])
 
   const nameOf = (g: SpawnGroup) => {
     const sub = g.sub ? subareaById(areas, g.sub) : undefined

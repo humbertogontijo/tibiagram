@@ -3,6 +3,7 @@
  * `@tibiagram/data/crystal-server/spawns`, cached in `.cache/spawns-<commit>.json`.
  */
 import spawnsFile from '@tibiagram/data/crystal-server/spawns'
+import bossesFile from '@tibiagram/data/crystal-server/bosses'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -28,5 +29,14 @@ export async function loadSpawns(): Promise<Placement[]> {
   }
   if (out.length < 1000) throw new Error(`world-monster.xml changed shape: only ${out.length} spawns parsed`)
   writeFileSync(cache, JSON.stringify(out))
+  return out
+}
+
+/** Crystal Server's boss positions (`@tibiagram/data/crystal-server/bosses`): where each spawns or its room is. */
+export function bossPlaces(): Placement[] {
+  const out: Placement[] = []
+  for (const [name, ps] of Object.entries(bossesFile.bosses as unknown as Record<string, [number, number, number, string, string][]>)) {
+    for (const [x, y, z, kind] of ps) if (kind !== 'lever') out.push({ name, x, y, z })
+  }
   return out
 }

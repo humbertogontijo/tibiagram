@@ -8,7 +8,7 @@
 import { EntryInfoButton } from '../OpenEntry'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { BosstiaryEntry, Catalog } from '../../data/catalog'
-import { areaNameOf, gridOf, inBox, subareaAt, subareaById, type AreasFile, type TileBox } from '../../data/areas'
+import { areaNameOf, inBox, subareaById, type AreasFile, type TileBox } from '../../data/areas'
 import type { BossPin, SpawnsFile } from '../../data/spawns'
 import { MonsterArt } from '../LookSprite'
 import { MonsterStatus, useProgress } from './MonsterGroups'
@@ -62,9 +62,8 @@ export function BossList({
   const done = (b: BosstiaryEntry) => progress?.of(b.key).status === 'done'
   const classRank = (b: BosstiaryEntry) => (b.class ? CLASSES.indexOf(b.class) : CLASSES.length)
 
-  /** Each boss's subareas: the ones listing it, and the ones its pins fall in. */
+  /** Each boss's subareas: the ones its pins fall in (on their floor), else the ones listing it. */
   const subsOf = useMemo(() => {
-    const grid = gridOf(areas)
     const map = new Map<string, Set<number>>()
     const add = (k: string, id: number) => {
       if (!id || !catalog.index.bosstiary.has(k)) return
@@ -72,8 +71,8 @@ export function BossList({
       set.add(id)
       map.set(k, set)
     }
-    for (const s of areas.subareas) for (const [k] of s.monsters) add(k, s.id)
-    for (const [k, pins] of Object.entries(spawns.bosses)) for (const [x, y] of pins) add(k, subareaAt(grid, x, y))
+    for (const [k, pins] of Object.entries(spawns.bosses)) for (const [, , , sub] of pins) add(k, sub ?? 0)
+    for (const s of areas.subareas) for (const [k] of s.monsters) if (!map.has(k)) add(k, s.id)
     return map
   }, [areas, spawns, catalog])
 
@@ -86,7 +85,13 @@ export function BossList({
     sorts,
     defaultSort: 'name',
     tieBreak: byName,
-    search: (b) => [b.name, ...[...(subsOf.get(b.key) ?? [])].map((id) => subareaById(areas, id)?.name ?? '')],
+    search: (b) => [
+      b.name,
+      ...[...(subsOf.get(b.key) ?? [])].flatMap((id) => {
+        const s = subareaById(areas, id)
+        return s ? (s.alias ? [s.name, s.alias] : [s.name]) : []
+      }),
+    ],
     filters: {
       class: {
         kind: 'choice',
