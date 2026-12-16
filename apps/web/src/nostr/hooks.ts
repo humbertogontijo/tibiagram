@@ -9,10 +9,15 @@ import type { AllNotifications, EventNotification, SharedRef } from '@tibiagram/
 import type { Vote } from '../data/votes'
 import type { SharedMarketReading, Sharer, SharedWorldDay } from './shared'
 import type { MarketReading } from '../share/kinds/market'
+import { t } from '../i18n'
+import { notifyToast } from '../lib/toast'
 import { serverDay, worldKey } from '../share/day'
 import { addImported, clearImported, readImported, useImported } from '../data/imported'
 import { allFollowed, nostrSettings, setMuted, setNostrSettings, setFollowed, useNostrSettings } from './settings'
 import { getActiveCharacter } from '../data/characters'
+
+/** Same outcomes as `publishing.addToDay` / `ShareOutcome` (kept here so the Nostr bundle stays lazy). */
+type ShareOutcome = 'posted' | 'queued' | 'already' | 'unverified'
 
 /**
  * How often a shown world's day is asked for again. Watched live (below), that's a cache hit; with
@@ -233,13 +238,47 @@ export function useSharedEvents(world: string, from: string, to: string): { day:
 const events = new Map<string, { day: string; event: EventNotification }[]>()
 const NONE: { day: string; event: EventNotification }[] = []
 
+/**
+ * Automatic share outcomes the player should see. `already` is silent (nothing new). Failures are
+ * deduped so Observer's minute poll doesn't spam; a real post still gets a toast (short window).
+ */
+const toldAt = new Map<string, number>()
+const TELL_FAIL_MS = 5 * 60_000
+const TELL_OK_MS = 45_000
+
+function tellAutoShare(world: string, outcome: ShareOutcome): void {
+  if (outcome === 'already') return
+  const key = `${outcome}:${worldKey(world)}`
+  const gap = outcome === 'posted' ? TELL_OK_MS : TELL_FAIL_MS
+  const at = toldAt.get(key)
+  if (at != null && Date.now() - at < gap) return
+  toldAt.set(key, Date.now())
+  const msg =
+    outcome === 'posted'
+      ? t('sd.shared', { world })
+      : outcome === 'queued'
+        ? t('sd.queued')
+        : outcome === 'unverified'
+          ? t('sd.unverified', { world })
+          : t('sd.failed')
+  notifyToast(msg)
+}
+
+/** Clears automatic-share toast dedupe (e.g. when the player turns sharing on again). */
+export function resetAutoShareToasts(): void {
+  toldAt.clear()
+}
+
 /** Adds guide answers just input to the player's day post, when sharing is automatic; never fails the caller. */
 export function publishGuideLater(world: string, reports: GuideReport[]): void {
   if (!nostrSettings().share || !reports.length) return
   void import('./publishing')
     .then((m) => m.publishGuide(world, reports))
-    .then(() => refreshSharedDay(world))
-    .catch(() => {})
+    .then((outcome) => {
+      if (outcome) tellAutoShare(world, outcome)
+      return refreshSharedDay(world)
+    })
+    .catch(() => notifyToast(t('sd.failed')))
 }
 
 /** Adds Market readings just input to the player's day post, when sharing is automatic; never fails the caller. */
@@ -247,7 +286,10 @@ export function publishMarketLater(world: string, readings: MarketReading[]): vo
   if (!nostrSettings().share || !readings.length) return
   void import('./publishing')
     .then((m) => m.publishMarket(world, readings))
-    .catch(() => {})
+    .then((outcome) => {
+      if (outcome) tellAutoShare(world, outcome)
+    })
+    .catch(() => notifyToast(t('sd.failed')))
 }
 
 /** How many server days back the Market page takes shared readings from: the statistics span 30 days, two weeks is still useful. */
@@ -287,7 +329,10 @@ export function publishFactsLater(all: Partial<AllNotifications>, worlds: string
   if (!nostrSettings().share) return
   void import('./publishing')
     .then((m) => m.publishFacts(all, worlds))
-    .catch(() => {})
+    .then((results) => {
+      for (const { world, outcome } of results) tellAutoShare(world, outcome)
+    })
+    .catch(() => notifyToast(t('sd.failed')))
 }
 
 /**

@@ -17,6 +17,7 @@ import { formatPct, tierOf, TIER_LABEL, type Tier } from '../lib/rarity'
 import { IconCheck, IconChevronLeft, IconX } from './icons'
 import type { DialogStack } from './DetailsStack'
 import { fmt, useLang, useT } from '../i18n'
+import { setToastSink, type ToastAction } from '../lib/toast'
 
 // ---- rarity ------------------------------------------------------------------------------
 
@@ -275,8 +276,8 @@ export function Dialog({
 
 // ---- toasts ------------------------------------------------------------------------------
 
-type Toast = { id: number; text: string; action?: { label: string; run: () => void } }
-const ToastCtx = createContext<(text: string, action?: Toast['action']) => void>(() => {})
+type Toast = { id: number; text: string; action?: ToastAction }
+const ToastCtx = createContext<(text: string, action?: ToastAction) => void>(() => {})
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
@@ -289,11 +290,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     if (el.matches(':popover-open')) el.hidePopover()
     if (toasts.length) el.showPopover()
   }, [toasts])
-  const push = useCallback((text: string, action?: Toast['action']) => {
+  const push = useCallback((text: string, action?: ToastAction) => {
     const id = Date.now() + Math.random()
     setToasts((t) => [...t.slice(-2), { id, text, action }])
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), action ? 7000 : 3500)
   }, [])
+  // Non-React code (automatic network share) reaches the same toasts through `lib/toast.ts`.
+  useEffect(() => {
+    setToastSink(push)
+    return () => setToastSink(null)
+  }, [push])
   return (
     <ToastCtx.Provider value={push}>
       {children}

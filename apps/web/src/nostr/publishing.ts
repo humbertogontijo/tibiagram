@@ -119,12 +119,15 @@ function inTurn<T>(run: () => Promise<T>): Promise<T> {
 /** A day with nothing in it yet. */
 const emptyDay = (world: string, day: string): DayShare => ({ world: world.trim(), day, guide: [], miniWorldChanges: [], raidAnnouncements: [], events: [] })
 
+/** What automatic or hand posting answered: posted, waiting for a relay, unchanged, or no verified character. */
+export type ShareOutcome = 'posted' | 'queued' | 'already' | 'unverified'
+
 /**
  * Adds `add` to the player's post of `world`'s day and sends it when that changed it: posted, left in
  * the outbox until a relay answers, or already out as it is. One at a time, so each post has all.
  */
-function addToDay(world: string, add: DayAdd, byHand = false): Promise<'posted' | 'queued' | 'already' | 'unverified'> {
-  return inTurn(async (): Promise<'posted' | 'queued' | 'already' | 'unverified'> => {
+function addToDay(world: string, add: DayAdd, byHand = false): Promise<ShareOutcome> {
+  return inTurn(async (): Promise<ShareOutcome> => {
     const poster = await posterOn(world)
     if (!poster) return 'unverified'
     const now = Date.now()
@@ -155,21 +158,23 @@ function addToDay(world: string, add: DayAdd, byHand = false): Promise<'posted' 
 }
 
 /** Adds guide answers just input on `world` to the day's post (nothing unless sharing is automatic). */
-export async function publishGuide(world: string, reports: GuideReport[]): Promise<void> {
-  if (!nostrSettings().share || !reports.length) return
-  await addToDay(world, { guide: reports })
+export async function publishGuide(world: string, reports: GuideReport[]): Promise<ShareOutcome | null> {
+  if (!nostrSettings().share || !reports.length) return null
+  return addToDay(world, { guide: reports })
 }
 
 /** Adds Market readings just input on `world` to the day's post (nothing unless sharing is automatic). */
-export async function publishMarket(world: string, readings: MarketReading[]): Promise<void> {
-  if (!nostrSettings().share || !readings.length) return
-  await addToDay(world, { market: readings })
+export async function publishMarket(world: string, readings: MarketReading[]): Promise<ShareOutcome | null> {
+  if (!nostrSettings().share || !readings.length) return null
+  return addToDay(world, { market: readings })
 }
 
 /** Adds the player's own facts from an Observer poll to each of `worlds`' posts (nothing unless sharing is automatic). */
-export async function publishFacts(all: Partial<AllNotifications>, worlds: string[]): Promise<void> {
-  if (!nostrSettings().share) return
-  for (const w of new Set(worlds.map((x) => x.trim()).filter(Boolean))) await addToDay(w, ownFacts(all, w))
+export async function publishFacts(all: Partial<AllNotifications>, worlds: string[]): Promise<{ world: string; outcome: ShareOutcome }[]> {
+  if (!nostrSettings().share) return []
+  const out: { world: string; outcome: ShareOutcome }[] = []
+  for (const w of new Set(worlds.map((x) => x.trim()).filter(Boolean))) out.push({ world: w, outcome: await addToDay(w, ownFacts(all, w)) })
+  return out
 }
 
 /**
@@ -177,7 +182,7 @@ export async function publishFacts(all: Partial<AllNotifications>, worlds: strin
  * input today and the facts in the player's own Observer answer (`all`). Needs a verified character
  * on that world.
  */
-export async function publishByHand(world: string, reports: GuideReport[], all: Partial<AllNotifications> | null): Promise<'posted' | 'queued' | 'already' | 'unverified'> {
+export async function publishByHand(world: string, reports: GuideReport[], all: Partial<AllNotifications> | null): Promise<ShareOutcome> {
   return addToDay(world, { guide: reports, market: myMarketToday(world), ...(all ? ownFacts(all, world) : {}) }, true)
 }
 

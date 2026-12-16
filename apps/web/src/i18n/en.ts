@@ -2356,6 +2356,7 @@ export const en = {
   'nostr.fromManual': "What you input from the Guide NPC in the game console",
   'nostr.fromObserver': "From Tibia Observer: shared by itself as Observer sees it",
   'nostr.shareConfirm': "Share with other players?\n\nWhat you share is public, on Nostr relays we don't run, and may stay there. It goes out as your verified character on each world, under that character's own key. The relays see your IP address.",
+  'nostr.shareNeedVerify': "Verify a character first (Account → Characters): only verified characters can share on the network.",
   'wr.publishNote': "Saving also shares these answers publicly on Nostr.",
   'wr.saveShare': "Save and share",
   'nostr.share': "Sharing",

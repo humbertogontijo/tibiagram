@@ -2355,6 +2355,7 @@ export const es: Messages = {
   'nostr.fromManual': "Lo que ingresas del Guide NPC en la consola del juego",
   'nostr.fromObserver': "De Tibia Observer: se comparte solo, según lo ve Observer",
   'nostr.shareConfirm': "¿Compartir con otros jugadores?\n\nLo que compartes es público, en relays Nostr que no controlamos, y puede quedarse allí. Sale como tu personaje verificado en cada mundo, con la clave de ese personaje. Los relays ven tu dirección IP.",
+  'nostr.shareNeedVerify': "Verifica un personaje primero (Cuenta → Personajes): solo los personajes verificados pueden compartir en la red.",
   'wr.publishNote': "Al guardar, estas respuestas también se comparten públicamente en Nostr.",
   'wr.saveShare': "Guardar y compartir",
   'nostr.share': "Compartir",

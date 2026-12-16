@@ -21,9 +21,9 @@
  */
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useActiveCharacter, useCharacters, type Character } from '../data/characters'
+import { getCharacters, useActiveCharacter, useCharacters, type Character } from '../data/characters'
 import { verificationOf } from '../data/verification'
-import { refreshProfileLists, relaysChanged, setAutoPull } from '../nostr/hooks'
+import { refreshProfileLists, relaysChanged, resetAutoShareToasts, setAutoPull } from '../nostr/hooks'
 import { useProfileLists } from '../nostr/profileLists'
 import { relayState, useRelayHealth } from '../nostr/relayHealth'
 import { allFollowed, DEFAULT_RELAYS, isRelayUrl, setMuted, setNostrSettings, shortKey, useNostrSettings } from '../nostr/settings'
@@ -52,6 +52,7 @@ function useNostrBundle(want: boolean): [[Client, Verify] | null, () => Promise<
 
 export function NostrSettings() {
   const t = useT()
+  const toast = useToast()
   const s = useNostrSettings()
   const observer = useObserverStatus() === 'linked'
   const acting = useActiveCharacter()
@@ -69,9 +70,22 @@ export function NostrSettings() {
 
   // Only verified characters post: sharing goes out as each world's verified character.
   const setShare = (share: boolean) => {
-    // The one moment a player agrees to posting: say what posting means.
-    if (share && !window.confirm(t('nostr.shareConfirm'))) return
-    setNostrSettings({ share })
+    if (share) {
+      // Catch the usual miss before anything is "shared" with no feedback: need a verified character.
+      const verified = getCharacters().some((c) => c.source.kind !== 'shared' && verificationOf(c))
+      if (!verified) {
+        toast(t('nostr.shareNeedVerify'))
+        return
+      }
+      // The one moment a player agrees to posting: say what posting means.
+      if (!window.confirm(t('nostr.shareConfirm'))) return
+      resetAutoShareToasts()
+      setNostrSettings({ share: true })
+      // Push what's already known (Observer facts, if linked) so turning it on actually shares.
+      void import('../observer/engine').then((m) => m.observerSend({ type: 'pollNow' })).catch(() => {})
+      return
+    }
+    setNostrSettings({ share: false })
   }
 
   // Receiving automatically: relays see this browser ask, and today's hand-picked data gives way.
@@ -121,6 +135,11 @@ export function NostrSettings() {
                   <li className="muted small">{t('nostr.observerOnly')}</li>
                 )}
               </ul>
+            )}
+            {s.share && me && pubkey && !verificationOf(me, pubkey) && (
+              <p className="muted small m-0">
+                {t('nostr.readOnly')} <Link to="/account#verification">{t('nostr.verifyIt')}</Link>
+              </p>
             )}
           </div>
         </div>
