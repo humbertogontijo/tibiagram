@@ -2326,6 +2326,8 @@ export const en = {
   'sd.tabLink': "Copy a link",
   'sd.tabNostr': "Post to the network",
   'sd.autoOn': "Your account's automatic network share is on",
+  'sd.postedToday': "Posted today on the network",
+  'sd.autoWaiting': "Not posted yet — automatic sharing will send this as new data arrives.",
   'nw.buttonTitle': "Receive what players shared about {world} today, or send yours",
   'nw.title': "Network · {world}",
   'nw.receive': "Receive",

@@ -187,9 +187,11 @@ const SENT_KEY = 'tibiagram.nostrLabelsSent'
 
 /**
  * While the player shares: sends their characters' labels (each for its own key) that weren't sent
- * yet, and, for each key made here, a profile named after its verified character.
+ * yet, and, for each key made here, a profile named after its verified character. `force` sends the
+ * labels again (same event id; relays keep one copy): for when sharing turns on after verifying, or
+ * a day post goes out and readers need the label on the relays.
  */
-export async function publishMyLabels(): Promise<void> {
+export async function publishMyLabels(force = false): Promise<void> {
   if (!nostrSettings().share) return
   let sent: { labels?: string[]; profiles?: string[] }
   try {
@@ -204,10 +206,11 @@ export async function publishMyLabels(): Promise<void> {
     const label = pk ? verificationOf(c, pk) : null
     if (!pk || !label) continue
     const out: SignedEvent[] = []
-    if (!labels.has(c.verification!.id)) out.push(c.verification! as SignedEvent)
+    const labelId = c.verification!.id
+    if (force || !labels.has(labelId)) out.push(c.verification! as SignedEvent)
     // A profile only for a key made here: a player's own Nostr profile is theirs to name.
     const profileName = `${pk}|${label.name}|${label.world}`
-    if (!broughtKey(c.id) && !profiles.has(profileName)) {
+    if (!broughtKey(c.id) && (force || !profiles.has(profileName))) {
       const profile = await signAs(c.id, {
         kind: 0,
         created_at: Math.floor(Date.now() / 1000),
@@ -217,9 +220,12 @@ export async function publishMyLabels(): Promise<void> {
       if (profile) out.push(profile)
     }
     if (!out.length) continue
-    await publish(out)
-    labels.add(c.verification!.id)
-    profiles.add(profileName)
+    // Only remember when every event left the outbox: otherwise try again next time.
+    const took = await publish(out)
+    if (took === out.length) {
+      if (out.some((e) => e.id === labelId)) labels.add(labelId)
+      if (out.some((e) => e.kind === 0)) profiles.add(profileName)
+    }
   }
   try {
     localStorage.setItem(SENT_KEY, JSON.stringify({ labels: [...labels], profiles: [...profiles] }))

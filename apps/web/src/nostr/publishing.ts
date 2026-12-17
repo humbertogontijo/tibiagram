@@ -147,6 +147,8 @@ function addToDay(world: string, add: DayAdd, byHand = false): Promise<ShareOutc
     }
     const signed = await signAs(poster.character.id, event)
     if (!signed) return 'already'
+    // Readers only count verified authors: the label must be on the relays with the day post.
+    void import('./verify').then((m) => m.publishMyLabels(true)).catch(() => {})
     void publishRelayList(poster.character.id)
     const took = await publish([signed])
     // Sent or queued (the outbox sends it by itself): either way it's out as it is now.

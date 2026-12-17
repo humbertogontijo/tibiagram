@@ -8178,6 +8178,16 @@ button.compact-axis {
   flex-direction: column;
   max-width: 640px;
 }
+.network-posted {
+  align-items: center;
+  color: var(--ok);
+  font-weight: var(--fw-medium);
+}
+.network-posted svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
 .network-divider {
   margin: var(--space-6) 0;
   border: 0;

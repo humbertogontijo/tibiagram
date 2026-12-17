@@ -239,28 +239,20 @@ const events = new Map<string, { day: string; event: EventNotification }[]>()
 const NONE: { day: string; event: EventNotification }[] = []
 
 /**
- * Automatic share outcomes the player should see. `already` is silent (nothing new). Failures are
- * deduped so Observer's minute poll doesn't spam; a real post still gets a toast (short window).
+ * Automatic share failures the player should see. Success stays quiet: Network → Send shows whether
+ * today's day is already posted. Failures are deduped so Observer's minute poll doesn't spam.
  */
 const toldAt = new Map<string, number>()
 const TELL_FAIL_MS = 5 * 60_000
-const TELL_OK_MS = 45_000
 
 function tellAutoShare(world: string, outcome: ShareOutcome): void {
-  if (outcome === 'already') return
+  // Posted / already: Send tab is the feedback. Only problems need a toast.
+  if (outcome === 'already' || outcome === 'posted') return
   const key = `${outcome}:${worldKey(world)}`
-  const gap = outcome === 'posted' ? TELL_OK_MS : TELL_FAIL_MS
   const at = toldAt.get(key)
-  if (at != null && Date.now() - at < gap) return
+  if (at != null && Date.now() - at < TELL_FAIL_MS) return
   toldAt.set(key, Date.now())
-  const msg =
-    outcome === 'posted'
-      ? t('sd.shared', { world })
-      : outcome === 'queued'
-        ? t('sd.queued')
-        : outcome === 'unverified'
-          ? t('sd.unverified', { world })
-          : t('sd.failed')
+  const msg = outcome === 'queued' ? t('sd.queued') : outcome === 'unverified' ? t('sd.unverified', { world }) : t('sd.failed')
   notifyToast(msg)
 }
 

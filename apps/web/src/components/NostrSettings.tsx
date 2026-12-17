@@ -81,6 +81,8 @@ export function NostrSettings() {
       if (!window.confirm(t('nostr.shareConfirm'))) return
       resetAutoShareToasts()
       setNostrSettings({ share: true })
+      // Labels first: other browsers only show a share from a verified character on the relays.
+      void import('../nostr/verify').then((m) => m.publishMyLabels(true)).catch(() => {})
       // Push what's already known (Observer facts, if linked) so turning it on actually shares.
       void import('../observer/engine').then((m) => m.observerSend({ type: 'pollNow' })).catch(() => {})
       return

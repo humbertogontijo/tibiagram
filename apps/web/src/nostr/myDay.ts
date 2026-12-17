@@ -39,10 +39,14 @@ const subscribe = (fn: () => void) => {
   return () => listeners.delete(fn)
 }
 
+/** Today's record for `world` in this browser (what's in the post, or that it was deleted), or null. */
+export function useMyWorldDay(world: string): MyWorldDay | null {
+  const k = worldKey(world)
+  return useSyncExternalStore(subscribe, () => readDays(serverDay(Date.now())).worlds[k] ?? null)
+}
+
 /** Whether the player's `world` post today is out (`posted`), was deleted, or there is none. */
 export function useMyDayPost(world: string): 'posted' | 'deleted' | null {
-  return useSyncExternalStore(subscribe, () => {
-    const w = readDays(serverDay(Date.now())).worlds[worldKey(world)]
-    return w?.deleted ? 'deleted' : w?.sent ? 'posted' : null
-  })
+  const w = useMyWorldDay(world)
+  return w?.deleted ? 'deleted' : w?.sent ? 'posted' : null
 }

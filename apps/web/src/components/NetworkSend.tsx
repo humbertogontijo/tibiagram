@@ -6,7 +6,7 @@
  *   they added from others, and the Dream Scar turn.
  * - Post my day: the same post on the network, with only the player's own (never what others
  *   shared). Replaced by a note while sharing is automatic (Account → Network), which already
- *   sends it. Once posted, the player can delete it (then it's theirs to post again by hand).
+ *   sends it. Once posted, this tab shows that today's day is on the network (and a delete).
  */
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -16,7 +16,7 @@ import { useDreamScarOffset } from '../data/dreamScar'
 import { useImported } from '../data/imported'
 import { useWorldStatus } from '../data/worldStatus'
 import { deleteMyDay, shareDayByHand } from '../nostr/hooks'
-import { useMyDayPost } from '../nostr/myDay'
+import { useMyWorldDay } from '../nostr/myDay'
 import { useNostrSettings } from '../nostr/settings'
 import { useObserverLive } from '../observer/useObserver'
 import { serverDay, worldKey } from '../share/day'
@@ -69,12 +69,15 @@ function useDay(world: string) {
   }, [world, ownGuide, imported, all, dreamScar, live.linked])
 }
 
-/** The Send tab: a link to copy, and a post to the network (unless that's automatic). */
+/** The Send tab: a link to copy, and a post to the network (with whether today's is already out). */
 export function SendTab({ world, onDone }: { world: string; onDone: () => void }) {
   const t = useT()
   const { share: auto } = useNostrSettings()
   const day = useDay(world)
-  const mine = useMyDayPost(world)
+  const record = useMyWorldDay(world)
+  const mine = record?.deleted ? 'deleted' : record?.sent ? 'posted' : null
+  const posted = mine === 'posted' ? record?.share : null
+
   return (
     <div className="network-send">
       <section className="stack gap-2">
@@ -88,24 +91,69 @@ export function SendTab({ world, onDone }: { world: string; onDone: () => void }
         <h3 className="network-h">
           <IconNetwork /> {t('sd.tabNostr')}
         </h3>
-        {auto && mine !== 'deleted' ? (
-          <p className="muted small m-0">
-            {t('sd.autoOn')}.{' '}
-            <Link to="/account#network" onClick={onDone}>
-              {t('sd.autoOnLink')}
-            </Link>
-          </p>
+        {posted ? (
+          <PostedPart day={posted} world={world} auto={auto} onDone={onDone} />
+        ) : mine === 'deleted' ? (
+          <>
+            {auto && <p className="muted small m-0">{t('sd.deletedAuto', { world })}</p>}
+            <PostPart world={world} day={day.mine} all={day.all} observer={day.observer} />
+          </>
+        ) : auto ? (
+          <AutoPart world={world} day={day.mine} onDone={onDone} />
         ) : (
-          <PostPart world={world} day={day.mine} all={day.all} observer={day.observer} onDone={onDone} />
+          <PostPart world={world} day={day.mine} all={day.all} observer={day.observer} />
         )}
-        {auto && mine === 'deleted' && <p className="muted small m-0">{t('sd.deletedAuto', { world })}</p>}
-        {mine === 'posted' && <DeletePart world={world} />}
       </section>
     </div>
   )
 }
 
 const isEmpty = (d: DayShare) => d.guide.length + d.miniWorldChanges.length + d.raidAnnouncements.length + d.events.length === 0 && d.dreamScar == null
+
+/** Today's day is already on the network: what's in the post, delete, and (if automatic) a short note. */
+function PostedPart({ day, world, auto, onDone }: { day: DayShare; world: string; auto: boolean; onDone: () => void }) {
+  const t = useT()
+  return (
+    <div className="stack gap-3">
+      <p className="row gap-1 m-0 small network-posted">
+        <IconCheck /> {t('sd.postedToday')}
+      </p>
+      {!isEmpty(day) && <DayCounts day={day} />}
+      <DeletePart world={world} />
+      {auto && (
+        <p className="muted small m-0">
+          {t('sd.autoOn')}.{' '}
+          <Link to="/account#network" onClick={onDone}>
+            {t('sd.autoOnLink')}
+          </Link>
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Automatic sharing is on, but nothing is out for this world yet: show what's ready locally. */
+function AutoPart({ world, day, onDone }: { world: string; day: DayShare; onDone: () => void }) {
+  const t = useT()
+  return (
+    <div className="stack gap-3">
+      {isEmpty(day) ? (
+        <p className="muted small m-0">{t('sd.nothingLink', { world })}</p>
+      ) : (
+        <>
+          <DayCounts day={day} />
+          <p className="muted small m-0">{t('sd.autoWaiting')}</p>
+        </>
+      )}
+      <p className="muted small m-0">
+        {t('sd.autoOn')}.{' '}
+        <Link to="/account#network" onClick={onDone}>
+          {t('sd.autoOnLink')}
+        </Link>
+      </p>
+    </div>
+  )
+}
 
 /** What's in a day, one line per kind (with where it comes from: input from the game, or Observer). */
 function DayCounts({ day }: { day: DayShare }) {
@@ -168,7 +216,7 @@ function LinkPart({ world, day }: { world: string; day: DayShare }) {
   )
 }
 
-function PostPart({ world, day, all, observer, onDone }: { world: string; day: DayShare; all: Partial<AllNotifications> | null; observer: boolean; onDone: () => void }) {
+function PostPart({ world, day, all, observer }: { world: string; day: DayShare; all: Partial<AllNotifications> | null; observer: boolean }) {
   const t = useT()
   const toast = useToast()
   const [busy, setBusy] = useState(false)
@@ -176,8 +224,10 @@ function PostPart({ world, day, all, observer, onDone }: { world: string; day: D
     setBusy(true)
     try {
       const result = await shareDayByHand(world, day.guide, all)
-      toast(t(result === 'posted' ? 'sd.shared' : result === 'queued' ? 'sd.queued' : result === 'unverified' ? 'sd.unverified' : 'sd.already', { world }))
-      onDone()
+      // Stay open so "Posted today" appears under this heading. Toast only when that status alone isn't enough.
+      if (result === 'queued') toast(t('sd.queued'))
+      else if (result === 'unverified') toast(t('sd.unverified', { world }))
+      else if (result === 'already') toast(t('sd.already'))
     } catch {
       toast(t('sd.failed'))
     } finally {

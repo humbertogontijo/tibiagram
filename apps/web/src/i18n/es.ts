@@ -2325,6 +2325,8 @@ export const es: Messages = {
   'sd.tabLink': "Copiar un enlace",
   'sd.tabNostr': "Publicar en la red",
   'sd.autoOn': "El compartir automático en la red de tu cuenta está activado",
+  'sd.postedToday': "Publicado hoy en la red",
+  'sd.autoWaiting': "Aún no publicado — el compartir automático lo envía cuando lleguen datos nuevos.",
   'nw.buttonTitle': "Recibe lo que los jugadores compartieron sobre {world} hoy, o envía lo tuyo",
   'nw.title': "Red · {world}",
   'nw.receive': "Recibir",
