@@ -428,7 +428,7 @@ export function Combobox({
           }
         }}
       />
-      {open && filtered.length > 0 && !(filtered.length === 1 && filtered[0] === value) && (
+      {open && filtered.length > 0 && (
         <ul className="combo-list" id={listId} role="listbox">
           {filtered.map((o, i) => (
             <li

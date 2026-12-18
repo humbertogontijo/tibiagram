@@ -81,7 +81,7 @@ export function SearchCombo<T extends ComboOption>({
     setActive(to)
     listRef.current?.children[to]?.scrollIntoView({ block: 'nearest' })
   }
-  const visible = open && shown.length > 0 && !(shown.length === 1 && shown[0]!.label === value)
+  const visible = open && shown.length > 0
 
   return (
     <div className={`search-combo${visible ? ' open' : ''}`}>
