@@ -1,4 +1,4 @@
-# tibiagram bazaar data
+# Tibiagram bazaar data
 
 This branch holds the Char Bazaar auctions the sync collects (run locally: `bun run bazaar:sync`).
 It shares no history with `main` and keeps only its last 7 commits: older ones are squashed away on
