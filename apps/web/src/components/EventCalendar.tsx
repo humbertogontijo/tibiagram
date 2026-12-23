@@ -60,7 +60,7 @@ function offersOf(catalog: Catalog, row: EventRow, character: Character | null):
 
 const dateFmt = () => new Intl.DateTimeFormat(locale(), { month: 'short', day: 'numeric' })
 
-/** The calendar now on `world` (the site's, without one), and whether Observer is linked (so "not reported" means something). */
+/** The calendar now on `world` (the site's, without one), and whether Observer is linked. */
 export function useEventCalendar(catalog: Catalog, world?: string) {
   const activeWorld = useActiveWorld()
   const on = world?.trim() || activeWorld
@@ -88,7 +88,7 @@ export function useEventCalendar(catalog: Catalog, world?: string) {
 export function EventsToday({ catalog, character }: { catalog: Catalog; character: Character | null }) {
   const t = useT()
   const { cal, linked } = useEventCalendar(catalog, character?.world)
-  const list = (rows: EventRow[]) => <EventTiles catalog={catalog} rows={rows} character={character} live={linked} />
+  const list = (rows: EventRow[]) => <EventTiles catalog={catalog} rows={rows} character={character} />
   return (
     // Its heading is the Today section around it.
     <section className="stack gap-4">
@@ -129,7 +129,7 @@ const shiftMonth = ({ year, month }: YM, by: number): YM => {
 
 function EventCalendar({ catalog, character }: { catalog: Catalog; character: Character | null }) {
   const t = useT()
-  const { cal, linked } = useEventCalendar(catalog, character?.world)
+  const { cal } = useEventCalendar(catalog, character?.world)
   const nowMs = Date.now()
   const here = useMemo(() => {
     const p = serverParts(lastServerSaveMs(nowMs))
@@ -224,7 +224,7 @@ function EventCalendar({ catalog, character }: { catalog: Catalog; character: Ch
         </div>
         <p className="muted small">{t('events.calNote')}</p>
         {picked && pickedRow ? (
-          <EventTiles key={`${picked.key}-${picked.run.startMs}`} catalog={catalog} rows={[pickedRow]} character={character} live={linked} at={picked.run} defaultOpen />
+          <EventTiles key={`${picked.key}-${picked.run.startMs}`} catalog={catalog} rows={[pickedRow]} character={character} at={picked.run} defaultOpen />
         ) : (
           <p className="muted small">{t('events.pick')}</p>
         )}
@@ -240,7 +240,6 @@ function EventItem({
   catalog,
   row,
   character,
-  live,
   at,
   open,
   onToggle,
@@ -248,7 +247,6 @@ function EventItem({
   catalog: Catalog
   row: EventRow
   character: Character | null
-  live: boolean
   at?: Run
   open: boolean
   onToggle: () => void
@@ -262,9 +260,10 @@ function EventItem({
       const days = Math.ceil((other.startMs - Date.now()) / DAY_MS)
       return other.endMs <= Date.now() ? t('events.ran', { range: eventRange(other) }) : `${eventRange(other)} · ${t('events.inDays', { n: Math.max(1, days) })}`
     }
-    if (row.observer) return [t('events.observerOn'), row.observer.eventSubtitle].filter(Boolean).join(' · ')
-    if (row.run) return `${t('events.byDates', { range: eventRange(row.run) })}${live ? ` · ${t('events.notReported')}` : ''}`
-    if (row.next) {
+    if (row.observer?.eventTitle && row.observer.eventSubtitle) return `${t('events.observerOn')} · ${row.observer.eventSubtitle}`
+    if (row.run) return t('events.byDates', { range: eventRange(row.run) })
+    // On by Observer outside its usual dates: the next run's dates would read as if it weren't on.
+    if (row.next && !row.observer) {
       const days = Math.max(1, Math.ceil((row.next.startMs - Date.now()) / DAY_MS))
       return `${eventRange(row.next)} · ${t('events.inDays', { n: days })}`
     }
@@ -308,14 +307,12 @@ function EventTiles({
   catalog,
   rows,
   character,
-  live,
   at,
   defaultOpen,
 }: {
   catalog: Catalog
   rows: EventRow[]
   character: Character | null
-  live: boolean
   at?: Run
   defaultOpen?: boolean
 }) {
@@ -326,7 +323,7 @@ function EventTiles({
   return (
     <Tiles as="ul" panel={offers.length > 0 && <OfferGrid catalog={catalog} offers={offers} name={character?.name ?? t('events.you')} />}>
       {rows.map((r) => (
-        <EventItem key={r.key} catalog={catalog} row={r} character={character} live={live} at={at} open={r === open} onToggle={() => setShown((k) => (k === r.key ? null : r.key))} />
+        <EventItem key={r.key} catalog={catalog} row={r} character={character} at={at} open={r === open} onToggle={() => setShown((k) => (k === r.key ? null : r.key))} />
       ))}
     </Tiles>
   )

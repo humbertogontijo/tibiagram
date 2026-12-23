@@ -182,6 +182,11 @@ ul.grid {
   background: var(--surface-2);
   border-radius: var(--radius);
 }
+/* So it is in a dialog, whose background is a tile's own (`:where`: a toned or opened tile keeps its color). */
+:where(.dialog) .tile {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
 .tile:not(:has(.tile-art)) {
   min-height: 0;
 }
@@ -255,6 +260,7 @@ button.tile {
     border-color: var(--border-strong);
     background: var(--surface-2);
   }
+  :where(.dialog) button.tile:hover,
   .card button.tile:hover,
   .card a.tile:hover,
   .card .tile[data-openable]:hover {

@@ -217,7 +217,6 @@ function AllRaids({ catalog, character }: { catalog: Catalog; character: Charact
       .map((raid) => ({
         key: raid.key,
         title: raid.name,
-        line: raid.subarea ? undefined : raid.area,
         offers: listedOffers(catalog, raid, character),
         place: { area: raid.area, subarea: raid.subarea ?? null },
       }))

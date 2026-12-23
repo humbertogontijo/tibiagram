@@ -1,10 +1,11 @@
+// First: it sets the order of the CSS layers, which a component's own stylesheet would set otherwise.
+import './index.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { langReady } from './i18n'
 import { startObserver } from './observer/engine'
 import { startSharing } from './nostr/hooks'
-import './index.css'
 
 startObserver()
 startSharing()

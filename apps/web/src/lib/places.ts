@@ -126,14 +126,3 @@ export function byPlace<T>(items: readonly T[], place: (item: T) => Place, name:
   }
   return areas
 }
-
-/** Whether `location` says more than the area and subarea it was filed under. */
-export function locationSaysMore(location: string | null | undefined, place: Place): boolean {
-  const text = norm(location ?? '')
-  if (!text) return false
-  const known = new Set([norm(place.area), norm(place.subarea ?? '')])
-  return clauses(text).some((clause) => {
-    const rest = norm(clause.replace(/\([^)]*\)/g, ''))
-    return !!rest && !known.has(rest)
-  })
-}

@@ -2122,7 +2122,6 @@ export const es: Messages = {
   'events.onTibia': "En tibia.com",
   'events.observerOn': "Activo (Observer)",
   'events.byDates': "Suele ser {range}",
-  'events.notReported': "Observer no lo informa",
   'events.inDays': { one: "en {n} día", other: "en {n} días" },
   'events.ended': "Terminó en el server save de hoy",
   'events.ran': "Fue {range}",

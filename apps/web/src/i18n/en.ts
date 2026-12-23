@@ -2123,7 +2123,6 @@ export const en = {
   'events.onTibia': "On tibia.com",
   'events.observerOn': "On now (Observer)",
   'events.byDates': "Usually on {range}",
-  'events.notReported': "Observer doesn't report it",
   'events.inDays': { one: "in {n} day", other: "in {n} days" },
   'events.ended': "Ended at today's server save",
   'events.ran': "Ran {range}",
