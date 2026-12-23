@@ -50,7 +50,7 @@ export function ChipToggles<T extends string | number>({
   dim,
   disabled,
 }: {
-  items: { id: T; label: string }[]
+  items: { id: T; label: string; title?: string }[]
   selected: readonly T[]
   onChange: (next: T[]) => void
   dim?: (id: T) => boolean
@@ -64,6 +64,7 @@ export function ChipToggles<T extends string | number>({
           key={String(it.id)}
           type="button"
           className={`chip${dim?.(it.id) ? ' obs-dim' : ''}`}
+          title={it.title}
           aria-pressed={set.has(it.id)}
           disabled={disabled}
           onClick={() => onChange(set.has(it.id) ? selected.filter((x) => x !== it.id) : [...selected, it.id])}

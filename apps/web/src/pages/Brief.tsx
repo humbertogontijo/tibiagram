@@ -2,10 +2,11 @@
  * Today (`/today`, the daily brief, for the character selected in the account menu): one page a player opens each day (or whenever a raid might be
  * on) to see how their character's world is going. Today's boosted monster and boss (the same on
  * every world), the character's daily status on Observer, the travelling traders, the Dream Scar boss and Tibiadrome
- * rotation, the world bosses due and overdue, events on now and next (the whole calendar a click away), the world changes with most
+ * rotation, the spawn chances (world bosses and raids likely today), events on now and next (the whole calendar a click away), the world changes with most
  * still to get (all of them a click away) beside its mini world changes (Observer's and the World
  * Board's as a player last read it, `WorldReport.tsx`), and its raids (always shown, so players
- * know where they'd appear). "Message" copies all of it as one chat message (`BriefMessage.tsx`).
+ * know where they'd appear). Beside the world name: when the world booted after server save, or that
+ * it is offline for server save. "Message" copies all of it as one chat message (`BriefMessage.tsx`).
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -21,7 +22,8 @@ import { WorldChangesLink, WorldChangesToday } from '../components/WorldChanges'
 import { MiniWorldChanges, MiniWorldChangesLink } from '../components/WorldReport'
 import { NetworkButton } from '../components/Network'
 import { BriefMessageButton } from '../components/BriefMessage'
-import { RaidChances, SpawnsDue, SpawnsDueLink } from '../components/SpawnsDue'
+import { AllRaidsLink, SpawnsDue, SpawnsDueLink } from '../components/SpawnsDue'
+import { ServerBoot } from '../components/ServerBoot'
 import { IconAlert, IconArrowRight, IconCheck, IconGift, IconSun } from '../components/icons'
 import type { Catalog } from '../data/catalog'
 import { useCatalogState } from '../data/CatalogProvider'
@@ -90,8 +92,6 @@ export type BriefSummary = {
   onObserver: CharacterData | undefined
   /** The newest offline training report for this character (see `training.ts`), if one is its. */
   training: OfflineTrainingData | null
-  /** Observer keeps a training rule for this character, but its vocation is shared with another one. */
-  trainingShared: boolean
 }
 
 /** What the brief says about a character, for the page and the landing page's preview. */
@@ -103,13 +103,10 @@ export function useBriefSummary(character: Character): BriefSummary {
   // Raids from earlier today (Observer keeps them) aren't news any more.
   const now = useMemo(() => worldActivity(live.all, world).filter((a) => !a.ended), [live.all, world])
   const watched = live.state?.watch.worlds.some((w) => sameName(w.world, world)) ?? false
-  // Reports name a vocation only: they're this character's when no other tracked one shares it.
-  const trackedNames = live.state?.watch.training ?? []
-  const tracked = observerChars.filter((o) => trackedNames.some((n) => sameName(n, o.name))).map((o) => String(o.vocation))
-  const isTracked = !!onObserver && trackedNames.some((n) => sameName(n, onObserver.name))
-  const training = isTracked ? reportFor(live.state?.training ?? [], String(onObserver.vocation), tracked) : null
-  const trainingShared = isTracked && tracked.filter((v) => v.toLowerCase() === String(onObserver.vocation).toLowerCase()).length > 1
-  return { linked: live.linked, world, now, watched, onObserver, training, trainingShared }
+  // Only while Observer keeps a rule for this character: an old report would go on counting.
+  const isTracked = !!onObserver && (live.state?.watch.training ?? []).some((n) => sameName(n, onObserver.name))
+  const training = isTracked ? reportFor(live.state?.training ?? [], onObserver.characterId) : null
+  return { linked: live.linked, world, now, watched, onObserver, training }
 }
 
 /**
@@ -153,7 +150,7 @@ export function BriefToday({ catalog, character }: { catalog: Catalog; character
 
 function Brief({ catalog, character }: { catalog: Catalog; character: Character }) {
   const t = useT()
-  const { linked, world, onObserver, training, trainingShared } = useBriefSummary(character)
+  const { linked, world, onObserver, training } = useBriefSummary(character)
   const today = fmtDate(new Date().toISOString(), { weekday: 'long', month: 'long', day: 'numeric' })
   // Without Observer linked, raids other players' polls saw on this world today still show.
   const live = useObserverLive()
@@ -165,6 +162,7 @@ function Brief({ catalog, character }: { catalog: Catalog; character: Character 
         catalog={catalog}
         character={character}
         avatarLink={CHARACTER_PATH}
+        metaExtra={world && <ServerBoot world={world} />}
         below={
           <span className="brief-date-row">
             <span className="brief-eyebrow brief-date">
@@ -176,7 +174,7 @@ function Brief({ catalog, character }: { catalog: Catalog; character: Character 
         }
       />
 
-      {onObserver && <StatusStrip c={onObserver} training={training} trainingShared={trainingShared} />}
+      {onObserver && <StatusStrip c={onObserver} training={training} />}
 
       <Section card title={t('boosted.today')}>
         <BoostedToday catalog={catalog} character={character} />
@@ -190,8 +188,10 @@ function Brief({ catalog, character }: { catalog: Catalog; character: Character 
         <Rotations catalog={catalog} character={character} />
       </Section>
 
-      {world && (
-        <Section card title={t('due.title', { world })} actions={<SpawnsDueLink />}>
+      {!world ? (
+        <p className="muted">{t('brief.noWorld')}</p>
+      ) : (
+        <Section card title={t('due.title')} actions={<SpawnsDueLink catalog={catalog} character={character} />}>
           <SpawnsDue catalog={catalog} character={character} />
         </Section>
       )}
@@ -218,12 +218,10 @@ function Brief({ catalog, character }: { catalog: Catalog; character: Character 
         </Section>
       )}
 
-      {!world ? (
-        <p className="muted">{t('brief.noWorld')}</p>
-      ) : (
-        <Section card title={t('brief.raidsOn', { world })}>
+      {world && (
+        <Section card title={t('brief.raidsOn')} actions={<AllRaidsLink catalog={catalog} character={character} />}>
           {(linked || sharedRaids) && <WorldNow catalog={catalog} character={character} kinds={['raid']} empty={<NoRaid world={world} />} />}
-          <RaidChances catalog={catalog} character={character} fallback={linked || sharedRaids ? null : <NoRaid world={world} />} />
+          {!(linked || sharedRaids) && <NoRaid world={world} />}
         </Section>
       )}
 
@@ -268,11 +266,9 @@ const hm = (seconds: number) => {
 function StatusStrip({
   c,
   training,
-  trainingShared,
 }: {
   c: { isOnline: boolean; isDailyRewardCollected: boolean; isStaminaFull: boolean; isOnlineTrainingActive: boolean }
   training: OfflineTrainingData | null
-  trainingShared: boolean
 }) {
   const t = useT()
   const nowMs = useMinute()
@@ -296,7 +292,7 @@ function StatusStrip({
         good: true,
         label: t('obs.training'),
         value: c.isOnlineTrainingActive ? t('brief.active') : t('brief.off'),
-        note: trainingShared ? t('brief.trainingShared') : undefined,
+        note: undefined,
         title: undefined,
       }
   const tiles: { on: boolean; good: boolean; label: string; value: string; note?: string; title?: string }[] = [

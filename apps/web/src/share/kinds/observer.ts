@@ -41,6 +41,7 @@ export function cleanRaid(stages: Partial<RaidAnnouncementNotification>[]): Raid
     const worldName = str(r.worldName, 30)
     if (!WORLD.test(worldName) || !idOf(r.raidId)) continue
     const raidTypeId = num(r.raidTypeId)
+    const startMessage = str(r.startMessage)
     out.push({
       raidId: r.raidId as string | number,
       ...(raidTypeId != null ? { raidTypeId } : {}),
@@ -51,6 +52,8 @@ export function cleanRaid(stages: Partial<RaidAnnouncementNotification>[]): Raid
       areaName: str(r.areaName, 120),
       subareaName: str(r.subareaName, 120) || null,
       ruleIds: [],
+      // What says which raid it is: looking it up by type needs an Observer account, which readers may not have.
+      ...(startMessage ? { startMessage } : {}),
     })
   }
   if (!out.length || new Set(out.map((r) => `${r.worldName}|${idOf(r.raidId)}`)).size !== 1) return null
@@ -60,7 +63,9 @@ export function cleanRaid(stages: Partial<RaidAnnouncementNotification>[]): Raid
 // ---- events
 
 export function cleanEvent(e: Partial<EventNotification>): EventNotification | null {
-  const out = { eventCategory: str(e.eventCategory, 64), eventTitle: str(e.eventTitle), eventSubtitle: str(e.eventSubtitle) }
+  const worldName = str(e.worldName, 30)
+  // A world event names its world; a post from before we read it doesn't.
+  const out = { eventCategory: str(e.eventCategory, 64), eventTitle: str(e.eventTitle), eventSubtitle: str(e.eventSubtitle), ...(WORLD.test(worldName) ? { worldName } : {}) }
   return eventKey(out) ? out : null
 }
 

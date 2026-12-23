@@ -93,6 +93,7 @@ test('a started raid offers exactly what its TibiaWiki raid brings, found by its
     raid: [
       {
         key: 'orsh',
+        typeIds: [99],
         name: 'Orshabaal Raid near Edron',
         area: 'Edron',
         subarea: 'Edron Surroundings',
@@ -114,6 +115,10 @@ test('a started raid offers exactly what its TibiaWiki raid brings, found by its
   const message = "Orshabaal's minions are working on his return to the World - LEAVE Edron at once, mortals!"
   expect(raidOf(cat, { ...raid, message })?.name).toBe('Orshabaal Raid near Edron')
   expect(names({ ...raid, message })).toEqual(['Orshabaal', 'Demon'])
+  // By its number, whatever the broadcast; one we don't know falls back to it.
+  expect(raidOf(cat, { ...raid, raidTypeId: 99 })?.key).toBe('orsh')
+  expect(raidOf(cat, { ...raid, raidTypeId: 1, message })?.key).toBe('orsh')
+  expect(raidOf(cat, { ...raid, raidTypeId: 1 })).toBeNull()
   // Before it starts: every announced raid in the subarea, then the area.
   expect(names(raid)).toEqual(['Orshabaal', 'Demon', 'Monk'])
   // Nowhere the wiki lists a raid: the old guess from monster locations.
@@ -131,6 +136,37 @@ test('a started raid offers exactly what its TibiaWiki raid brings, found by its
   expect(raidOf(cat, raid)).toBeNull()
 })
 
+test('seenRaids links today\'s raids to their creatures', async () => {
+  const { seenRaids } = await import('./observerLinks')
+  const { testCatalog } = await import('../data/catalog.fixtures')
+  const cat = testCatalog({
+    raid: [
+      { key: 'leo', name: 'Sir Leopold Raid in Book World', area: 'Edron', subarea: 'Book World', messages: ['Once more, the sinister Sir Leopold leads his henchmen out.'], bosstiary: ['sirleopold'] },
+      { key: 'orsh', name: 'Orshabaal Raid near Edron', area: 'Edron', subarea: 'Edron Surroundings', messages: ["Orshabaal's minions are working on his return to the World."], bosstiary: ['orshabaal'] },
+      { key: 'monks', name: 'Monks and Warlocks Raid', area: 'Edron', subarea: 'Edron Surroundings', messages: ['Some monks have gathered here today.'], bestiary: ['monk'] },
+    ],
+  })
+  const base = { kind: 'raid' as const, key: 'raid:1', title: 'Raid started', detail: '', topic: null, text: '', startsAt: null }
+  const started = { ...base, area: 'Edron', subarea: 'Book World', message: 'Once more, the sinister Sir Leopold leads his henchmen out.', start: '2026-12-23T17:20:00Z', stage: 'over' as const }
+  const seen = seenRaids(cat, [started])
+  expect(seen.get('sirleopold')).toMatchObject({ spawned: true, at: '2026-12-23T17:20:00Z' })
+  // Before it starts, only where one raid is known for the subarea.
+  const announced = { ...base, area: 'Edron', subarea: 'Book World', start: '2026-12-23T17:20:00Z', startsAt: '2026-12-23T17:20:00Z', stage: 'subarea' as const }
+  expect(seenRaids(cat, [announced]).get('sirleopold')).toMatchObject({ spawned: false })
+  expect(seenRaids(cat, [{ ...announced, subarea: 'Edron Surroundings' }]).size).toBe(0)
+})
+
+test("a seasonal raid's own dates win over its event's; without any, a raid of an event the catalog lacks never comes", async () => {
+  const { testCatalog } = await import('../data/catalog.fixtures')
+  const { raidInSeason } = await import('./observerLinks')
+  const cat = testCatalog({ event: [{ key: 'christmas', name: 'Christmas', time: '', windows: [{ kind: 'fixed', from: { month: 12, day: 12 }, to: { month: 12, day: 31 } }] }] })
+  const on = (event: Parameters<typeof raidInSeason>[1]['event'], day: string) => raidInSeason(cat, { event }, Date.parse(`${day}T18:00:00Z`))
+  const grynch = { name: 'Christmas', key: 'christmas', windows: [{ kind: 'fixed' as const, from: { month: 12, day: 20 }, to: { month: 12, day: 28 } }] }
+  expect(['2026-12-19', '2026-12-20', '2026-12-27', '2026-12-28'].map((d) => on(grynch, d))).toEqual([false, true, true, false])
+  expect(on({ name: 'Christmas', key: 'christmas' }, '2026-12-15')).toBe(true)
+  expect(on({ name: 'Past anniversary' }, '2026-12-23')).toBe(false)
+})
+
 test("a raid's broadcasts with when each comes", () => {
   expect(raidBroadcasts({ messages: ['Dark energy.', 'Witches invade!', 'Last.'], messageAt: [0, 300, null] })).toEqual([
     { text: 'Dark energy.', at: 0 },
@@ -138,4 +174,9 @@ test("a raid's broadcasts with when each comes", () => {
     { text: 'Last.', at: null },
   ])
   expect(raidBroadcasts({ messages: ['Only.'] })).toEqual([{ text: 'Only.', at: null }])
+})
+
+test('possibleSubareas names each place its possible raids are known in, once', async () => {
+  const { possibleSubareas } = await import('./observerLinks')
+  expect(possibleSubareas([{ subarea: 'Stonehome' }, {}, { subarea: 'Cormaya' }, { subarea: 'Stonehome' }])).toEqual(['Cormaya', 'Stonehome'])
 })

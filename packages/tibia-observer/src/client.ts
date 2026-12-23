@@ -7,6 +7,7 @@
 import { OBSERVER_API_VERSION, OBSERVER_CLIENT_VERSION, OBSERVER_ENDPOINTS, type ObserverEndpointKey } from './endpoints'
 import type {
   Area,
+  AreaWithSubareas,
   BoostedCreatureResponse,
   ExploredAreaData,
   LoginAccessTokenData,
@@ -160,8 +161,18 @@ function unwrapArray(raw: unknown, keys: string[]): unknown[] {
   return []
 }
 
-export function parseAreaData(raw: unknown): Area[] {
-  return unwrapArray(raw, ['areas', 'regions', 'items']).flatMap((a) => asArea(a) ?? [])
+/** Every area with its subareas (`subAreaMappings` says which are whose). */
+export function parseAreaData(raw: unknown): AreaWithSubareas[] {
+  const list = (key: string) => (isRecord(raw) ? unwrapArray(raw[key], []) : []).filter(isRecord)
+  const subareas = new Map(list('subareas').flatMap((s) => {
+    const subareaId = num(s.subareaId)
+    return subareaId == null ? [] : [[subareaId, { subareaId, name: str(s.name) ?? String(subareaId) }] as const]
+  }))
+  const idsOf = new Map(list('subAreaMappings').map((m) => [num(m.areaId), unwrapArray(m.subareaIds, []).map(num)] as const))
+  return unwrapArray(raw, ['areas', 'regions', 'items']).flatMap((a) => {
+    const area = asArea(a)
+    return area ? [{ ...area, subareas: (idsOf.get(area.areaId) ?? []).flatMap((id) => (id != null && subareas.get(id)) || []) }] : []
+  })
 }
 
 export function parseExploredAreas(raw: unknown): ExploredAreaData[] {

@@ -28,6 +28,8 @@ Subarea: Edron Surroundings (not announced)
 
 === Skunk Raid in Edron ===
 {{Raid Message|00:00}}
+
+==== 4th floor map ====
 {{CreatureList|type=CompactBox2
  |Skunk
 }}

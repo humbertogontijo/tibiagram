@@ -13,6 +13,7 @@ import type { Character } from '../data/characters'
 import type { Offer } from '../lib/observerLinks'
 import { TileGrid, type PlainTile } from '../observer/WorldNow'
 import { listedOffers } from './EventCalendar'
+import { PlaceTiles, placeOf, usePlaceIndex, type PlaceTile } from './PlaceTiles'
 import { GuideSaid, ReadFoot, useGuideToday } from './WorldReport'
 import { Dialog } from './ui'
 import { useT } from '../i18n'
@@ -107,8 +108,13 @@ export function WorldChangesLink({ catalog, character, className = 'linkish smal
 export function WorldChanges({ catalog, character }: { catalog: Catalog; character: Character | null }) {
   const t = useT()
   const said = useGuideToday(character?.world.trim() ?? '')
-  const tiles = useTiles(useRows(catalog, character), said)
-  return (
-    <TileGrid catalog={catalog} tiles={tiles} name={character?.name ?? t('events.you')} />
+  const rows = useRows(catalog, character)
+  const tiles = useTiles(rows, said)
+  const index = usePlaceIndex()
+  const placed = useMemo<PlaceTile[]>(
+    () => (index ? tiles.map((tile, i) => ({ ...tile, place: placeOf(index, rows[i]!.change.location) })) : []),
+    [tiles, rows, index],
   )
+  if (!index) return <p className="muted">{t('common.loading')}</p>
+  return <PlaceTiles catalog={catalog} tiles={placed} name={character?.name ?? t('events.you')} />
 }

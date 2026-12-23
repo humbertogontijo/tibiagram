@@ -79,6 +79,11 @@
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: var(--space-3);
 }
+/* A town's houses: up to a few hundred. */
+.obs-houses {
+  max-height: 240px;
+  overflow-y: auto;
+}
 .chip.obs-dim:not([aria-pressed='true']) {
   opacity: 0.5;
 }

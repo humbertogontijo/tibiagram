@@ -17,7 +17,7 @@
  * ({@link deleteDay}); automatic sharing then leaves that world alone until they post by hand.
  */
 import type { GuideReport } from '@tibiagram/shared/worldStatus'
-import type { AllNotifications, EventNotification, MiniWorldChangeNotification, RaidAnnouncementNotification, SharedRef } from '@tibiagram/tibia-observer'
+import { eventOn, type AllNotifications, type SharedRef } from '@tibiagram/tibia-observer'
 import { serverDay, worldDayTag, worldKey } from '../share/day'
 import { KIND, seconds } from '../share/event'
 import { addressOf, isAddressable, myVote, setMyVote, type Vote } from '../data/votes'
@@ -25,11 +25,12 @@ export { addressOf }
 import { dayCodec, type DayShare } from '../share/kinds/day'
 import type { MarketReading } from '../share/kinds/market'
 import { myMarketToday } from '../data/marketReadings'
-import { cleanEvent, cleanMwc, cleanRaid, eventKey, idOf } from '../share/kinds/observer'
+import { mergeDay, type DayAdd } from '../share/mergeDay'
 import { getCharacters, type Character } from '../data/characters'
 import { verificationOf } from '../data/verification'
+import { worldStatusOf } from '../data/worldStatus'
 import { actingCharacter, broughtKey, pubkeyOf, publish, signAs } from './client'
-import { readDays, writeDays } from './myDay'
+import { readDays, writeDays, type DayProblem, type MyWorldDay } from './myDay'
 import { nostrSettings } from './settings'
 
 /** A character that may post: its key and its verified label. */
@@ -57,54 +58,13 @@ export async function posterOn(world: string): Promise<Poster | null> {
   return null
 }
 
-/** What goes into a world's post. */
-export type DayAdd = {
-  guide?: GuideReport[]
-  miniWorldChanges?: MiniWorldChangeNotification[]
-  raidAnnouncements?: RaidAnnouncementNotification[]
-  events?: EventNotification[]
-  market?: MarketReading[]
-}
-
-/** `share` with `add` in it: a newer reading of a change (or of an item's Market) replaces the older; facts by their id. */
-export function mergeDay(share: DayShare, add: DayAdd): DayShare {
-  const guide = new Map(share.guide.map((g) => [g.change, g]))
-  for (const g of add.guide ?? []) if (!guide.get(g.change) || guide.get(g.change)!.at <= g.at) guide.set(g.change, g)
-  const mwc = new Map(share.miniWorldChanges.map((m) => [idOf(m.notificationId), m]))
-  for (const m of add.miniWorldChanges ?? []) {
-    const c = cleanMwc(m)
-    if (c && c.world.toLowerCase() === share.world.toLowerCase()) mwc.set(idOf(c.notificationId), c)
-  }
-  const stageKey = (r: RaidAnnouncementNotification) => `${idOf(r.raidId)}|${r.category}`
-  const raids = new Map(share.raidAnnouncements.map((r) => [stageKey(r), r]))
-  for (const r of add.raidAnnouncements ?? []) {
-    const c = cleanRaid([r])?.[0]
-    if (c && c.worldName.toLowerCase() === share.world.toLowerCase()) raids.set(stageKey(c), c)
-  }
-  const events = new Map(share.events.map((e) => [eventKey(e), e]))
-  for (const e of add.events ?? []) {
-    const c = cleanEvent(e)
-    if (c) events.set(eventKey(c), c)
-  }
-  const market = new Map((share.market ?? []).map((r) => [r.item, r]))
-  for (const r of add.market ?? []) if (!market.get(r.item) || market.get(r.item)!.at <= r.at) market.set(r.item, r)
-  return {
-    ...share,
-    guide: [...guide.values()],
-    miniWorldChanges: [...mwc.values()],
-    raidAnnouncements: [...raids.values()],
-    events: [...events.values()],
-    ...(market.size ? { market: [...market.values()] } : {}),
-  }
-}
-
 /** The player's own facts in an Observer answer (never what others shared), for `world`. */
 export function ownFacts(all: Partial<AllNotifications>, world: string): DayAdd {
   const w = worldKey(world)
   return {
     miniWorldChanges: (all.miniWorldChanges ?? []).filter((m) => !m.shared && worldKey(m.world) === w),
     raidAnnouncements: (all.raidAnnouncements ?? []).filter((r) => !r.shared && worldKey(r.worldName) === w),
-    events: (all.events ?? []).filter((e) => !e.shared),
+    events: (all.events ?? []).filter((e) => !e.shared && eventOn(e, world)),
   }
 }
 
@@ -119,45 +79,64 @@ function inTurn<T>(run: () => Promise<T>): Promise<T> {
 /** A day with nothing in it yet. */
 const emptyDay = (world: string, day: string): DayShare => ({ world: world.trim(), day, guide: [], miniWorldChanges: [], raidAnnouncements: [], events: [] })
 
-/** What automatic or hand posting answered: posted, waiting for a relay, unchanged, or no verified character. */
-export type ShareOutcome = 'posted' | 'queued' | 'already' | 'unverified'
+/** What automatic or hand posting answered: posted, waiting for a relay, unchanged, or why it wasn't sent. */
+export type ShareOutcome = 'posted' | 'queued' | 'already' | DayProblem
+
+/** After its key didn't sign, automatic tries wait this long: an extension or a bunker may ask the player each time. */
+const ASK_AGAIN_MS = 5 * 60_000
 
 /**
  * Adds `add` to the player's post of `world`'s day and sends it when that changed it: posted, left in
  * the outbox until a relay answers, or already out as it is. One at a time, so each post has all.
+ * How it went is kept on the day's record, for Network → Send.
  */
 function addToDay(world: string, add: DayAdd, byHand = false): Promise<ShareOutcome> {
   return inTurn(async (): Promise<ShareOutcome> => {
-    const poster = await posterOn(world)
-    if (!poster) return 'unverified'
     const now = Date.now()
     const day = serverDay(now)
     const k = worldKey(world)
-    const days = readDays(day)
-    const had = days.worlds[k]
+    const had = readDays(day).worlds[k]
     if (had?.deleted && !byHand) return 'already'
-    const was = had && !had.deleted ? had : { share: emptyDay(world, day), sent: null }
-    const share = mergeDay(was.share, add)
-    const event = dayCodec.toEvent(share, now)
-    const empty = share.guide.length + share.miniWorldChanges.length + share.raidAnnouncements.length + share.events.length + (share.market?.length ?? 0) === 0
-    if (empty || event.content === was.sent) {
-      days.worlds[k] = { share, sent: was.sent }
+    if (had?.problem === 'unsigned' && !byHand && now - (had.triedAt ?? 0) < ASK_AGAIN_MS) return 'unsigned'
+    const keep = (record: MyWorldDay) => {
+      const days = readDays(day)
+      days.worlds[k] = record
       writeDays(days)
-      return 'already'
     }
-    const signed = await signAs(poster.character.id, event)
-    if (!signed) return 'already'
-    // Readers only count verified authors: the label must be on the relays with the day post.
-    void import('./verify').then((m) => m.publishMyLabels(true)).catch(() => {})
-    void publishRelayList(poster.character.id)
-    const took = await publish([signed])
-    // Sent or queued (the outbox sends it by itself): either way it's out as it is now.
-    const after = readDays(day)
-    after.worlds[k] = { share, sent: event.content }
-    writeDays(after)
-    return took ? 'posted' : 'queued'
+    const was: MyWorldDay = had ?? { share: emptyDay(world, day), sent: null }
+    const stopped = (problem: DayProblem) => {
+      keep({ ...was, sending: undefined, problem, triedAt: now })
+      return problem
+    }
+    try {
+      const poster = await posterOn(world)
+      if (!poster) return stopped('unverified')
+      // Posting by hand after deleting starts the day again.
+      const share = mergeDay(was.deleted ? emptyDay(world, day) : was.share, add)
+      const event = dayCodec.toEvent(share, now)
+      const empty = share.guide.length + share.miniWorldChanges.length + share.raidAnnouncements.length + share.events.length + (share.market?.length ?? 0) === 0
+      if (empty || event.content === was.sent) {
+        keep({ share, sent: was.sent, sentAt: was.sentAt })
+        return 'already'
+      }
+      keep({ ...was, sending: now })
+      const signed = await signAs(poster.character.id, event)
+      if (!signed) return stopped('unsigned')
+      // Readers only count verified authors: the label must be on the relays with the day post.
+      void import('./verify').then((m) => m.publishMyLabels(true)).catch(() => {})
+      void publishRelayList(poster.character.id)
+      const took = await publish([signed])
+      // Sent or queued (the outbox sends it by itself): either way it's out as it is now.
+      keep({ share, sent: event.content, sentAt: Date.now() })
+      return took ? 'posted' : 'queued'
+    } catch {
+      return stopped('failed')
+    }
   })
 }
+
+/** What the player input about `world` today: the guide answers and the Market readings. */
+const inputToday = (world: string): DayAdd => ({ guide: Object.values(worldStatusOf(world)?.guide ?? {}), market: myMarketToday(world) })
 
 /** Adds guide answers just input on `world` to the day's post (nothing unless sharing is automatic). */
 export async function publishGuide(world: string, reports: GuideReport[]): Promise<ShareOutcome | null> {
@@ -171,11 +150,15 @@ export async function publishMarket(world: string, readings: MarketReading[]): P
   return addToDay(world, { market: readings })
 }
 
-/** Adds the player's own facts from an Observer poll to each of `worlds`' posts (nothing unless sharing is automatic). */
+/**
+ * Adds the player's own facts from an Observer poll (`all`, may be empty), and what they input today,
+ * to each of `worlds`' posts (nothing unless sharing is automatic). What was input before a character
+ * was verified, or couldn't be sent then, so goes out later.
+ */
 export async function publishFacts(all: Partial<AllNotifications>, worlds: string[]): Promise<{ world: string; outcome: ShareOutcome }[]> {
   if (!nostrSettings().share) return []
   const out: { world: string; outcome: ShareOutcome }[] = []
-  for (const w of new Set(worlds.map((x) => x.trim()).filter(Boolean))) out.push({ world: w, outcome: await addToDay(w, ownFacts(all, w)) })
+  for (const w of new Set(worlds.map((x) => x.trim()).filter(Boolean))) out.push({ world: w, outcome: await addToDay(w, { ...inputToday(w), ...ownFacts(all, w) }) })
   return out
 }
 

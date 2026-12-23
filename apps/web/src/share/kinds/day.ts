@@ -18,7 +18,7 @@
  * Reading checks everything again: a guide answer counts only with a sentence the game says for
  * that change, read on that day; facts are cleaned field by field and must be on that world.
  */
-import type { EventNotification, MiniWorldChangeNotification, RaidAnnouncementNotification } from '@tibiagram/tibia-observer'
+import { eventOn, type EventNotification, type MiniWorldChangeNotification, type RaidAnnouncementNotification } from '@tibiagram/tibia-observer'
 import { GUIDE_ANSWERS, type GuideReport } from '@tibiagram/shared/worldStatus'
 import { serverDay, worldDayTag } from '../day'
 import { KIND, seconds, tagValue, type ShareCodec } from '../event'
@@ -86,7 +86,7 @@ export const dayCodec: ShareCodec<DayShare> = {
       .filter((m): m is MiniWorldChangeNotification => !!m && same(m.world, world))
       .map(({ ruleIds: _, ...m }) => m)
     const raids = raidsOf(v.raidAnnouncements.filter((r) => same(String(r.worldName), world))).flatMap((stages) => stages.map(({ ruleIds: _, ...r }) => r))
-    const events = v.events.map(cleanEvent).filter((e): e is EventNotification => !!e)
+    const events = v.events.map(cleanEvent).filter((e): e is EventNotification => !!e && eventOn(e, world))
     const market = (v.market ?? [])
       .map((r) => checkMarket(r.item, r, v.day, nowMs + SKEW_MS))
       .filter((r): r is MarketReading => !!r)
@@ -146,7 +146,7 @@ export const dayCodec: ShareCodec<DayShare> = {
     const events = new Map<string, EventNotification>()
     for (const x of list('events')) {
       const ev = cleanEvent((x ?? {}) as Partial<EventNotification>)
-      if (ev) events.set(eventKey(ev), ev)
+      if (ev && eventOn(ev, world)) events.set(eventKey(ev), ev)
     }
     const dreamScar = dreamScarOf(raw.dreamScar)
     const market = decodeMarket(raw.market, day, latest)

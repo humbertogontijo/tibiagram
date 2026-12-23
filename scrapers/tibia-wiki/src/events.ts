@@ -33,6 +33,8 @@ export const WIKI_HOLIDAYS: readonly { slug: string; name: string; time: string 
   { slug: 'christmas', name: 'Christmas', time: 'December 12th–31st' },
   // "starts spawning on the Server Save of October 31st … until the Server Save on November 3rd"
   { slug: 'halloween', name: 'Halloween', time: 'October 31st–November 3rd' },
+  // "During the whole month of April, Hoaxette can be found …" (April's Fools; its name from the Events page)
+  { slug: 'month_of_pranks', name: 'Month of Pranks', time: 'April 1st–May 1st' },
   // "The Flower Month (June) …"
   { slug: 'flower_month', name: 'Flower Month', time: 'June 1st–July 1st' },
 ]

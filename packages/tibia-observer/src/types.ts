@@ -1,6 +1,7 @@
 /**
  * Wire models for `observer.tibia.com/api/v1.0` from the official Flutter client
- * (`tibia_data_api_client`, app 1.1.5) plus live response samples.
+ * (`tibia_data_api_client`): every field name and whether it can be null, read off app 1.1.7's
+ * serializers and builders, plus live response samples.
  *
  * Date fields are ISO-8601 strings on the wire (Dart `DateTime` via built_value).
  *
@@ -97,7 +98,8 @@ export type TibiaDataApiAvailability = {
 }
 
 export type AccessTokenData = {
-  value: string
+  /** 5-char website App Token. */
+  accessToken: string
 }
 
 export type LoginAccessTokenData = {
@@ -129,15 +131,20 @@ export type CharacterData = {
   isDailyRewardCollected: boolean
 }
 
-export type DeviceInfoData = Record<string, unknown>
+export type DeviceInfoData = {
+  deviceIdentification: string
+  platform?: string | null
+}
 
 export type DeviceTokenData = {
+  deviceToken: string
   deviceInfo: DeviceInfoData
   deviceModel: string
 }
 
 export type AddAccountResult = {
   status: AddAccountAppLinkResultStatus
+  accounts?: AccountData[] | null
 }
 
 export type NewsNotificationRule = {
@@ -199,14 +206,15 @@ export type OfflineTrainingNotificationRule = {
 }
 
 export type HouseNotificationRule = {
-  isGuildHall?: boolean
-  houseIds?: unknown
-  houseOwnerChanged?: NotificationSettings
-  houseAuctioned?: NotificationSettings
-  ruleId?: string
-  ruleName?: string
-  world?: string
-  notifications?: NotificationSettings
+  ruleId: string
+  ruleName: string
+  isEnabled: boolean
+  world: string
+  town: string
+  isGuildHall: boolean
+  houseIds: number[]
+  houseOwnerChanged: NotificationSettings
+  houseAuctioned: NotificationSettings
 }
 
 export type CharacterBazaarNotificationRule = {
@@ -216,12 +224,16 @@ export type CharacterBazaarNotificationRule = {
   battlEyeInitiallyActive?: boolean
   notProtected?: boolean
   vocations?: Vocation[]
+  minLevel?: number
   maxLevel?: number
+  /** From `/Skill`; the skill `minSkillLevel` and `maxSkillLevel` are about. */
+  skillId?: number
   minSkillLevel?: number
   maxSkillLevel?: number
   characterAuctionStarted?: NotificationSettings
   ruleId?: string
   ruleName?: string
+  isEnabled?: boolean
 }
 
 /**
@@ -285,15 +297,21 @@ export type MiniWorldChangeNotification = {
 
 export type NewsNotification = {
   newsId: number | string
+  category: string
+  issueDate: ObserverDateTime
+  title: string
 }
 
 export type TextLinkData = {
-  length?: number
+  startIndex: number
+  length: number
+  url: string
 }
 
 export type NewsTickerNotification = {
   newsTickerItemId: number | string
   issueDate: ObserverDateTime
+  category?: string
   content: string
   links: TextLinkData[] | unknown
 }
@@ -304,6 +322,7 @@ export type NewsNotificationData = {
 }
 
 export type ForumActionNotification = {
+  notificationId?: number | string
   dateUtc: ObserverDateTime
   forumActionType: ForumActionType | (string & {})
   forumTitle: string
@@ -316,6 +335,12 @@ export type EventNotification = {
   eventCategory: EventCategory | (string & {})
   eventTitle: string
   eventSubtitle: string
+  /** The world a world event is on; null for a global one (and missing from copies shared before we read it). */
+  worldName?: string | null
+  /** Missing from shared copies, like `dateUtc` and `linkUrl`. */
+  notificationId?: number | string
+  dateUtc?: ObserverDateTime
+  linkUrl?: string | null
   /** Not Observer's: another player's Observer saw it and shared it on Nostr (Tibiagram's `nostr/`). */
   shared?: true
   /** Who shared it, when `shared`. */
@@ -328,6 +353,9 @@ export type CharacterBazaarNotification = {
   characterLevel: number
   skillName?: string | null
   skillLevel?: number | null
+  /** When the auction matched the rule. */
+  dateUtc?: ObserverDateTime
+  ruleIds?: string[]
   auctionId: number
   minimumBid: number
   auctionEnd: ObserverDateTime
@@ -360,26 +388,37 @@ export type OfflineTrainingData = {
   notificationId: number | string
   /** Event / notification time (closest equivalent to "when this fired"). */
   date: ObserverDateTime
+  world: string
+  characterId: number | string
+  characterName: string
   vocation: Vocation | (string & {})
+  /** What's in the pool, filling or draining: the app reads 0 as empty, 43200 as full. */
   timeLeftSeconds: number
   poolIsGrowing: boolean
+  ruleIds?: string[]
 }
 
 export type HouseOwnerChangedData = {
+  notificationId: number | string
+  date: ObserverDateTime
   houseId: number | string
+  world: string
   town: string
   houseName: string
   newOwnerCharacterName: string
+  ruleIds: string[]
   isGuildhall: boolean
 }
 
-/** Fields beyond `object` are shared keys; shape confirmed partially via live misc. */
 export type HouseAuctionData = {
-  houseId?: number | string
-  town?: string
-  houseName?: string
-  notificationId?: number | string
-  date?: ObserverDateTime
+  notificationId: number | string
+  date: ObserverDateTime
+  houseId: number | string
+  world: string
+  town: string
+  houseName: string
+  ruleIds: string[]
+  isGuildhall: boolean
 }
 
 export type MiscNotificationData = {
@@ -389,7 +428,9 @@ export type MiscNotificationData = {
 }
 
 export type CommunityManagementTrackerNotification = {
+  issueDate: ObserverDateTime
   communityManagementTrackerItemId: string | number
+  title: string
 }
 
 export type AllNotifications = {
@@ -418,8 +459,25 @@ export type Area = {
   name: string
 }
 
+/** A Cyclopedia subarea, by the name raids give (`subareaName`). */
+export type Subarea = {
+  subareaId: number
+  name: string
+}
+
+export type SubAreaMapping = {
+  areaId: number
+  subareaIds: number[]
+}
+
+/** An area with its subareas ({@link AreaData}, joined). */
+export type AreaWithSubareas = Area & { subareas: Subarea[] }
+
 export type AreaData = {
-  areas: Area[]
+  areas: Area[] | null
+  subareas: Subarea[] | null
+  /** Which subareas each area has. */
+  subAreaMappings: SubAreaMapping[] | null
 }
 
 export type ExploredAreaData = {
@@ -428,11 +486,13 @@ export type ExploredAreaData = {
 }
 
 export type HouseData = {
+  houseId: number | string
+  world: string
+  town: string
+  name: string
+  isGuildHall: boolean
   rentGold?: number | null
-  houseSize?: number | null
-  houseId?: number | string
-  name?: string
-  town?: string
+  houseSize: number
 }
 
 export type WorldData = {
@@ -474,6 +534,9 @@ export type PushNotificationSendResult = {
 
 export type TestPushNotification = {
   deviceToken: string
+  title: string
+  body: string
+  data: unknown
 }
 
 // ---------------------------------------------------------------------------

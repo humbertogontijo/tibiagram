@@ -12,6 +12,7 @@
 import { useEffect, useState } from 'react'
 import { useCharacters, type Character } from '../data/characters'
 import { verificationOf } from '../data/verification'
+import { shareNow } from '../nostr/hooks'
 import { setNostrSettings, useNostrSettings } from '../nostr/settings'
 import { Setting } from './ds'
 import { IconCheck } from './icons'
@@ -107,6 +108,8 @@ function VerifyRow({ character: c, pubkey, open, onOpen, onKey }: { character: C
     if (r.ok) {
       toast(t('nostr.verifiedOk', { name: r.label.name }))
       onOpen(false)
+      // What was input before it was verified goes out now.
+      shareNow()
     } else toast(t(`nostr.verify_${r.reason}`, { name: c.name }))
   }
   return (

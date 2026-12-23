@@ -5,26 +5,34 @@
  * - Copy a link (`/s#…`): the post in a link, for anyone it's sent to: the player's own day, what
  *   they added from others, and the Dream Scar turn.
  * - Post my day: the same post on the network, with only the player's own (never what others
- *   shared). Replaced by a note while sharing is automatic (Account → Network), which already
- *   sends it. Once posted, this tab shows that today's day is on the network (and a delete).
+ *   shared). It says where the post stands (`dayState`): waiting, posting, waiting for a relay,
+ *   posted, or why not, with a button to post or try again now, automatic sharing or not.
+ *
+ * Below them, whatever else is still in the outbox (votes, comments, other days), to send again.
  */
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { GuideReport } from '@tibiagram/shared/worldStatus'
-import type { AllNotifications, EventNotification, MiniWorldChangeNotification, RaidAnnouncementNotification } from '@tibiagram/tibia-observer'
+import { eventOn, type AllNotifications, type EventNotification, type MiniWorldChangeNotification, type RaidAnnouncementNotification } from '@tibiagram/tibia-observer'
 import { useDreamScarOffset } from '../data/dreamScar'
 import { useImported } from '../data/imported'
 import { useWorldStatus } from '../data/worldStatus'
-import { deleteMyDay, shareDayByHand } from '../nostr/hooks'
-import { useMyWorldDay } from '../nostr/myDay'
+import { useCharacters } from '../data/characters'
+import { myMarketToday } from '../data/marketReadings'
+import { verificationOf } from '../data/verification'
+import { deleteMyDay, retryOutbox, shareDayByHand } from '../nostr/hooks'
+import { dayState, useMyWorldDay, type DayState } from '../nostr/myDay'
+import { isDayPost, useOutbox } from '../nostr/outbox'
 import { useNostrSettings } from '../nostr/settings'
 import { useObserverLive } from '../observer/useObserver'
 import { serverDay, worldKey } from '../share/day'
 import { dayCodec, type DayShare } from '../share/kinds/day'
+import { KIND, tagValue, type SignedEvent } from '../share/event'
+import { mergeDay } from '../share/mergeDay'
 import { useShareLink } from '../share/useShareLink'
-import { IconCheck, IconCopy, IconEye, IconKeyboard, IconLink, IconNetwork } from './icons'
+import { IconCheck, IconCopy, IconEye, IconKeyboard, IconLink, IconNetwork, IconRefresh } from './icons'
 import { useToast } from './ui'
-import { useT } from '../i18n'
+import { locale, useT, type MessageKey } from '../i18n'
 
 const same = (a: unknown, b: string) => worldKey(a) === worldKey(b)
 
@@ -35,7 +43,7 @@ function ownFacts(all: Partial<AllNotifications> | null, world: string): Facts {
   return {
     miniWorldChanges: (all?.miniWorldChanges ?? []).filter((m) => !m.shared && same(m.world, world)),
     raidAnnouncements: (all?.raidAnnouncements ?? []).filter((r) => !r.shared && same(r.worldName, world)),
-    events: (all?.events ?? []).filter((e) => !e.shared),
+    events: (all?.events ?? []).filter((e) => !e.shared && eventOn(e, world)),
   }
 }
 
@@ -60,7 +68,7 @@ function useDay(world: string) {
       guide: [...added.values()],
       miniWorldChanges: [...imported.miniWorldChanges.filter((m) => same(m.world, world)), ...mine.miniWorldChanges],
       raidAnnouncements: [...imported.raidAnnouncements.filter((r) => same(r.worldName, world)), ...mine.raidAnnouncements],
-      events: [...imported.events, ...mine.events],
+      events: [...imported.events.filter((e) => eventOn(e, world)), ...mine.events],
       dreamScar,
     }
     return { mine, link, all, observer: live.linked }
@@ -69,17 +77,12 @@ function useDay(world: string) {
   }, [world, ownGuide, imported, all, dreamScar, live.linked])
 }
 
-/** The Send tab: a link to copy, and a post to the network (with whether today's is already out). */
+/** The Send tab: a link to copy, and the player's post on the network: where it stands, and what else waits to be sent. */
 export function SendTab({ world, onDone }: { world: string; onDone: () => void }) {
   const t = useT()
-  const { share: auto } = useNostrSettings()
   const day = useDay(world)
-  const record = useMyWorldDay(world)
-  const mine = record?.deleted ? 'deleted' : record?.sent ? 'posted' : null
-  const posted = mine === 'posted' ? record?.share : null
-
   return (
-    <div className="network-send">
+    <div className="flex flex-col max-w-2xl">
       <section className="stack gap-2">
         <h3 className="network-h">
           <IconLink /> {t('sd.tabLink')}
@@ -91,69 +94,14 @@ export function SendTab({ world, onDone }: { world: string; onDone: () => void }
         <h3 className="network-h">
           <IconNetwork /> {t('sd.tabNostr')}
         </h3>
-        {posted ? (
-          <PostedPart day={posted} world={world} auto={auto} onDone={onDone} />
-        ) : mine === 'deleted' ? (
-          <>
-            {auto && <p className="muted small m-0">{t('sd.deletedAuto', { world })}</p>}
-            <PostPart world={world} day={day.mine} all={day.all} observer={day.observer} />
-          </>
-        ) : auto ? (
-          <AutoPart world={world} day={day.mine} onDone={onDone} />
-        ) : (
-          <PostPart world={world} day={day.mine} all={day.all} observer={day.observer} />
-        )}
+        <PostPart world={world} day={day.mine} all={day.all} observer={day.observer} onDone={onDone} />
       </section>
+      <OutboxPart world={world} />
     </div>
   )
 }
 
 const isEmpty = (d: DayShare) => d.guide.length + d.miniWorldChanges.length + d.raidAnnouncements.length + d.events.length === 0 && d.dreamScar == null
-
-/** Today's day is already on the network: what's in the post, delete, and (if automatic) a short note. */
-function PostedPart({ day, world, auto, onDone }: { day: DayShare; world: string; auto: boolean; onDone: () => void }) {
-  const t = useT()
-  return (
-    <div className="stack gap-3">
-      <p className="row gap-1 m-0 small network-posted">
-        <IconCheck /> {t('sd.postedToday')}
-      </p>
-      {!isEmpty(day) && <DayCounts day={day} />}
-      <DeletePart world={world} />
-      {auto && (
-        <p className="muted small m-0">
-          {t('sd.autoOn')}.{' '}
-          <Link to="/account#network" onClick={onDone}>
-            {t('sd.autoOnLink')}
-          </Link>
-        </p>
-      )}
-    </div>
-  )
-}
-
-/** Automatic sharing is on, but nothing is out for this world yet: show what's ready locally. */
-function AutoPart({ world, day, onDone }: { world: string; day: DayShare; onDone: () => void }) {
-  const t = useT()
-  return (
-    <div className="stack gap-3">
-      {isEmpty(day) ? (
-        <p className="muted small m-0">{t('sd.nothingLink', { world })}</p>
-      ) : (
-        <>
-          <DayCounts day={day} />
-          <p className="muted small m-0">{t('sd.autoWaiting')}</p>
-        </>
-      )}
-      <p className="muted small m-0">
-        {t('sd.autoOn')}.{' '}
-        <Link to="/account#network" onClick={onDone}>
-          {t('sd.autoOnLink')}
-        </Link>
-      </p>
-    </div>
-  )
-}
 
 /** What's in a day, one line per kind (with where it comes from: input from the game, or Observer). */
 function DayCounts({ day }: { day: DayShare }) {
@@ -216,36 +164,172 @@ function LinkPart({ world, day }: { world: string; day: DayShare }) {
   )
 }
 
-function PostPart({ world, day, all, observer }: { world: string; day: DayShare; all: Partial<AllNotifications> | null; observer: boolean }) {
+/** Whether one of the player's characters is verified on `world`: only those post. */
+function useVerifiedOn(world: string): boolean {
+  return useCharacters().some((c) => c.source.kind !== 'shared' && same(verificationOf(c)?.world, world))
+}
+
+const clock = (at: number) => new Date(at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
+
+/** What each state says, and how it looks. */
+const STATE: Record<Exclude<DayState, 'empty'>, { text: MessageKey; look: '' | 'good' | 'bad' }> = {
+  waiting: { text: 'sd.stateWaiting', look: '' },
+  sending: { text: 'sd.sharing', look: '' },
+  queued: { text: 'sd.stateQueued', look: '' },
+  posted: { text: 'sd.postedToday', look: 'good' },
+  deleted: { text: 'sd.stateDeleted', look: '' },
+  unverified: { text: 'sd.stateUnverified', look: 'bad' },
+  unsigned: { text: 'sd.unsigned', look: 'bad' },
+  failed: { text: 'sd.stateFailed', look: 'bad' },
+}
+
+/**
+ * The player's post of today on `world`: where it stands, what's in it, and what can be done about it
+ * now (post, try again, verify, delete), whether sharing is automatic or by hand.
+ */
+function PostPart({ world, day, all, observer, onDone }: { world: string; day: DayShare; all: Partial<AllNotifications> | null; observer: boolean; onDone: () => void }) {
   const t = useT()
   const toast = useToast()
+  const { share: auto } = useNostrSettings()
+  const record = useMyWorldDay(world)
+  const outbox = useOutbox()
+  const verified = useVerifiedOn(world)
   const [busy, setBusy] = useState(false)
-  const post = async () => {
+  const queued = outbox.some((e) => isDayPost(e, world, day.day))
+  const state = dayState(record, { queued, verified, empty: isEmpty(day) })
+  const out = !record?.deleted && !!record?.sent
+  // The post as it would be now: different from what was sent, there is something new to post.
+  const news = useMemo(
+    () => out && dayCodec.toEvent(mergeDay(record!.share, { ...day, market: myMarketToday(world) }), Date.now()).content !== record!.sent,
+    [out, record, day, world],
+  )
+
+  const run = async (what: () => Promise<unknown>) => {
     setBusy(true)
     try {
-      const result = await shareDayByHand(world, day.guide, all)
-      // Stay open so "Posted today" appears under this heading. Toast only when that status alone isn't enough.
-      if (result === 'queued') toast(t('sd.queued'))
-      else if (result === 'unverified') toast(t('sd.unverified', { world }))
-      else if (result === 'already') toast(t('sd.already'))
+      await what()
     } catch {
       toast(t('sd.failed'))
     } finally {
       setBusy(false)
     }
   }
-  if (isEmpty(day)) return <p className="muted small m-0">{t('sd.nothingLink', { world })}</p>
+  const post = () => run(() => shareDayByHand(world, day.guide, all))
+
+  if (state === 'empty') return <p className="muted small m-0">{t('sd.nothingLink', { world })}</p>
+  const { text, look } = STATE[state]
+  const working = busy || state === 'sending'
+  const at = state === 'posted' ? record?.sentAt : record?.problem ? record.triedAt : undefined
+  // By itself soon: anything not out yet, unless the player deleted it.
+  const soon = auto && (state === 'waiting' || (state === 'posted' && news))
+  const shown = out && !news ? record!.share : day
   return (
     <div className="stack gap-3">
-      <DayCounts day={day} />
-      {!observer && <span className="muted small">{t('nostr.observerOnly')}</span>}
-      <p className="muted small m-0">{t('sd.nostrNote')}</p>
-      <div>
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void post()}>
-          {busy ? t('sd.sharing') : t('sd.shareNostr')}
-        </button>
+      <div className="stack gap-1" role="status">
+        <p className={`relay-health small m-0 ${look}`}>
+          <span className="relay-dot" aria-hidden="true" />
+          <span>
+            {t(text, { world })}
+            {at != null && <span className="muted"> · {t(state === 'posted' ? 'sd.at' : 'sd.triedAt', { time: clock(at) })}</span>}
+          </span>
+        </p>
+        {state === 'posted' && news && <p className="muted small m-0">{t('sd.news')}</p>}
+        {soon && <p className="muted small m-0">{t('sd.soon')}</p>}
+        {state === 'deleted' && auto && <p className="muted small m-0">{t('sd.deletedAuto', { world })}</p>}
       </div>
+      {!isEmpty(shown) && <DayCounts day={shown} />}
+      {!observer && <span className="muted small">{t('nostr.observerOnly')}</span>}
+      {!out && !auto && state !== 'unverified' && <p className="muted small m-0">{t('sd.nostrNote')}</p>}
+      <div className="row gap-2 wrap">
+        {state === 'unverified' && (
+          <Link className="btn btn-primary" to="/account#verification" onClick={onDone}>
+            {t('nostr.verifyIt')}
+          </Link>
+        )}
+        {state === 'queued' ? (
+          <button type="button" className="btn btn-primary" disabled={working} onClick={() => void run(retryOutbox)}>
+            <IconRefresh /> {busy ? t('sd.sharing') : t('sd.retry')}
+          </button>
+        ) : (
+          verified &&
+          (state !== 'posted' || news) && (
+            <button type="button" className="btn btn-primary" disabled={working || isEmpty(day)} onClick={() => void post()}>
+              {working ? t('sd.sharing') : record?.problem ? t('sd.retry') : out ? t('sd.update') : t('sd.shareNostr')}
+            </button>
+          )
+        )}
+        {out && verified && <DeletePart world={world} />}
+      </div>
+      {auto && (
+        <p className="muted small m-0">
+          {t('sd.autoOn')}.{' '}
+          <Link to="/account#network" onClick={onDone}>
+            {t('sd.autoOnLink')}
+          </Link>
+        </p>
+      )}
     </div>
+  )
+}
+
+/** What a post in the outbox is, in the player's words. */
+function outboxLabel(e: SignedEvent): { key: MessageKey; world?: string } {
+  switch (e.kind) {
+    case KIND.day:
+      return { key: 'ob.day', world: tagValue(e, 'world') ?? '' }
+    case KIND.deletion:
+      return { key: 'ob.deletion' }
+    case KIND.reaction:
+      return { key: 'ob.vote' }
+    case KIND.comment:
+      return { key: 'ob.comment' }
+    case KIND.followSet:
+      return { key: 'ob.follows' }
+    case KIND.label:
+      return { key: 'ob.label' }
+    default:
+      return { key: 'ob.other' }
+  }
+}
+
+/** The rest of the outbox: posts signed here that no relay took yet (this world's day says so above). */
+function OutboxPart({ world }: { world: string }) {
+  const t = useT()
+  const today = serverDay(Date.now())
+  const waiting = useOutbox().filter((e) => !isDayPost(e, world, today))
+  const [busy, setBusy] = useState(false)
+  if (!waiting.length) return null
+  const retry = () => {
+    setBusy(true)
+    void retryOutbox()
+      .catch(() => {})
+      .finally(() => setBusy(false))
+  }
+  return (
+    <>
+      <hr className="network-divider" />
+      <section className="stack gap-2">
+        <h3 className="network-h">
+          <IconRefresh /> {t('ob.title')}
+        </h3>
+        <p className="muted small m-0">{t('ob.sub')}</p>
+        <ul className="stack gap-1 small nostr-kinds">
+          {waiting.map((e) => {
+            const { key, world: w } = outboxLabel(e)
+            return (
+              <li key={e.id}>
+                {t(key, w ? { world: w } : undefined)} <span className="muted">· {t('ob.since', { time: new Date(e.created_at * 1000).toLocaleString(locale(), { dateStyle: 'short', timeStyle: 'short' }) })}</span>
+              </li>
+            )
+          })}
+        </ul>
+        <div>
+          <button type="button" className="btn btn-sm" disabled={busy} onClick={retry}>
+            <IconRefresh /> {busy ? t('sd.sharing') : t('sd.retry')}
+          </button>
+        </div>
+      </section>
+    </>
   )
 }
 
@@ -258,7 +342,7 @@ function DeletePart({ world }: { world: string }) {
     setBusy(true)
     try {
       const result = await deleteMyDay(world)
-      if (result !== 'none') toast(t(result === 'deleted' ? 'sd.deleted' : 'sd.deleteQueued', { world }))
+      toast(t(result === 'deleted' ? 'sd.deleted' : result === 'queued' ? 'sd.deleteQueued' : 'sd.deleteFailed', { world }))
     } catch {
       toast(t('sd.deleteFailed'))
     } finally {
@@ -266,10 +350,8 @@ function DeletePart({ world }: { world: string }) {
     }
   }
   return (
-    <div>
-      <button type="button" className="btn" disabled={busy} onClick={() => void remove()}>
-        {busy ? t('sd.deleting') : t('sd.deletePost')}
-      </button>
-    </div>
+    <button type="button" className="btn" disabled={busy} onClick={() => void remove()}>
+      {busy ? t('sd.deleting') : t('sd.deletePost')}
+    </button>
   )
 }

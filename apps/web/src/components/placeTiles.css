@@ -1,0 +1,27 @@
+/* An "All …" list grouped by area (PlaceTiles.tsx): the list scrolls in its own box, and the
+   opened tile stays below it. */
+@layer legacy {
+  .all-raids {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-height: 0;
+  }
+  .all-raids-list {
+    max-height: min(50vh, 440px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding-right: var(--space-1);
+  }
+  .all-raids-area {
+    margin: 0;
+    font-size: var(--fs-md);
+    font-weight: var(--fw-semibold);
+  }
+  .all-raids-open {
+    max-height: 30vh;
+    overflow: auto;
+    overscroll-behavior: contain;
+    flex: none;
+  }
+}

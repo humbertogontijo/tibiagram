@@ -266,7 +266,7 @@ function SharerPlainPreview({ world, sharer: s }: { world: string; sharer: Share
       {section(
         t('st.events'),
         s.events.map((e) => (
-          <li key={`${e.eventCategory}|${e.eventTitle}|${e.eventSubtitle}`}>
+          <li key={`${e.eventCategory}|${e.eventTitle}|${e.eventSubtitle}|${e.worldName ?? ''}`}>
             <b>{e.eventTitle}</b>
             {e.eventSubtitle && <span className="muted small"> · {e.eventSubtitle}</span>}
           </li>

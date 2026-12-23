@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { observerCall, observerUrl, normalizeAppToken, ObserverHttpError, parseExploredAreas } from './client'
+import { observerCall, observerUrl, normalizeAppToken, ObserverHttpError, parseAreaData, parseExploredAreas } from './client'
 import { desktopItems, nextRaidStageMs, worldActivity } from './notifications'
 import { normalizeUserSettings, ruleNameProblem } from './rules'
 import type { AllNotifications } from './types'
@@ -53,6 +53,20 @@ describe('parseExploredAreas', () => {
   it('accepts bare id lists', () => {
     expect(parseExploredAreas([{ world: 'Bona', exploredAreas: [1, '2'] }])).toEqual([
       { world: 'Bona', exploredAreas: [{ areaId: 1, name: '1' }, { areaId: 2, name: '2' }] },
+    ])
+  })
+})
+
+describe('parseAreaData', () => {
+  it('gives each area its subareas', () => {
+    const raw = {
+      areas: [{ areaId: 1, name: 'Edron' }, { areaId: 2, name: 'Thais' }],
+      subareas: [{ subareaId: 5, name: 'Hero Cave' }, { subareaId: 6, name: 'Edron Surroundings' }],
+      subAreaMappings: [{ areaId: 1, subareaIds: [5, 6, 99] }],
+    }
+    expect(parseAreaData(raw)).toEqual([
+      { areaId: 1, name: 'Edron', subareas: [{ subareaId: 5, name: 'Hero Cave' }, { subareaId: 6, name: 'Edron Surroundings' }] },
+      { areaId: 2, name: 'Thais', subareas: [] },
     ])
   })
 })
@@ -128,6 +142,12 @@ describe('worldActivity', () => {
     expect(items[2]).toMatchObject({ topic: 'Bewitched' })
   })
 
+  it('leaves out an event on another world', () => {
+    const event = (eventTitle: string, worldName: string | null) => ({ eventCategory: 'worldQuest', eventTitle, eventSubtitle: '', worldName })
+    const events = [event('Here', 'antica'), event('There', 'Bona'), event('Everywhere', null)]
+    expect(worldActivity({ events }, 'Antica').map((a) => a.title)).toEqual(['Here', 'Everywhere'])
+  })
+
   it('says a raid started once its start time passed, and ended an hour later', () => {
     expect(worldActivity(all, 'Antica', Date.parse('2026-12-04T12:30:00Z'))[1]).toMatchObject({ title: 'Raid started', startsAt: null, ended: false })
     expect(worldActivity(all, 'Antica', Date.parse('2026-12-04T13:30:00Z'))[1]).toMatchObject({ ended: true })
@@ -150,6 +170,8 @@ describe('worldActivity', () => {
     expect(at([area, sub], '2026-12-04T11:50:00Z')).toMatchObject({ stage: 'subarea', revealed: { area: '2026-12-04T11:00:00.000Z', subarea: '2026-12-04T11:45:00.000Z' } })
     expect(at([area, sub], '2026-12-04T12:10:00Z').stage).toBe('started')
     expect(at([area, sub], '2026-12-04T13:10:00Z').stage).toBe('over')
+    // Only its start reported: when the area showed isn't known, and isn't the start.
+    expect(at([stage('raidStarted', '2026-12-04T12:00:00Z', 'Hero Cave')], '2026-12-04T12:10:00Z').revealed).toEqual({})
   })
 
   it('makes one activity of a raid\'s stages, with its start message', () => {

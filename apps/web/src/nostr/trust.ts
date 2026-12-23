@@ -118,7 +118,10 @@ export function pickFacts(
     if (!s) continue
     for (const r of fact) {
       const k = `${r.worldName}|${r.raidId}|${r.category}`
-      if (!stages.has(k)) stages.set(k, { ...r, sharedBy: stampOf(s.author) })
+      const had = stages.get(k)
+      if (!had) stages.set(k, { ...r, sharedBy: stampOf(s.author) })
+      // The first author's copy may lack the broadcast that names the raid.
+      else if (!had.startMessage && r.startMessage && had.raidTypeId === r.raidTypeId) stages.set(k, { ...had, startMessage: r.startMessage })
     }
   }
   return { miniWorldChanges: [...miniWorldChanges.values()].map(({ rank: _, ...m }) => m), raidAnnouncements: [...stages.values()] }

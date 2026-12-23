@@ -5,12 +5,13 @@
  * double XP; the wiki's dates give what's ahead. The Today page shows what's on, what starts next
  * and what ended today (`EventsToday`), with a month calendar in a dialog (`EventCalendarLink`).
  */
+import { eventOn } from '@tibiagram/tibia-observer'
 import { useMemo, useState } from 'react'
 import type { EventEntry } from '@tibiagram/shared/siteData'
 import type { AnyEntry, Catalog, Metric, OutfitEntry } from '../data/catalog'
 import { hasComplete, useActiveWorld, type Character } from '../data/characters'
 import { outfitComplete } from '../lib/insights'
-import { eventCalendar, eventMonth, monthGrid, type CalendarBar, type EventRow, type Run } from '../lib/eventCalendar'
+import { eventCalendar, eventMonth, monthGrid, nimmersattEvents, type CalendarBar, type EventRow, type Run } from '../lib/eventCalendar'
 import { useSharedEvents } from '../nostr/hooks'
 import { SharedStampLabel } from './NostrAuthor'
 import { ymd } from '../share/day'
@@ -59,16 +60,23 @@ function offersOf(catalog: Catalog, row: EventRow, character: Character | null):
 
 const dateFmt = () => new Intl.DateTimeFormat(locale(), { month: 'short', day: 'numeric' })
 
-/** The calendar now, and whether Observer is linked (so "not reported" means something). */
-export function useEventCalendar(catalog: Catalog) {
+/** The calendar now on `world` (the site's, without one), and whether Observer is linked (so "not reported" means something). */
+export function useEventCalendar(catalog: Catalog, world?: string) {
+  const activeWorld = useActiveWorld()
+  const on = world?.trim() || activeWorld
   // Not linked, `all` still has what other players' polls report on now.
   const { all, linked } = useObserverLive()
   // Quarter-hour resolution is plenty; recompute when Observer's answer changes.
   const slot = Math.floor(Date.now() / (15 * 60_000))
   const cal = useMemo(
-    () => eventCalendar(catalog.event as EventEntry[], all?.events ?? [], Date.now()),
+    () =>
+      eventCalendar(
+        catalog.event as EventEntry[],
+        [...(all?.events ?? []).filter((e) => eventOn(e, on)), ...nimmersattEvents(all?.raidAnnouncements, on, Date.now())],
+        Date.now(),
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `slot` stands for `Date.now()`
-    [catalog, all, slot],
+    [catalog, all, on, slot],
   )
   return { cal, linked }
 }
@@ -79,7 +87,7 @@ export function useEventCalendar(catalog: Catalog) {
  */
 export function EventsToday({ catalog, character }: { catalog: Catalog; character: Character | null }) {
   const t = useT()
-  const { cal, linked } = useEventCalendar(catalog)
+  const { cal, linked } = useEventCalendar(catalog, character?.world)
   const list = (rows: EventRow[]) => <EventTiles catalog={catalog} rows={rows} character={character} live={linked} />
   return (
     // Its heading is the Today section around it.
@@ -117,10 +125,11 @@ const shiftMonth = ({ year, month }: YM, by: number): YM => {
   return { year: Math.floor(m / 12), month: (m % 12) + 1 }
 }
 
-/** A month of events as a calendar (server days), the picked one's offers below, then the undated. */
+/** A month of events as a calendar (server days), with the picked one's offers below. */
+
 function EventCalendar({ catalog, character }: { catalog: Catalog; character: Character | null }) {
   const t = useT()
-  const { cal, linked } = useEventCalendar(catalog)
+  const { cal, linked } = useEventCalendar(catalog, character?.world)
   const nowMs = Date.now()
   const here = useMemo(() => {
     const p = serverParts(lastServerSaveMs(nowMs))
@@ -220,13 +229,6 @@ function EventCalendar({ catalog, character }: { catalog: Catalog; character: Ch
           <p className="muted small">{t('events.pick')}</p>
         )}
       </section>
-      {cal.undated.length > 0 && (
-        <section className="stack gap-2">
-          <h2 className="section-title">{t('events.undated')}</h2>
-          <p className="muted small">{t('events.undatedSub')}</p>
-          <EventTiles catalog={catalog} rows={cal.undated} character={character} live={linked} />
-        </section>
-      )}
     </div>
   )
 }
@@ -287,6 +289,11 @@ function EventItem({
         disabled={!offers.length}
         onClick={onToggle}
       />
+      {!other && row.observer?.linkUrl?.startsWith('https://www.tibia.com/') && (
+        <a className="small" href={row.observer.linkUrl} target="_blank" rel="noreferrer">
+          {t('events.onTibia')}
+        </a>
+      )}
       {!other && row.observer?.sharedBy && (
         <p className="small shared-line">
           <SharedStampLabel stamp={row.observer.sharedBy} />

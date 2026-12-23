@@ -1028,6 +1028,9 @@ kbd {
 .char-head .meta .dot {
   color: var(--border-strong);
 }
+.char-head .meta .tag {
+  align-self: center;
+}
 /* Phones: the header's avatar goes back to one look's size. */
 @media (max-width: 719px) {
   .char-head > .avatar-lg,
@@ -3784,21 +3787,6 @@ button.slot-badge[aria-pressed='false']:hover {
   flex-wrap: wrap;
   gap: var(--space-1);
 }
-.rotation-status {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--accent-strong);
-}
-.rotation-status.done {
-  color: var(--ok);
-}
-.rotation-status svg {
-  width: var(--icon-sm);
-  height: var(--icon-sm);
-  flex: none;
-}
-
 .char-card .mini-stat {
   display: flex;
   align-items: center;
@@ -8172,22 +8160,7 @@ button.compact-axis {
   border-top: 1px solid var(--border);
   background: var(--surface);
 }
-/* Network → Send: its two ways, apart (components/NetworkSend.tsx). */
-.network-send {
-  display: flex;
-  flex-direction: column;
-  max-width: 640px;
-}
-.network-posted {
-  align-items: center;
-  color: var(--ok);
-  font-weight: var(--fw-medium);
-}
-.network-posted svg {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
+/* Network → Send: its parts, apart (components/NetworkSend.tsx). */
 .network-divider {
   margin: var(--space-6) 0;
   border: 0;

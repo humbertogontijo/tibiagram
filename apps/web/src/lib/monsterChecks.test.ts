@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { bootAnchorMs, detectedBoot, eventRunAt, nextServerSaveMs, schedule, serverWallToMs, MONSTER_CHECKS, nextCheckMs, type ServerSaveData } from './monsterChecks'
+import { bootAnchorMs, detectedBoot, worldBootStatus, eventRunAt, nextServerSaveMs, schedule, serverWallToMs, MONSTER_CHECKS, nextCheckMs, type ServerSaveData } from './monsterChecks'
 test('CET/CEST wall clock', () => {
   expect(new Date(serverWallToMs({ year: 2026, month: 12, day: 4 }, { hour: 10, minute: 0, second: 0 })).toISOString()).toBe('2026-12-04T09:00:00.000Z')
   expect(new Date(serverWallToMs({ year: 2026, month: 7, day: 4 }, { hour: 10, minute: 0, second: 0 })).toISOString()).toBe('2026-07-04T08:00:00.000Z')
@@ -36,6 +36,22 @@ test('detectedBoot uses the current cycle only', () => {
   expect(new Date(d.toMs).toISOString()).toBe('2026-12-04T09:05:12.000Z')
   expect(detectedBoot(data, 'Bona', now)).toBeNull()
   expect(detectedBoot(data, 'Nowhere', now)).toBeNull()
+  // Today's boot status: booted, still offline for server save, or nothing known.
+  expect(worldBootStatus(data, 'Antica', now)).toEqual({
+    state: 'booted',
+    fromMs: Date.parse('2026-12-04T09:04:10Z'),
+    toMs: Date.parse('2026-12-04T09:05:12Z'),
+  })
+  expect(worldBootStatus(data, 'antica', now)?.state).toBe('booted')
+  expect(worldBootStatus({ ...data, complete: false }, 'Bona', now)).toEqual({ state: 'offline', sinceMs: Date.parse('2026-12-04T09:00:40Z') })
+  expect(worldBootStatus({ ...data, complete: true }, 'Bona', now)).toBeNull()
+  expect(worldBootStatus(data, 'Nowhere', now)).toBeNull()
+  // Yesterday's cycle right after server save: the world is down for it.
+  expect(worldBootStatus(data, 'Antica', Date.parse('2026-12-05T09:05:00Z'))).toEqual({
+    state: 'offline',
+    sinceMs: Date.parse('2026-12-05T09:00:00Z'),
+  })
+  expect(worldBootStatus(data, 'Antica', Date.parse('2026-12-05T09:30:00Z'))).toBeNull()
   // Next day after SS: yesterday's data is stale. Before SS it's still the current cycle.
   expect(detectedBoot(data, 'Antica', Date.parse('2026-12-05T09:30:00Z'))).toBeNull()
   expect(detectedBoot(data, 'Antica', Date.parse('2026-12-05T08:30:00Z'))).not.toBeNull()

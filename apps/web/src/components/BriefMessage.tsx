@@ -10,13 +10,15 @@ import type { Character } from '../data/characters'
 import { useAreas } from '../data/areas'
 import { useBoosted } from '../data/boosted'
 import { useDreamScarOffset } from '../data/dreamScar'
-import { useWorldChances } from '../data/spawnChances'
-import { dueToday, worldBossesOf } from '../lib/spawnChances'
+import { useServerDay, useWorldChances } from '../data/spawnChances'
+import { raidOfBoss, todaySpawns } from '../lib/spawnChances'
+import { worldBootStatus } from '../lib/monsterChecks'
+import { useMonsterChecker } from '../data/monsterChecker'
 import { pct } from './MonsterSpawn'
 import { serverWeekday } from '../data/mapNpcs'
 import { briefMessage } from '../lib/briefMessage'
 import { guideState, guideStateLine } from '../lib/guideStates'
-import { miniWorldChange, raidLabel } from '../lib/observerLinks'
+import { miniWorldChange, raidLabel, seenRaids } from '../lib/observerLinks'
 import { dreamScarBoss, dromeRotation } from '../lib/rotations'
 import { useObserverLive } from '../observer/useObserver'
 import { eventRange, useEventCalendar } from './EventCalendar'
@@ -24,7 +26,7 @@ import { useYasirToday } from './NpcDetails'
 import { useGuideToday } from './WorldReport'
 import { IconCheck, IconCopy } from './icons'
 import { Dialog } from './ui'
-import { fmtDate, useT } from '../i18n'
+import { fmtDate, locale, useT } from '../i18n'
 import type { EventRow } from '../lib/eventCalendar'
 
 export function BriefMessageButton({ catalog, character, className = 'btn btn-sm btn-ghost' }: { catalog: Catalog; character: Character; className?: string }) {
@@ -90,24 +92,44 @@ function useBriefMessage(catalog: Catalog, character: Character): string {
   const areas = useAreas()
   const yasir = useYasirToday(world)
   const [scarOffset] = useDreamScarOffset(world)
-  const { cal } = useEventCalendar(catalog)
+  const { cal } = useEventCalendar(catalog, world)
   const guide = useGuideToday(world)
   const live = useObserverLive()
   const spawns = useWorldChances(world)
+  const today = useServerDay()
+  const { saveData } = useMonsterChecker()
   return useMemo(() => {
-    const top = spawns ? dueToday(worldBossesOf(spawns.chances, spawns.worldBosses)) : null
-    const spawn = (c: { key: string; chance: number }) => ({ name: spawns?.names[c.key] ?? c.key, chance: pct(c.chance) })
     const now = Date.now()
+    const activity = worldActivity(live.all, world).filter((a) => !a.ended)
+    const seen = seenRaids(catalog, worldActivity(live.all, world, now), now)
+    const top = spawns ? todaySpawns(catalog.raid ?? [], spawns.chances, spawns.worldBosses, seen, today) : null
+    const raidList = top?.raids.slice(0, 6) ?? []
+    const chanceOf = (key: string, chance: number) => {
+      const s = top?.spawned.get(key)
+      if (!s) return pct(chance)
+      if (s.at)
+        return t(s.state === 'spawned' ? 'due.spawnedAt' : 'due.comingAt', {
+          time: new Date(s.at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }),
+        })
+      return t(s.state === 'spawned' ? 'due.spawnedToday' : 'due.coming')
+    }
+    const spawn = (c: { key: string; chance: number }) => ({ name: spawns?.names[c.key] ?? c.key, chance: chanceOf(c.key, c.chance) })
+    const boot = worldBootStatus(saveData, world, now)
     const when = (row: EventRow) => {
       if (row.observer) return row.run ? eventRange(row.run) : row.observer.eventSubtitle
       const run = row.run ?? row.next
       return run ? eventRange(run) : ''
     }
-    const activity = worldActivity(live.all, world).filter((a) => !a.ended)
     const changes = new Map(catalog.wc.map((w) => [w.name, w]))
     return briefMessage({
       date: fmtDate(new Date(now).toISOString(), { weekday: 'long', month: 'long', day: 'numeric' }),
       world,
+      boot: boot
+        ? {
+            offline: boot.state === 'offline',
+            time: boot.state === 'booted' ? new Date(boot.toMs).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) : '',
+          }
+        : null,
       boosted,
       rashid: areas?.travelers.find((x) => x.name === 'Rashid')?.spots.find((s) => s.day === serverWeekday(now))?.town ?? null,
       yasir: yasir && yasir.map((s) => s.town),
@@ -124,7 +146,12 @@ function useBriefMessage(catalog: Catalog, character: Character): string {
         }),
       miniWorldChanges: activity.filter((a) => a.kind === 'miniWorldChange').map((a) => ({ title: a.title, detail: a.detail, name: miniWorldChange(catalog, a)?.name ?? null })),
       raids: activity.filter((a) => a.kind === 'raid').map((a) => raidLabel(catalog, a)),
-      due: top?.due.map(spawn) ?? [],
+      due: top?.due.map((c) => {
+        const raid = raidOfBoss(catalog.raid ?? [], c.key)
+        const s = spawn(c)
+        return raid && raid.name !== s.name ? { ...s, name: `${s.name} (${raid.name})` } : s
+      }) ?? [],
+      raidChances: raidList.map((r) => ({ name: r.raid.name, chance: chanceOf(r.boss, r.chance) })),
     })
-  }, [t, catalog, world, boosted, areas, yasir, scarOffset, cal, guide, live.all, spawns])
+  }, [t, catalog, world, boosted, areas, yasir, scarOffset, cal, guide, live.all, spawns, saveData, today])
 }

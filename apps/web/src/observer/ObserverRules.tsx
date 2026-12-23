@@ -14,27 +14,30 @@ import {
   getResource,
   isManagedWorld,
   newBazaarRule,
+  newHouseRule,
   newMwcRule,
   newRaidRule,
   newTrainingRule,
   normalizeUserSettings,
   ruleLimits,
   ruleNameProblem,
-  type Area,
+  type AreaWithSubareas,
   type BridgeSend,
   type CharacterData,
   type DynamicClientSettings,
   type ExploredAreaData,
+  type HouseNotificationRule,
   type MiniWorldChange,
   type NotificationSettings,
   type ObserverState,
+  type Skill,
   type UserSettings,
   type WatchStatus,
   type WorldData,
   type WorldTypeId,
 } from '@tibiagram/tibia-observer'
 import { IconAlert, IconCheck, IconPlus, IconTrash } from '../components/icons'
-import { labels, t } from '../i18n'
+import { fmt, labels, t } from '../i18n'
 import { ChipToggles, ErrorBanner, fieldLabel, message, titleCase, useLoad } from './observerUi'
 
 const SETTING_LABEL: Record<NotificationSettings, string> = labels({
@@ -46,9 +49,10 @@ const SETTING_LABEL: Record<NotificationSettings, string> = labels({
 type Refs = {
   worlds: WorldData[]
   mwc: MiniWorldChange[]
-  areas: Area[]
+  areas: AreaWithSubareas[]
   explored: ExploredAreaData[]
   characters: CharacterData[]
+  skills: Skill[]
   invalid: Set<string>
 }
 
@@ -60,19 +64,22 @@ async function loadRefs(send: BridgeSend): Promise<Refs> {
     getResource(send, 'exploredAreas'),
     getResource(send, 'characters'),
     getResource(send, 'invalidRuleGuids'),
+    getResource(send, 'skills'),
   ])
   const v = <T,>(i: number, fallback: T): T => (settled[i]!.status === 'fulfilled' ? ((settled[i] as PromiseFulfilledResult<T>).value ?? fallback) : fallback)
   return {
     worlds: [...v<WorldData[]>(0, [])].sort((a, b) => a.name.localeCompare(b.name)),
     mwc: [...v<MiniWorldChange[]>(1, [])].sort((a, b) => a.name.localeCompare(b.name)),
-    areas: [...v<Area[]>(2, [])].sort((a, b) => a.name.localeCompare(b.name)),
+    areas: [...v<AreaWithSubareas[]>(2, [])].sort((a, b) => a.name.localeCompare(b.name)),
     explored: v<ExploredAreaData[]>(3, []),
     characters: v<CharacterData[]>(4, []),
     invalid: new Set(v<string[]>(5, [])),
+    skills: v<Skill[]>(6, []),
   }
 }
 
 type Draft = UserSettings
+const over = (min: number | undefined, max: number | undefined) => min != null && max != null && min > max
 type SetDraft = (fn: (d: Draft) => Draft) => void
 
 export function Rules({ send, state, onSaved }: { send: BridgeSend; state: ObserverState; onSaved: (s: ObserverState) => void }) {
@@ -94,6 +101,9 @@ export function Rules({ send, state, onSaved }: { send: BridgeSend; state: Obser
     ...draft.miniWorldChangeNotificationRules.map((r) => ruleNameProblem(r.ruleName, limits)),
     ...draft.raidNotificationRules.map((r) => ruleNameProblem(r.ruleName, limits)),
     ...draft.characterBazaarNotificationRules.map((r) => ruleNameProblem(r.ruleName, limits)),
+    ...draft.houseNotificationRules.map((r) => ruleNameProblem(r.ruleName, limits)),
+    ...draft.characterBazaarNotificationRules.map((r) => (over(r.minLevel, r.maxLevel) || over(r.minSkillLevel, r.maxSkillLevel) ? t('obs.minOverMax') : null)),
+    ...draft.houseNotificationRules.map((r) => (r.town && r.houseIds.length ? null : t('obs.pickHouses'))),
   ].filter(Boolean)
 
   const save = () => {
@@ -129,7 +139,7 @@ export function Rules({ send, state, onSaved }: { send: BridgeSend; state: Obser
           <RaidRules draft={draft} setDraft={setDraft} refs={r} limits={limits} watch={state.watch} />
           <BazaarRules draft={draft} setDraft={setDraft} refs={r} limits={limits} />
           <TrainingRules draft={draft} setDraft={setDraft} refs={r} limits={limits} />
-          <HouseRules draft={draft} setDraft={setDraft} refs={r} limits={limits} />
+          <HouseRules send={send} draft={draft} setDraft={setDraft} refs={r} limits={limits} watch={state.watch} />
           <GlobalRules draft={draft} setDraft={setDraft} />
         </>
       )}
@@ -253,6 +263,33 @@ function WorldSelect({
   )
 }
 
+function EnabledToggle({ value, onChange, disabled }: { value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  return (
+    <label className="toggle self-end">
+      <input type="checkbox" checked={value} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span>{t('obs.enabled')}</span>
+    </label>
+  )
+}
+
+/** A number that may be left out ("Any"). */
+function NumberField({ label, value, onChange }: { label: string; value: number | undefined; onChange: (v: number | undefined) => void }) {
+  return (
+    <label className="field">
+      <span className="field-label">{label}</span>
+      <input
+        className="input num"
+        type="number"
+        min={1}
+        step={1}
+        value={value ?? ''}
+        placeholder={t('filter.any')}
+        onChange={(e) => onChange(e.target.value ? Math.max(1, Math.trunc(Number(e.target.value))) : undefined)}
+      />
+    </label>
+  )
+}
+
 function RuleCard({
   name,
   onName,
@@ -336,15 +373,7 @@ function MwcRules({ draft, setDraft, refs, limits, watch }: SectionProps) {
                 required={managed}
                 onChange={(notifications) => set((l) => replaceAt(l, i, { notifications }))}
               />
-              <label className="toggle self-end">
-                <input
-                  type="checkbox"
-                  checked={rule.isEnabled}
-                  disabled={managed}
-                  onChange={(e) => set((l) => replaceAt(l, i, { isEnabled: e.target.checked }))}
-                />
-                <span>{t('obs.enabled')}</span>
-              </label>
+              <EnabledToggle value={rule.isEnabled} disabled={managed} onChange={(isEnabled) => set((l) => replaceAt(l, i, { isEnabled }))} />
             </div>
             <div className="row gap-2">
               <span className="field-label grow">
@@ -427,7 +456,7 @@ function RaidRules({ draft, setDraft, refs, limits, watch }: SectionProps) {
               )}
             </div>
             <ChipToggles
-              items={refs.areas.map((a) => ({ id: a.areaId, label: a.name }))}
+              items={refs.areas.map((a) => ({ id: a.areaId, label: a.name, title: a.subareas.map((s) => s.name).join(', ') || undefined }))}
               selected={rule.regionIds ?? []}
               dim={(id) => !explored.has(id)}
               disabled={managed}
@@ -475,17 +504,34 @@ function BazaarRules({ draft, setDraft, refs, limits }: SectionProps) {
               value={rule.characterAuctionStarted}
               onChange={(characterAuctionStarted) => set((l) => replaceAt(l, i, { characterAuctionStarted }))}
             />
-            <label className="field">
-              <span className="field-label">{t('obs.maxLevel')}</span>
-              <input
-                className="input num"
-                type="number"
-                min={1}
-                value={rule.maxLevel ?? ''}
-                placeholder={t('filter.any')}
-                onChange={(e) => set((l) => replaceAt(l, i, { maxLevel: e.target.value ? Number(e.target.value) : undefined }))}
-              />
-            </label>
+            <EnabledToggle value={rule.isEnabled ?? true} onChange={(isEnabled) => set((l) => replaceAt(l, i, { isEnabled }))} />
+            <NumberField label={t('obs.minLevel')} value={rule.minLevel} onChange={(minLevel) => set((l) => replaceAt(l, i, { minLevel }))} />
+            <NumberField label={t('obs.maxLevel')} value={rule.maxLevel} onChange={(maxLevel) => set((l) => replaceAt(l, i, { maxLevel }))} />
+            {(refs.skills.length > 0 || rule.skillId != null) && (
+              <label className="field">
+                <span className="field-label">{t('obs.skill')}</span>
+                <select
+                  className="select"
+                  value={rule.skillId ?? ''}
+                  onChange={(e) =>
+                    set((l) => replaceAt(l, i, e.target.value ? { skillId: Number(e.target.value) } : { skillId: undefined, minSkillLevel: undefined, maxSkillLevel: undefined }))
+                  }
+                >
+                  <option value="">{t('filter.any')}</option>
+                  {refs.skills.map((s) => (
+                    <option key={s.skillId} value={s.skillId}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {rule.skillId != null && (
+              <>
+                <NumberField label={t('obs.minSkill')} value={rule.minSkillLevel} onChange={(minSkillLevel) => set((l) => replaceAt(l, i, { minSkillLevel }))} />
+                <NumberField label={t('obs.maxSkill')} value={rule.maxSkillLevel} onChange={(maxSkillLevel) => set((l) => replaceAt(l, i, { maxSkillLevel }))} />
+              </>
+            )}
             <label className="field">
               <span className="field-label">{t('obs.addWorld')}</span>
               <select
@@ -593,7 +639,7 @@ function TrainingRules({ draft, setDraft, refs, limits }: SectionProps) {
   )
 }
 
-function HouseRules({ draft, setDraft, refs, limits }: SectionProps) {
+function HouseRules({ send, draft, setDraft, refs, limits, watch }: SectionProps & { send: BridgeSend }) {
   const rules = draft.houseNotificationRules
   const set = (fn: (l: typeof rules) => typeof rules) => setDraft((d) => ({ ...d, houseNotificationRules: fn(d.houseNotificationRules) }))
   return (
@@ -602,22 +648,105 @@ function HouseRules({ draft, setDraft, refs, limits }: SectionProps) {
       count={rules.length}
       max={ruleLimits(limits).house}
       hint={t('obs.houseHint')}
+      onAdd={() => set((l) => [...l, newHouseRule(watch?.worlds[0]?.world ?? refs.worlds[0]?.name ?? '')])}
     >
       {rules.map((rule, i) => (
         <RuleCard
           key={rule.ruleId ?? i}
-          name={`${rule.ruleName ?? t('obs.houseRule')}${rule.world ? ` · ${rule.world}` : ''}`}
+          name={rule.ruleName}
+          onName={(ruleName) => set((l) => replaceAt(l, i, { ruleName }))}
           invalid={!!rule.ruleId && refs.invalid.has(rule.ruleId)}
           limits={limits}
           onRemove={() => set((l) => l.filter((_, j) => j !== i))}
         >
-          <div className="obs-grid">
-            <SettingSelect label={t('obs.newOwner')} value={rule.houseOwnerChanged} onChange={(houseOwnerChanged) => set((l) => replaceAt(l, i, { houseOwnerChanged }))} />
-            <SettingSelect label={t('obs.auctioned')} value={rule.houseAuctioned} onChange={(houseAuctioned) => set((l) => replaceAt(l, i, { houseAuctioned }))} />
-          </div>
+          <HouseFields send={send} rule={rule} worlds={refs.worlds} onChange={(patch) => set((l) => replaceAt(l, i, patch))} />
         </RuleCard>
       ))}
     </Section>
+  )
+}
+
+/** A house rule's world, town and houses. Observer lists the towns of a world and the houses of a town. */
+function HouseFields({
+  send,
+  rule,
+  worlds,
+  onChange,
+}: {
+  send: BridgeSend
+  rule: HouseNotificationRule
+  worlds: WorldData[]
+  onChange: (patch: Partial<HouseNotificationRule>) => void
+}) {
+  const { world, town, isGuildHall, houseIds } = rule
+  const [query, setQuery] = useState('')
+  const towns = useLoad(async () => (world ? ((await getResource(send, 'towns', { world })) ?? []) : []), [send, world])
+  const houses = useLoad(async () => (world && town ? ((await getResource(send, 'houses', { world, towns: [town] })) ?? []) : []), [send, world, town])
+  const townNames = [...new Set([...(town ? [town] : []), ...(towns.data ?? [])])].sort((a, b) => a.localeCompare(b))
+  const q = query.trim().toLowerCase()
+  const listed = houses.loading
+    ? []
+    : (houses.data ?? [])
+        .filter((h) => h.isGuildHall === isGuildHall)
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+  const picked = new Set(houseIds.map(Number))
+  const shown = listed.filter((h) => !q || h.name.toLowerCase().includes(q))
+  return (
+    <>
+      <div className="obs-grid">
+        <WorldSelect value={world} worlds={worlds} onChange={(w) => onChange({ world: w })} />
+        <label className="field">
+          <span className="field-label">{t('houses.town')}</span>
+          <select className="select" value={town} disabled={towns.loading && !townNames.length} onChange={(e) => onChange({ town: e.target.value, houseIds: [] })}>
+            {!town && <option value="">{t('add.choose')}</option>}
+            {townNames.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span className="field-label">{t('houses.kind')}</span>
+          <select className="select" value={isGuildHall ? 'guildhalls' : 'houses'} onChange={(e) => onChange({ isGuildHall: e.target.value === 'guildhalls', houseIds: [] })}>
+            <option value="houses">{t('houses.kind.houses')}</option>
+            <option value="guildhalls">{t('houses.kind.guildhalls')}</option>
+          </select>
+        </label>
+        <SettingSelect label={t('obs.newOwner')} value={rule.houseOwnerChanged} onChange={(houseOwnerChanged) => onChange({ houseOwnerChanged })} />
+        <SettingSelect label={t('obs.auctioned')} value={rule.houseAuctioned} onChange={(houseAuctioned) => onChange({ houseAuctioned })} />
+        <EnabledToggle value={rule.isEnabled} onChange={(isEnabled) => onChange({ isEnabled })} />
+      </div>
+      <ErrorBanner error={towns.error ?? houses.error} />
+      {town && (
+        <>
+          <div className="row gap-2">
+            <span className="field-label grow">
+              {t('obs.catHouses')} <span className="muted">{t('obs.nOfM', { n: picked.size, m: listed.length })}</span>
+            </span>
+            <button type="button" className="btn btn-sm btn-ghost" disabled={!listed.length} onClick={() => onChange({ houseIds: listed.map((h) => Number(h.houseId)) })}>
+              {t('filter.all')}
+            </button>
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => onChange({ houseIds: [] })}>
+              {t('obs.none')}
+            </button>
+          </div>
+          <input className="input" type="search" value={query} placeholder={t('obs.findHouse')} aria-label={t('obs.findHouse')} onChange={(e) => setQuery(e.target.value)} />
+          {houses.loading && <p className="muted small">{t('common.loading')}</p>}
+          <div className="obs-houses">
+            <ChipToggles
+              items={shown.map((h) => ({
+                id: Number(h.houseId),
+                label: h.name,
+                title: [t('houses.sqm', { n: fmt(h.houseSize) }), h.rentGold ? t('houses.rentN', { n: fmt(h.rentGold) }) : ''].filter(Boolean).join(' · '),
+              }))}
+              selected={houseIds.map(Number)}
+              onChange={(ids) => onChange({ houseIds: ids })}
+            />
+          </div>
+        </>
+      )}
+    </>
   )
 }
 

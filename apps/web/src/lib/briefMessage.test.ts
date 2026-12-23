@@ -41,7 +41,7 @@ describe('briefMessage', () => {
       [
         '📌 Monday, December 14\n🌞 Today on Gladera',
         '👾 Boosted creature: Crusader\n👹 Boosted boss: Megasylvan Yselda',
-        '🔔 Due: Thul 24%, Hemming 22%',
+        '🔔 World bosses: Thul 24%, Hemming 22%',
         '🌎 Events on now\n🎄 Christmas (Dec 12 – Dec 31)',
         '📅 Next events\n🏋 Double XP',
         '💸 Traders\n👳 Rashid: Svargrond\n💰 Yasir: ❌',
@@ -51,6 +51,22 @@ describe('briefMessage', () => {
         '⚔️ Raids\n🚨 Ferumbras',
       ].join('\n\n'),
     )
+  })
+
+  test('the boot and the raid chances go with the day', () => {
+    const text = briefMessage({
+      ...empty,
+      boot: { offline: false, time: '06:04' },
+      due: [{ name: 'Ferumbras', chance: '40%' }],
+      raidChances: [{ name: 'Midnight Panther in Tiquanda', chance: '25%' }],
+    })
+    expect(text).toBe(
+      [
+        '📌 Monday, December 14\n🌞 Today on Gladera\n🔌 Gladera booted at 06:04',
+        '🔔 World bosses: Ferumbras 40%\n⚔️ Raid chances: Midnight Panther in Tiquanda 25%',
+      ].join('\n\n'),
+    )
+    expect(briefMessage({ ...empty, boot: { offline: true, time: '' } })).toContain('🔌 Gladera is offline for server save')
   })
 
   test('Yasir: unknown is left out; several towns are listed as one of them', () => {

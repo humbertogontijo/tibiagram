@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { serverDay } from './day'
 import { dayCodec, type DayShare } from './kinds/day'
 import { checkMarket, decodeMarket, encodeMarket, type MarketReading } from './kinds/market'
-import { mergeDay } from '../nostr/publishing'
+import { mergeDay } from './mergeDay'
 
 // 2026-12-10, winter: server save at 09:00 UTC. Readings at 14:00, "now" at 15:00.
 const NOW = Date.UTC(2026, 11, 10, 15, 0)

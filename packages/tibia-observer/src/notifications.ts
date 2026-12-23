@@ -4,7 +4,7 @@
  *
  * Observer only returns what is currently active, with no "sent at", so every item gets a stable key.
  */
-import type { AllNotifications, RaidAnnouncementNotification, SharedStamp } from './types'
+import type { AllNotifications, EventNotification, RaidAnnouncementNotification, SharedStamp } from './types'
 
 export const DESKTOP_CATEGORIES = [
   'raid',
@@ -39,6 +39,8 @@ export type DesktopItem = {
 
 const TIBIA = 'https://www.tibia.com'
 const arr = <T>(v: T[] | null | undefined): T[] => (Array.isArray(v) ? v : [])
+const houseUrl = (h: { world?: string; houseId?: number | string }) =>
+  h.world && h.houseId != null ? `${TIBIA}/community/?subtopic=houses&page=view&world=${encodeURIComponent(h.world)}&houseid=${encodeURIComponent(h.houseId)}` : undefined
 const titleCase = (s: string) => s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase())
 
 function trainingLeft(seconds: number): string {
@@ -85,7 +87,7 @@ export function desktopItems(all: Partial<AllNotifications> | null | undefined, 
       key: `training:${t.notificationId}`,
       category: 'offlineTraining',
       title: t.poolIsGrowing ? 'Offline training pool filling' : 'Offline training running out',
-      message: `${titleCase(String(t.vocation))}: ${trainingLeft(t.timeLeftSeconds)} ${t.poolIsGrowing ? 'stored' : 'left'}`,
+      message: `${t.characterName || titleCase(String(t.vocation))}: ${trainingLeft(t.timeLeftSeconds)} ${t.poolIsGrowing ? 'stored' : 'left'}`,
     })
   }
   for (const h of arr(misc?.houseOwnerChangedData)) {
@@ -93,7 +95,8 @@ export function desktopItems(all: Partial<AllNotifications> | null | undefined, 
       key: `houseOwner:${h.houseId}:${h.newOwnerCharacterName}`,
       category: 'house',
       title: `${h.isGuildhall ? 'Guildhall' : 'House'} has a new owner`,
-      message: `${h.houseName} (${h.town}) → ${h.newOwnerCharacterName}`,
+      message: `${[h.houseName, h.town, h.world].filter(Boolean).join(' · ')} → ${h.newOwnerCharacterName}`,
+      url: houseUrl(h),
     })
   }
   for (const h of arr(misc?.houseAuctionData)) {
@@ -101,15 +104,17 @@ export function desktopItems(all: Partial<AllNotifications> | null | undefined, 
       key: `houseAuction:${h.notificationId ?? h.houseId}`,
       category: 'house',
       title: 'House auctioned',
-      message: [h.houseName, h.town].filter(Boolean).join(' · ') || 'A house you follow is up for auction',
+      message: [h.houseName, h.town, h.world].filter(Boolean).join(' · ') || 'A house you follow is up for auction',
+      url: houseUrl(h),
     })
   }
   for (const e of arr(all.events)) {
     out.push({
-      key: `event:${e.eventCategory}:${e.eventTitle}:${e.eventSubtitle}`,
+      key: `event:${e.eventCategory}:${e.eventTitle}:${e.eventSubtitle}:${e.worldName ?? ''}`,
       category: 'event',
       title: e.eventTitle || titleCase(String(e.eventCategory)),
-      message: e.eventSubtitle || '',
+      message: [e.eventSubtitle, e.worldName].filter(Boolean).join(' · '),
+      ...(e.linkUrl?.startsWith(`${TIBIA}/`) ? { url: e.linkUrl } : {}),
     })
   }
   for (const f of arr(all.forumActions)) {
@@ -134,9 +139,17 @@ export function desktopItems(all: Partial<AllNotifications> | null | undefined, 
     out.push({
       key: `news:${n.newsId}`,
       category: 'news',
-      title: 'New article on tibia.com',
-      message: 'Open to read it',
+      title: n.title || 'New article on tibia.com',
+      message: n.category ? `${titleCase(n.category)} news` : 'Open to read it',
       url: `${TIBIA}/news/?subtopic=newsarchive&id=${n.newsId}`,
+    })
+  }
+  for (const c of arr(all.communityManagementTrackerNotifications)) {
+    out.push({
+      key: `cmTracker:${c.communityManagementTrackerItemId}`,
+      category: 'forum',
+      title: 'CM Tracker',
+      message: c.title || 'New post by a community manager',
     })
   }
   return out
@@ -166,6 +179,8 @@ export type WorldActivity = {
   stage?: RaidStage
   /** Raids: when the area and the subarea were revealed (ISO), as far as Observer says. */
   revealed?: { area?: string; subarea?: string }
+  /** Raids: which raid it is (Observer's `raidTypeId`), once it started. */
+  raidTypeId?: number
   /** Raids: its first broadcast, once it started and the engine looked it up. */
   message?: string
   /** Raids: started more than {@link RAID_ON_MS} ago. Observer keeps a day's raids; this one is likely over. */
@@ -180,8 +195,10 @@ export const RAID_STAGES: RaidStage[] = ['area', 'subarea', 'started', 'over']
 /** How long after its start a raid still counts as going on. Observer never says when one ends. */
 export const RAID_ON_MS = 60 * 60_000
 /**
- * How long before its start Observer reveals a raid's subarea (seen on every raid so far: the area
- * an hour before, the subarea 15 minutes before, which raid it is at the start).
+ * How long before its start Observer reveals a raid's subarea (the area an hour before, the
+ * subarea 15 minutes before, which raid it is at the start; to the second on 56 raids seen). Not
+ * every raid has every stage: one starting within an hour of server save is only reported at its
+ * start, and some never have their subarea revealed before it.
  */
 export const RAID_SUBAREA_LEAD_MS = 15 * 60_000
 
@@ -206,9 +223,11 @@ export function nextRaidStageMs(all: Partial<AllNotifications> | null | undefine
 
 const sameWorld = (a: string | null | undefined, b: string) => (a ?? '').trim().toLowerCase() === b.trim().toLowerCase()
 
+/** Whether an event is on `world`: one there, or a global one (or a shared copy that doesn't say). */
+export const eventOn = (e: Pick<EventNotification, 'worldName'>, world: string) => !e.worldName?.trim() || sameWorld(e.worldName, world)
+
 /**
- * Raids and mini world changes on `world`, and every event (Observer doesn't say which world a
- * world event is on, and global ones are everywhere).
+ * Raids, mini world changes and events on `world` (global events are on every one).
  */
 export function worldActivity(all: Partial<AllNotifications> | null | undefined, world: string, now = Date.now()): WorldActivity[] {
   if (!all) return []
@@ -240,12 +259,14 @@ export function worldActivity(all: Partial<AllNotifications> | null | undefined,
     const area = pick((r) => r.areaName) ?? ''
     const subarea = pick((r) => r.subareaName) ?? ''
     const message = pick((r) => r.startMessage)
+    const raidTypeId = pick((r) => r.raidTypeId)
     const announcedMs = Math.min(...stages.map((r) => Date.parse(r.announcementDate)).filter(Number.isFinite))
     const at = (category: string) => {
       const ms = Math.min(...stages.filter((r) => r.category === category).map((r) => Date.parse(r.announcementDate)).filter(Number.isFinite))
       return Number.isFinite(ms) ? new Date(ms).toISOString() : undefined
     }
-    const areaAt = at('areaRevealed') ?? (Number.isFinite(announcedMs) ? new Date(announcedMs).toISOString() : undefined)
+    // Only from its own stage: with just a later one (`raidStarted`), the earliest time isn't the area's.
+    const areaAt = at('areaRevealed')
     const subareaAt = at('subareaRevealed')
     const stage: RaidStage = now - start > RAID_ON_MS ? 'over' : start <= now ? 'started' : subarea ? 'subarea' : 'area'
     const where = [area, subarea].filter(Boolean).join(' · ')
@@ -264,12 +285,14 @@ export function worldActivity(all: Partial<AllNotifications> | null | undefined,
       ...(Number.isFinite(announcedMs) ? { announced: new Date(announcedMs).toISOString() } : {}),
       stage,
       revealed: { ...(areaAt ? { area: areaAt } : {}), ...(subareaAt ? { subarea: subareaAt } : {}) },
+      ...(raidTypeId ? { raidTypeId } : {}),
       ...(message ? { message } : {}),
       ended: now - start > RAID_ON_MS,
       ...(pick((r) => r.sharedBy) ? { sharedBy: pick((r) => r.sharedBy) } : {}),
     })
   }
   for (const e of arr(all.events)) {
+    if (!eventOn(e, world)) continue
     const title = e.eventTitle || titleCase(String(e.eventCategory))
     out.push({
       key: `event:${e.eventCategory}:${e.eventTitle}:${e.eventSubtitle}`,

@@ -4,7 +4,7 @@
  * many tabs are open. Before an account is linked it holds what other players' polls saw today.
  */
 import { useEffect, useSyncExternalStore } from 'react'
-import type { AllNotifications, ObserverState } from '@tibiagram/tibia-observer'
+import { eventOn, type AllNotifications, type ObserverState } from '@tibiagram/tibia-observer'
 import { observerSend as pageSend, onObserverChange } from './engine'
 
 type ObserverLive = {
@@ -85,10 +85,10 @@ export function useObserverLive(): ObserverLive {
 }
 
 /**
- * Whether Observer reports an event whose title or subtitle mentions `name` (case-insensitive).
+ * Whether Observer reports an event on `world` whose title or subtitle mentions `name` (case-insensitive).
  * Loose on purpose: we haven't seen how Observer titles every event ("Bewitched", "World Quest: …").
  */
-export function isEventActive(all: AllNotifications | null, name: string): boolean {
+export function isEventActive(all: AllNotifications | null, name: string, world: string): boolean {
   const n = name.toLowerCase()
-  return (all?.events ?? []).some((e) => `${e.eventTitle ?? ''} ${e.eventSubtitle ?? ''}`.toLowerCase().includes(n))
+  return (all?.events ?? []).some((e) => eventOn(e, world) && `${e.eventTitle ?? ''} ${e.eventSubtitle ?? ''}`.toLowerCase().includes(n))
 }

@@ -88,7 +88,7 @@ export function addImported(
   const stamp = <T extends { sharedBy?: SharedStamp }>(x: T) => ({ ...x, shared: true as const, sharedBy: from ?? x.sharedBy ?? UNKNOWN })
   const mwcKey = (m: MiniWorldChangeNotification) => `${keyOf(m.world)}|${m.notificationId}`
   const raidKey = (r: RaidAnnouncementNotification) => `${keyOf(r.worldName)}|${r.raidId}|${r.category}`
-  const eventKey = (e: EventNotification) => `${e.eventCategory}|${e.eventTitle}|${e.eventSubtitle}`
+  const eventKey = (e: EventNotification) => `${e.eventCategory}|${e.eventTitle}|${e.eventSubtitle}|${e.worldName ?? ''}`
   const merge = <T>(old: T[], next: T[], key: (x: T) => string) => [...old.filter((o) => !next.some((n) => key(n) === key(o))), ...next]
   write({
     day: cur.day,

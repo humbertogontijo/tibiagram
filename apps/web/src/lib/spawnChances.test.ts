@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { SpawnChancesFile, SpawnRespawn } from '@tibiagram/shared/siteData'
 import { spawnOutlook, uniformTo } from '@tibiagram/kill-stats'
-import { acrossWorlds, dueToday, forecast, raidChances, worldBossesOf, worldChances, type SpawnChance } from './spawnChances'
+import { acrossWorlds, dueToday, forecast, raidChances, todaySpawns, worldBossesOf, worldChances, type SpawnChance } from './spawnChances'
 
 // Spawns every 6 or 7 days, half each.
 const respawn: SpawnRespawn = { n: 100, unit: 'day', interval: [0, 0, 0, 0, 0, 0.5, 0.5], window: [6, 6, 7], kill: 0.9 }
@@ -79,6 +79,15 @@ test('dueToday: only the due ones, likeliest first, cut to `shown`', () => {
   const r = dueToday([c('a', 'window', 0.1), c('c', 'window', 0.3), c('d', 'early', 0.9), c('e', 'window', 0.2), c('f', 'unknown', 0.5)], 2)
   expect(r.due.map((x) => x.key)).toEqual(['c', 'e'])
   expect(r.dueTotal).toBe(3)
+})
+
+test('todaySpawns: a world boss seen today is listed first, even when the model no longer expects it', () => {
+  const c = (key: string, phase: SpawnChance['phase'], chance: number) => ({ key, phase, chance, lastKill: null }) as unknown as SpawnChance
+  const seen = new Map([['leo', { spawned: true, at: '2026-12-23T17:20:00Z' }]])
+  const r = todaySpawns([], [c('a', 'window', 0.4), c('leo', 'early', 0)], ['a', 'leo'], seen, '2026-12-23')
+  expect(r.due.map((x) => x.key)).toEqual(['leo', 'a'])
+  expect(r.spawned.get('leo')).toEqual({ state: 'spawned', at: '2026-12-23T17:20:00Z' })
+  expect(r.spawned.has('a')).toBe(false)
 })
 
 test('worldBossesOf keeps only the world bosses', () => {
@@ -177,6 +186,22 @@ describe('raidChances', () => {
     expect(raidChances(raids, chances)).toEqual([
       { raid: { key: 'zzaion', name: 'Orcs raid on Zzaion' }, boss: 'chizzoron', chance: 0.3 },
       { raid: { key: 'fer', name: 'Ferumbras Raid' }, boss: 'ferumbras', chance: 0.05 },
+    ])
+  })
+
+  test('a raid that brings a world boss is left to the world bosses', () => {
+    const raids = [
+      { key: 'zzaion', name: 'Orcs raid on Zzaion', bosstiary: ['zulazza', 'chizzoron'] },
+      { key: 'panther', name: 'Midnight Panther in Tiquanda', bestiary: ['midnightpanther'] },
+      { key: 'again', name: 'Another panther raid', bestiary: ['midnightpanther'] },
+    ]
+    const chances = [
+      { key: 'zulazza', chance: 0.1 },
+      { key: 'chizzoron', chance: 0.3 },
+      { key: 'midnightpanther', chance: 0.2 },
+    ]
+    expect(raidChances(raids, chances, ['zulazza'])).toEqual([
+      { raid: { key: 'again', name: 'Another panther raid' }, boss: 'midnightpanther', chance: 0.2 },
     ])
   })
 })

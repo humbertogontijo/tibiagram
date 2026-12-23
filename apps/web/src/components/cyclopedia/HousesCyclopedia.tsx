@@ -13,6 +13,7 @@ import { auctionSortKey, GUILDHALL, houseDetails, SHOP, townStates, useHouses, u
 import { fmt, fmtDate, useT } from '../../i18n'
 import { ClientPanel } from '../ClientPanel'
 import { mapHref } from '../map/mapLinks'
+import { HouseFollow } from '../../observer/HouseFollow'
 import { HouseMap } from './HouseMap'
 import './cyclopedia.css'
 
@@ -198,7 +199,7 @@ const dateTime = (iso: string) => fmtDate(iso, { day: 'numeric', month: 'short',
 /** The house picked: the map, its facts, and its state on the world in full. */
 function HouseDetailsView({ house, floors, world }: { house: HouseRow; floors: number[][]; world: string }) {
   const t = useT()
-  const [id, , town, rent, beds, size, flags, x, y, z] = house
+  const [id, name, town, rent, beds, size, flags, x, y, z] = house
   const details = useLoaded(world ? `${world}:${id}` : '', () => houseDetails(world, id))
   const d = details.value
   const entrance = useMemo(() => [x, y, z] as [number, number, number], [x, y, z])
@@ -212,6 +213,7 @@ function HouseDetailsView({ house, floors, world }: { house: HouseRow; floors: n
         <a className="btn btn-sm" href={`https://www.tibia.com/community/?subtopic=houses&page=view&world=${encodeURIComponent(world)}&houseid=${id}`} target="_blank" rel="noreferrer">
           Tibia.com
         </a>
+        <HouseFollow key={`${world}:${id}`} houseId={id} name={name} town={town} world={world} />
       </div>
       <dl className="house-facts">
         <dt>{t('houses.town')}</dt>

@@ -13,6 +13,7 @@ export const EVENT_TIES: Record<string, { achievement?: readonly string[]; besti
   'The Lightbearer': { bestiary: ['duskbringer', 'shadowhound', 'heraldofgloom', 'acolyteofdarkness', 'nightslayer', 'doomsdaycultist', 'midnightwarrior', 'brideofnight', 'midnightspawn', 'baneoflight'] },
   'Winterlight Solstice': { achievement: ['480', '481'], bestiary: ['animatedsnowman', 'balefulbunny', 'percht', 'schiach'] },
   Christmas: { achievement: ['112', '118'], bestiary: ['grynchclangoblin'] },
+  'Month of Pranks': { bestiary: ['undeadjester'] },
   Halloween: { achievement: ['139'] },
   'Flower Month': { achievement: ['73', '253'], bestiary: ['dryad'] },
 }

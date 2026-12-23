@@ -9,7 +9,8 @@
  *   last two sign without the site ever holding the key. The player acts as the character selected
  *   in the account menu.
  * - Publishing: signed events go to an outbox in this browser and out to the relays when online;
- *   ones that expired before they could go are dropped. Readings signed offline go out later.
+ *   ones that expired before they could go are dropped. Readings signed offline go out later
+ *   (`outbox.ts` keeps them, `hooks.ts` tries again).
  * - Relays: expiring events only go to relays whose NIP-11 document lists NIP-40. How each one is
  *   doing (answered, unreachable, took or turned down a post) is noted for Account (`relayHealth.ts`).
  */
@@ -23,9 +24,9 @@ import { getActiveCharacter, getCharacters, type Character } from '../data/chara
 import { bunkerSession, characterSecret, isRelayUrl, localSecret, nostrSettings, setBunkerSession, setCharacterSecret, setLocalSecret, setNostrSettings } from './settings'
 import type { BunkerSigner } from 'nostr-tools/nip46'
 import { setProfileLists } from './profileLists'
+import { readOutbox, writeOutbox } from './outbox'
 import { noteRelay } from './relayHealth'
 
-const OUTBOX_KEY = 'tibiagram.nostrOutbox'
 /** How long a query waits for slow relays. */
 const QUERY_WAIT_MS = 4_000
 
@@ -394,23 +395,6 @@ export const naddrOf = (e: SignedEvent) =>
   nip19.naddrEncode({ kind: e.kind, pubkey: e.pubkey, identifier: tagValue(e, 'd') ?? '', relays: relays().slice(0, 2) })
 
 // ---- the outbox
-
-function readOutbox(): SignedEvent[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(OUTBOX_KEY) ?? '[]') as unknown
-    return Array.isArray(raw) ? (raw as SignedEvent[]) : []
-  } catch {
-    return []
-  }
-}
-function writeOutbox(list: SignedEvent[]) {
-  try {
-    if (list.length) localStorage.setItem(OUTBOX_KEY, JSON.stringify(list))
-    else localStorage.removeItem(OUTBOX_KEY)
-  } catch {
-    // Not kept: what's in memory still goes out this time.
-  }
-}
 
 const expiredNow = (e: ShareEvent) => {
   const x = tagValue(e, 'expiration')

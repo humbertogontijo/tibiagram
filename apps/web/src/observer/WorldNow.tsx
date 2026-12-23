@@ -17,7 +17,7 @@ import { RAID_ON_MS, RAID_SUBAREA_LEAD_MS, worldActivity, type AllNotifications,
 import { METRIC_SINGULAR, type AnyEntry, type Catalog, type OutfitEntry } from '../data/catalog'
 import { useCharacters, type Character } from '../data/characters'
 import { useCatalogState } from '../data/CatalogProvider'
-import { activityOffers, miniWorldChange, possibleRaids, raidBroadcasts, raidOf, type Offer, type RelatedEntry } from '../lib/observerLinks'
+import { activityOffers, miniWorldChange, possibleRaids, possibleSubareas, raidBroadcasts, raidOf, type Offer, type RelatedEntry } from '../lib/observerLinks'
 import { completeAddons } from '../lib/insights'
 import { useOpenEntry } from '../components/OpenEntry'
 import { EntryArt } from '../components/Slot'
@@ -433,7 +433,7 @@ function PanelBody({
         </p>
       )}
       {guess && <RaidUnknown />}
-      {item.kind === 'raid' && item.stage && <RaidTimeline catalog={catalog} item={item} known={!!raidName} />}
+      {item.kind === 'raid' && item.stage && <RaidTimeline catalog={catalog} item={item} known={!!raidName} possible={possible} />}
       {item.kind === 'raid' && item.detail && (
         <p className="world-now-about">
           <PlaceMapLink place={item.detail}>{t('map.raidOnMap')}</PlaceMapLink>
@@ -499,9 +499,10 @@ type Moment = {
  * A raid, as it went or will go, one moment a line: its area revealed, its subarea, its start with
  * the first broadcast (the one Observer reports, at the start), the broadcasts after it (TibiaWiki's,
  * in order, with no time: the wiki's timing can be off by minutes), and when it's likely over.
- * Moments still to come are muted; a guessed time has a "~".
+ * Moments still to come are muted; a guessed time has a "~"; a past stage Observer never reported is left out. Until the subarea is revealed, it names
+ * the ones the `possible` raids happen in.
  */
-function RaidTimeline({ catalog, item, known }: { catalog: Catalog; item: WorldActivity; known: boolean }) {
+function RaidTimeline({ catalog, item, known, possible }: { catalog: Catalog; item: WorldActivity; known: boolean; possible?: RaidEntry[] }) {
   const t = useT()
   const start = item.start ? Date.parse(item.start) : NaN
   const hasStart = Number.isFinite(start)
@@ -521,26 +522,34 @@ function RaidTimeline({ catalog, item, known }: { catalog: Catalog; item: WorldA
   const reached = item.stage === 'started' ? later.reduce((last, b, i) => (b.ms != null && b.ms <= now ? i : last), -1) : -1
   const laterState = (i: number): Moment['state'] =>
     item.stage !== 'started' ? state('started') : i < reached ? 'done' : i === reached ? 'now' : 'next'
+  // A stage Observer never reported isn't listed once the raid has started: it may not have happened
+  // (a raid in the first hour after server save is only reported at its start).
+  const begun = item.stage === 'started' || item.stage === 'over'
+  const areaShown = !!item.revealed?.area
+  const subareaShown = !!item.revealed?.subarea || !begun
   const subAt = item.revealed?.subarea ? Date.parse(item.revealed.subarea) : hasStart ? start - RAID_SUBAREA_LEAD_MS : NaN
-  const moments: Moment[] = [
-    {
+  const places = item.subarea ? [] : possibleSubareas(possible ?? [])
+  const all: (Moment | false)[] = [
+    areaShown && {
       key: 'area',
-      at: item.revealed?.area ? timeSec(Date.parse(item.revealed.area)) : '',
+      at: at(Date.parse(item.revealed!.area!)),
       label: t('world.stageArea'),
       detail: item.area,
       state: state('area'),
     },
-    {
+    subareaShown && {
       key: 'subarea',
       at: Number.isFinite(subAt) ? at(subAt, !item.revealed?.subarea) : '',
       label: t('world.stageSubarea'),
-      detail: item.subarea || undefined,
+      detail: item.subarea || (places.length ? t('world.knownSubareas', { places: places.join(', ') }) : undefined),
       state: state('subarea'),
     },
     {
       key: 'started',
       at: hasStart ? at(start) : '',
       label: t('world.stageStarted'),
+      // Where, when no line above says it.
+      detail: [!areaShown && !subareaShown && item.area, !subareaShown && item.subarea].filter(Boolean).join(' · ') || undefined,
       quote: item.message,
       state: reached >= 0 ? 'done' : state('started'),
     },
@@ -550,6 +559,7 @@ function RaidTimeline({ catalog, item, known }: { catalog: Catalog; item: WorldA
       ? [{ key: 'over', at: at(start + RAID_ON_MS, true), label: t('world.stageOver'), state: state('over') } satisfies Moment]
       : []),
   ]
+  const moments = all.filter((m) => m !== false)
   return (
     <div className="world-now-timeline-wrap">
       <ol className="world-now-timeline" aria-label={t('world.stages')}>

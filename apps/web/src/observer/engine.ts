@@ -89,7 +89,7 @@ type Stored = {
   live?: ObserverLiveData
   /** Raids and mini world changes seen on watched worlds, kept a few days (Observer has no history). */
   activityLog?: ActivityLogEntry[]
-  /** The newest offline training report per vocation (Observer drops them after a while). */
+  /** The newest offline training report per character (Observer drops them after a while). */
   training?: OfflineTrainingData[]
   /** Each raid type's first broadcast, by `raidTypeId` (`/Raids/RaidTypeInformation`; they don't change). */
   raidTypes?: Record<string, string>
@@ -200,15 +200,17 @@ const low = (v: string) => v.trim().toLowerCase()
 const mwcKey = (m: MiniWorldChangeNotification) => `${low(m.world)}|${low(m.title)}`
 const raidKey = (r: RaidAnnouncementNotification) => `${low(r.worldName)}|${r.raidId}|${r.category ?? ''}|${r.subareaName ?? ''}`
 const eventKey = (e: EventNotification) => low(`${e.eventTitle ?? ''}|${e.eventSubtitle ?? ''}`)
+/** The same event, on the same world as far as both say (a global one, or an older shared copy, names none). */
+const sameEvent = (a: EventNotification, b: EventNotification) =>
+  eventKey(a) === eventKey(b) && (!a.worldName || !b.worldName || low(a.worldName) === low(b.worldName))
 
 /** `all` with the shared facts it doesn't have yet (the account's own win). */
 function withShared(all: AllNotifications, shared: Awaited<ReturnType<typeof sharedFacts>>): AllNotifications {
   const mwcs = new Set((all.miniWorldChanges ?? []).map(mwcKey))
   const raids = new Set((all.raidAnnouncements ?? []).map(raidKey))
-  const known = new Set((all.events ?? []).map(eventKey))
   const miniWorldChanges = shared.miniWorldChanges.filter((m) => !mwcs.has(mwcKey(m)))
   const raidAnnouncements = shared.raidAnnouncements.filter((r) => !raids.has(raidKey(r)))
-  const events = shared.events.filter((e) => !known.has(eventKey(e)))
+  const events = shared.events.filter((e) => !(all.events ?? []).some((own) => sameEvent(own, e)))
   if (!miniWorldChanges.length && !raidAnnouncements.length && !events.length) return all
   return {
     ...all,
@@ -648,8 +650,8 @@ async function handle(req: BridgeRequest): Promise<unknown> {
       return state()
     }
     case 'addAccount': {
-      const value = normalizeAppToken(req.appToken)
-      const res = await withBearer((bearerToken) => call('accountAddAccountLink', { bearerToken, body: { value } }))
+      const accessToken = normalizeAppToken(req.appToken)
+      const res = await withBearer((bearerToken) => call('accountAddAccountLink', { bearerToken, body: { accessToken } }))
       if (res?.status !== 'success') throw new BridgeError(loginStatusMessage(res?.status ?? 'unknown'), 'loginFailed')
       // Its characters join the list.
       characters = null

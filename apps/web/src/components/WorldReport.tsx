@@ -25,8 +25,9 @@ import type { Author } from '../nostr/trust'
 import { useObserverLive } from '../observer/useObserver'
 import { GuideStateText } from './GuideState'
 import { guideStateAt, guideStateLine } from '../lib/guideStates'
-import { TileGrid, WorldNow, type PlainTile } from '../observer/WorldNow'
+import { WorldNow } from '../observer/WorldNow'
 import { listedOffers } from './EventCalendar'
+import { PlaceTiles, placeOf, usePlaceIndex, type PlaceTile } from './PlaceTiles'
 import { GameInputButton, GameInputDialog, type GameInputTabs } from './GameInput'
 import { IconAlert, IconCheck, IconCopy, IconEdit, IconInfo, IconPaste, IconX } from './icons'
 import { AuthorName, SharedStampLabel } from './NostrAuthor'
@@ -513,23 +514,26 @@ export function ReadFoot({ character, children }: { character: Character; childr
   )
 }
 
-/** Every mini world change with its offers as tiles, the ones with most missing first. */
+/** Every mini world change with its offers as tiles, by area and subarea. */
 export function AllMiniWorldChanges({ catalog, character }: { catalog: Catalog; character: Character | null }) {
   const t = useT()
-  const tiles = useMemo<PlainTile[]>(
+  const index = usePlaceIndex()
+  const tiles = useMemo<PlaceTile[]>(
     () =>
-      (catalog.mwc ?? [])
-        .map((m) => ({ m, offers: listedOffers(catalog, m, character) }))
-        .sort(
-          (a, b) =>
-            b.offers.filter((o) => !o.owned).length - a.offers.filter((o) => !o.owned).length ||
-            b.offers.length - a.offers.length ||
-            a.m.name.localeCompare(b.m.name),
-        )
-        .map(({ m, offers }) => ({ key: m.key, title: m.name, line: m.location, pin: !!m.location, offers })),
-    [catalog, character],
+      index
+        ? (catalog.mwc ?? []).map((m) => ({
+            key: m.key,
+            title: m.name,
+            line: m.location,
+            pin: !!m.location,
+            offers: listedOffers(catalog, m, character),
+            place: placeOf(index, m.location),
+          }))
+        : [],
+    [catalog, character, index],
   )
-  return <TileGrid catalog={catalog} tiles={tiles} name={character?.name ?? t('events.you')} />
+  if (!index) return <p className="muted">{t('common.loading')}</p>
+  return <PlaceTiles catalog={catalog} tiles={tiles} name={character?.name ?? t('events.you')} />
 }
 
 /** "All mini world changes": every one in a dialog, like "All world changes". */

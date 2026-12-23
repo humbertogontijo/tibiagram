@@ -255,6 +255,8 @@ export type RaidEntry = {
   /** As Observer names the area and subarea ("Edron", "Edron Surroundings"). */
   area: string
   subarea?: string
+  /** Observer's `raidTypeId`s for it, as far as we know them. */
+  typeIds?: number[]
   /** Its broadcasts, in order; none for an unannounced raid. */
   messages?: string[]
   /** When each broadcast comes, in seconds after the first (TibiaWiki's, can be off by minutes); null where the wiki gives none. */
@@ -262,8 +264,9 @@ export type RaidEntry = {
   /**
    * The event it only happens during: `key` is the catalog's event (its windows say when), absent
    * for one the catalog doesn't list, like a past anniversary, so the raid isn't expected again.
+   * `windows`: the raid's own dates, instead of the event's (Grynch goblins come for 8 days of Christmas).
    */
-  event?: { name: string; key?: string }
+  event?: { name: string; key?: string; windows?: EventWindow[] }
   bestiary?: string[]
   bosstiary?: string[]
 }

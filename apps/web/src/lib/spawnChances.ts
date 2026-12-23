@@ -209,23 +209,88 @@ export function dueToday(chances: readonly SpawnChance[], shown = DUE_SHOWN): { 
 /** A raid whose boss the spawn model covers, with the chance it comes today: its likeliest boss's. */
 export type RaidChance = { raid: { key: string; name: string }; boss: string; chance: number }
 
+/** The creatures a raid brings, bosstiary first. */
+export function raidCreatures(raid: { bestiary?: string[]; bosstiary?: string[] }): string[] {
+  return [...(raid.bosstiary ?? []), ...(raid.bestiary ?? [])]
+}
+
 /**
  * The raids the spawn model can say something about (those bringing a boss or rare creature it
- * tracks: Ferumbras, Orshabaal, Zulazza…), likeliest first; raids with no chance today left out.
+ * tracks: Midnight Panther, Grandfather Tridian…), likeliest first; raids with no chance today left
+ * out. A raid that brings one of `worldBosses` is left out too: that boss is listed with the world
+ * bosses, so the raid would only repeat it.
  */
 export function raidChances(
   raids: readonly { key: string; name: string; bestiary?: string[]; bosstiary?: string[] }[],
   chances: readonly Pick<SpawnChance, 'key' | 'chance'>[],
+  worldBosses: readonly string[] = [],
 ): RaidChance[] {
   const byKey = new Map(chances.map((c) => [c.key, c.chance]))
+  const bosses = new Set(worldBosses)
   const out: RaidChance[] = []
   for (const raid of raids) {
+    const creatures = raidCreatures(raid)
+    if (creatures.some((k) => bosses.has(k))) continue
     let best: { boss: string; chance: number } | null = null
-    for (const k of [...(raid.bosstiary ?? []), ...(raid.bestiary ?? [])]) {
+    for (const k of creatures) {
       const c = byKey.get(k)
       if (c != null && c > 0 && (!best || c > best.chance)) best = { boss: k, chance: c }
     }
     if (best) out.push({ raid: { key: raid.key, name: raid.name }, ...best })
   }
-  return out.sort((a, b) => b.chance - a.chance || a.raid.name.localeCompare(b.raid.name))
+  const seen = new Set<string>()
+  return out
+    .sort((a, b) => b.chance - a.chance || a.raid.name.localeCompare(b.raid.name))
+    .filter((r) => !seen.has(r.boss) && !!seen.add(r.boss))
+}
+
+/** A spawn known today: it spawned, or its raid is coming. `at`: when its raid starts or started. */
+export type Spawned = { state: 'spawned' | 'coming'; at: string | null }
+
+/** A raid seen today, as the spawn chances read it. */
+export type SeenSpawn = { spawned: boolean; at: string | null }
+
+/**
+ * Today's spawn chances lists on Today: the world bosses likely today and the raids likeliest today,
+ * with the ones seen today first. One seen today (its raid, or a kill today) is listed even when the
+ * model no longer expects it.
+ */
+export function todaySpawns(
+  raids: readonly { key: string; name: string; bestiary?: string[]; bosstiary?: string[] }[],
+  chances: readonly SpawnChance[],
+  worldBosses: readonly string[],
+  seen: ReadonlyMap<string, SeenSpawn>,
+  today: string,
+): { spawned: Map<string, Spawned>; due: SpawnChance[]; dueTotal: number; raids: RaidChance[] } {
+  const spawned = new Map<string, Spawned>()
+  for (const c of chances) {
+    const s = seen.get(c.key)
+    if (s) spawned.set(c.key, { state: s.spawned ? 'spawned' : 'coming', at: s.at })
+    else if (c.lastKill === today) spawned.set(c.key, { state: 'spawned', at: null })
+  }
+  const known = (key: string) => spawned.has(key)
+  const bosses = worldBossesOf(chances, worldBosses)
+  const likely = bosses.filter((c) => c.phase === 'window' || known(c.key))
+  const due = likely
+    .sort((a, b) => Number(known(b.key)) - Number(known(a.key)) || b.chance - a.chance)
+    .slice(0, DUE_SHOWN)
+  const likelyRaids = raidChances(raids, chances, worldBosses)
+  const listed = new Set(likelyRaids.map((r) => r.raid.key))
+  const bossSet = new Set(worldBosses)
+  const extra: RaidChance[] = []
+  for (const raid of raids) {
+    if (listed.has(raid.key)) continue
+    const creatures = raidCreatures(raid)
+    if (creatures.some((k) => bossSet.has(k))) continue
+    const boss = creatures.find((k) => known(k))
+    if (!boss || [...likelyRaids, ...extra].some((r) => r.boss === boss)) continue
+    extra.push({ raid: { key: raid.key, name: raid.name }, boss, chance: 0 })
+  }
+  const raidList = [...likelyRaids, ...extra].sort((a, b) => Number(known(b.boss)) - Number(known(a.boss)) || b.chance - a.chance)
+  return { spawned, due, dueTotal: likely.length, raids: raidList }
+}
+
+/** The raid that brings `boss`, when one does. */
+export function raidOfBoss<R extends { bestiary?: string[]; bosstiary?: string[] }>(raids: readonly R[], boss: string): R | undefined {
+  return raids.find((r) => raidCreatures(r).includes(boss))
 }

@@ -143,7 +143,7 @@ export function MonsterCheckerProvider({ children }: { children: ReactNode }) {
   // Bewitched turns on by itself in its yearly window (the catalog's TibiaWiki dates) or when
   // Observer (once linked) reports it; the switch covers CipSoft moving it.
   const live = useObserverLive()
-  const observerBewitched = isEventActive(live.all, 'bewitched')
+  const observerBewitched = isEventActive(live.all, 'bewitched', world)
   const bewitchedRun = eventRunAt(catalog?.event?.find((e) => e.key === 'bewitched')?.windows ?? [], now)
   const autoBewitched = observerBewitched || bewitchedRun !== null
   const bewitched = prefs.bewitched || autoBewitched

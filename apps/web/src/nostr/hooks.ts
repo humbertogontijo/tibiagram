@@ -7,6 +7,7 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import type { GuideReport } from '@tibiagram/shared/worldStatus'
 import type { AllNotifications, EventNotification, SharedRef } from '@tibiagram/tibia-observer'
 import type { Vote } from '../data/votes'
+import type { ShareOutcome } from './publishing'
 import type { SharedMarketReading, Sharer, SharedWorldDay } from './shared'
 import type { MarketReading } from '../share/kinds/market'
 import { t } from '../i18n'
@@ -14,10 +15,10 @@ import { notifyToast } from '../lib/toast'
 import { serverDay, worldKey } from '../share/day'
 import { addImported, clearImported, readImported, useImported } from '../data/imported'
 import { allFollowed, nostrSettings, setMuted, setNostrSettings, setFollowed, useNostrSettings } from './settings'
-import { getActiveCharacter } from '../data/characters'
+import { getActiveCharacter, getCharacters } from '../data/characters'
+import { verificationOf } from '../data/verification'
+import { readOutbox } from './outbox'
 
-/** Same outcomes as `publishing.addToDay` / `ShareOutcome` (kept here so the Nostr bundle stays lazy). */
-type ShareOutcome = 'posted' | 'queued' | 'already' | 'unverified'
 
 /**
  * How often a shown world's day is asked for again. Watched live (below), that's a cache hit; with
@@ -203,8 +204,8 @@ export async function sharedFacts(worlds: string[]): Promise<Pick<AllNotificatio
   const list = worlds.length ? await (await import('./shared')).loadWorldDays(worlds) : []
   for (const d of list) days.set(keyOf(d.world), { at: Date.now(), day: d })
   emit()
-  // Events aren't per world: each once, as the first world's players saw it.
-  const events = new Map(list.flatMap((d) => d.events).reverse().map((e) => [`${e.eventCategory}|${e.eventTitle}`, e]))
+  // A global event is on every world: each once, as the first world's players saw it.
+  const events = new Map(list.flatMap((d) => d.events).reverse().map((e) => [`${e.eventCategory}|${e.eventTitle}|${e.worldName ?? ''}`, e]))
   return {
     miniWorldChanges: list.flatMap((d) => d.miniWorldChanges),
     raidAnnouncements: list.flatMap((d) => d.raidAnnouncements),
@@ -252,12 +253,12 @@ function tellAutoShare(world: string, outcome: ShareOutcome): void {
   const at = toldAt.get(key)
   if (at != null && Date.now() - at < TELL_FAIL_MS) return
   toldAt.set(key, Date.now())
-  const msg = outcome === 'queued' ? t('sd.queued') : outcome === 'unverified' ? t('sd.unverified', { world }) : t('sd.failed')
+  const msg = outcome === 'queued' ? t('sd.queued') : outcome === 'unverified' ? t('sd.unverified', { world }) : t(outcome === 'unsigned' ? 'sd.unsigned' : 'sd.failed')
   notifyToast(msg)
 }
 
 /** Clears automatic-share toast dedupe (e.g. when the player turns sharing on again). */
-export function resetAutoShareToasts(): void {
+function resetAutoShareToasts(): void {
   toldAt.clear()
 }
 
@@ -327,11 +328,60 @@ export function publishFactsLater(all: Partial<AllNotifications>, worlds: string
     .catch(() => notifyToast(t('sd.failed')))
 }
 
+/** The worlds the player can post about: where one of their characters is verified. */
+const postWorlds = (): string[] =>
+  getCharacters().flatMap((c) => {
+    const label = c.source.kind !== 'shared' ? verificationOf(c) : null
+    return label ? [label.world] : []
+  })
+
+/** Posts what the player input today that isn't out yet, when sharing is automatic. */
+function shareInput(): void {
+  const worlds = postWorlds()
+  if (worlds.length) publishFactsLater({}, worlds)
+}
+
 /**
- * Posts the player's own day on `world` by hand (Network → Send): posted, waiting in the outbox for a
- * relay, already out as it is, or not sent because none of their characters on that world is verified.
+ * Shares today as it is now: a character was just verified, or sharing just turned on. What was input
+ * goes out at once, and Observer is asked again for its facts (its poll posts them).
  */
-export async function shareDayByHand(world: string, reports: GuideReport[], all: Partial<AllNotifications> | null): Promise<'posted' | 'queued' | 'already' | 'unverified'> {
+export function shareNow(): void {
+  if (!nostrSettings().share) return
+  resetAutoShareToasts()
+  shareInput()
+  repoll()
+}
+
+/** Sends what waits in the outbox again now. */
+export const retryOutbox = async (): Promise<void> => (await import('./client')).flush()
+
+const TEND_MS = 60_000
+/** While relays keep turning the outbox down, it waits twice as long each time, up to this. */
+const RETRY_MAX_MS = 15 * 60_000
+
+/**
+ * Keeps sharing going by itself (call once at startup): each minute the page is visible, posts what
+ * isn't out yet, and sends the outbox again.
+ */
+export function startSharing(): void {
+  let wait = TEND_MS
+  let retryAt = 0
+  const tend = () => {
+    if (document.hidden) return
+    shareInput()
+    if (!readOutbox().length) wait = TEND_MS
+    else if (Date.now() >= retryAt) {
+      retryAt = Date.now() + wait
+      wait = Math.min(wait * 2, RETRY_MAX_MS)
+      void retryOutbox().catch(() => {})
+    }
+  }
+  window.setInterval(tend, TEND_MS)
+  tend()
+}
+
+/** Posts the player's own day on `world` by hand (Network → Send); how it went is also on the day's record (`myDay.ts`). */
+export async function shareDayByHand(world: string, reports: GuideReport[], all: Partial<AllNotifications> | null): Promise<ShareOutcome> {
   const result = await (await import('./publishing')).publishByHand(world, reports, all)
   void refreshSharedDay(world)
   return result

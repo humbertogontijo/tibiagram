@@ -12,10 +12,9 @@
  *   Lion of War outfit. Its art is the first of those still missing, then a Demon Trophy.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { normalizeLookup, STEP_LABEL, type Catalog, type MountEntry, type OutfitEntry } from '../data/catalog'
+import { normalizeLookup, type Catalog, type MountEntry, type OutfitEntry } from '../data/catalog'
 import type { Character } from '../data/characters'
 import type { Offer } from '../lib/observerLinks'
-import { bossPlan } from '../lib/planner'
 import { assetUrl } from '../lib/paths'
 import { DREAM_SCAR_BOSSES, dreamScarBoss, dreamScarOffset, dromeRotation, type DreamScarDay } from '../lib/rotations'
 import { useDreamScarOffset } from '../data/dreamScar'
@@ -23,8 +22,6 @@ import { OfferGrid } from '../observer/WorldNow'
 import { listedOffers } from './EventCalendar'
 import { Tile, Tiles } from './ds'
 import { openRowProps } from './OpenEntry'
-import { CategoryIcon } from './CategoryIcon'
-import { IconCheck } from './icons'
 import { IconInfo } from './icons'
 import { Popover } from './Popover'
 import { MonsterArt, MountArt, OutfitArt } from './LookSprite'
@@ -97,22 +94,6 @@ function useDreamScarCard(catalog: Catalog, character: Character, now: number): 
   const bossKey = keyOf(scar.boss)
   const boss = bossKey ? catalog.index.bosstiary.get(bossKey) : undefined
   const offers = useMemo(() => listedOffers(catalog, keysOf(catalog, DREAM_SCAR), character), [catalog, character])
-  // Whether the character still needs today's boss: on Izcandar's day, any of his three forms.
-  const need = useMemo(() => {
-    const today = [scar.boss, ...(scar.boss === IZCANDAR ? IZCANDAR_FORMS : [])].map(keyOf)
-    const plan = bossPlan(catalog, character)
-    return today.map((k) => plan.find((i) => i.key === k)).find((i) => !!i)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [catalog, character, scar.boss])
-  const status = !boss
-    ? null
-    : need
-      ? t(need.key === boss.key ? 'rot.dreamScarNeed' : 'rot.dreamScarNeedForm', {
-          name: need.name,
-          n: need.gain,
-          step: STEP_LABEL.bosstiary[need.to ?? 1]!,
-        })
-      : t('rot.dreamScarDone')
   return {
     key: 'dream-scar',
     art: boss ? <MonsterArt metric="bosstiary" entry={boss} /> : null,
@@ -122,12 +103,7 @@ function useDreamScarCard(catalog: Catalog, character: Character, now: number): 
     offersOf: t('rot.dreamScarTitle'),
     offers,
     action: boss && <MonsterMapLink monster={boss.key} />,
-    children: (
-      <>
-        {status && <Status metric={need ? 'bosstiary' : null}>{status}</Status>}
-        <span className="tile-sub">{t('rot.dreamScarNext', { boss: nextBoss })}</span>
-      </>
-    ),
+    children: <span className="tile-sub">{t('rot.dreamScarNext', { boss: nextBoss })}</span>,
   }
 }
 
@@ -141,7 +117,6 @@ function useDromeCard(catalog: Catalog, character: Character, now: number): Card
   const missing = (metric: 'mount' | 'outfit') => offers.find((o) => o.metric === metric && !o.owned)
   const mount = missing('mount')
   const outfit = missing('outfit')
-  const reward = mount ?? outfit
   const art = mount ? (
     <MountArt mount={catalog.index.mount.get(mount.key) as MountEntry} />
   ) : outfit ? (
@@ -156,12 +131,7 @@ function useDromeCard(catalog: Catalog, character: Character, now: number): Card
     title: t('rot.dromeRotation', { n: drome.number }),
     offersOf: t('rot.drome'),
     offers,
-    children: (
-      <>
-        <Status metric={reward?.metric ?? null}>{reward ? t('rot.dromeNextReward', { name: reward.name }) : t('rot.dromeAllRewards')}</Status>
-        <span className="tile-sub">{t('rot.dromeEnds', { date: ends, n: days })}</span>
-      </>
-    ),
+    children: <span className="tile-sub">{t('rot.dromeEnds', { date: ends, n: days })}</span>,
   }
 }
 
@@ -242,19 +212,6 @@ function DreamScarTip({
           </>
         )}
       </Popover>
-    </span>
-  )
-}
-
-/**
- * Whether the character still has something to get here, in the offer counter's colours: the
- * category of what's missing in its orange, or a check in green when there's nothing left.
- */
-function Status({ metric, children }: { metric: Offer['metric'] | null; children: ReactNode }) {
-  return (
-    <span className={`small rotation-status${metric ? '' : ' done'}`}>
-      {metric ? <CategoryIcon category={metric} /> : <IconCheck />}
-      {children}
     </span>
   )
 }

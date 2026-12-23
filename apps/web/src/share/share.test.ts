@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools/pure'
 import { GUIDE_ANSWERS } from '@tibiagram/shared/worldStatus'
 import { newCharacter } from '../data/characters'
-import { mergeDay, ownFacts } from '../nostr/publishing'
+import { ownFacts } from '../nostr/publishing'
+import { mergeDay } from './mergeDay'
 import { pickFacts, pickGuide, type TrustContext } from '../nostr/trust'
 import { serverDay, worldDayFilter } from './day'
 import { KIND, type ShareEvent, type SignedEvent } from './event'
@@ -169,6 +170,26 @@ describe("a player's day post", () => {
     expect(back.guide).toEqual([report()])
     expect(back.raidAnnouncements[0]!.ruleIds).toEqual([])
     expect(back.events.map((x) => x.eventTitle)).toEqual(['Rapid Respawn'])
+  })
+
+  test('a world event stays in its own world\'s post', () => {
+    const event = (eventTitle: string, worldName: string | null) => ({ eventCategory: 'worldQuest', eventTitle, eventSubtitle: '', worldName })
+    const events = [event('Here', 'Antica'), event('There', 'Secura'), event('Everywhere', null)]
+    const e = dayCodec.toEvent(mergeDay(EMPTY, ownFacts({ events }, 'Antica')), NOW)
+    expect(dayCodec.fromEvent(e, NOW)!.events.map((x) => [x.eventTitle, x.worldName])).toEqual([['Here', 'Antica'], ['Everywhere', undefined]])
+    const forged = { ...e, content: JSON.stringify({ events: [event('There', 'Secura')] }) }
+    expect(dayCodec.fromEvent(forged, NOW)!.events).toEqual([])
+  })
+
+  test("a started raid's broadcast goes with it, and stays when a later poll lacks it", () => {
+    const started = { ...all.raidAnnouncements[0]!, raidTypeId: 2257, category: 'raidStarted' }
+    const named = { ...started, startMessage: 'Once more, the sinister Sir Leopold leads his henchmen.' }
+    const day = mergeDay(mergeDay(EMPTY, { raidAnnouncements: [named] }), { raidAnnouncements: [started] })
+    expect(dayCodec.fromEvent(dayCodec.toEvent(day, NOW), NOW)!.raidAnnouncements[0]!.startMessage).toBe(named.startMessage)
+    const [a, b] = [signer(), signer()]
+    const ev = (who: ReturnType<typeof signer>, r: typeof started) => ({ event: who.sign(dayCodec.toEvent({ ...EMPTY, raidAnnouncements: [r] }, NOW)), fact: [r] })
+    const got = pickFacts({ followed: new Set(), mutes: new Set(), verifiedOn: () => 'Knightly' }, [], [ev(a, started), ev(b, named)])
+    expect(got.raidAnnouncements.map((r) => r.startMessage)).toEqual([named.startMessage])
   })
 
   test('a newer reading of a change replaces the older; the same facts again change nothing', () => {

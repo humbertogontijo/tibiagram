@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
-import type { EventNotification } from '@tibiagram/tibia-observer'
+import type { EventNotification, RaidAnnouncementNotification } from '@tibiagram/tibia-observer'
 import type { EventEntry } from '@tibiagram/shared/siteData'
-import { eventCalendar, eventMonth } from './eventCalendar'
+import { eventCalendar, eventMonth, nimmersattEvents } from './eventCalendar'
 
 const ev = (key: string, name: string, from: [number, number], to: [number, number]): EventEntry => ({
   key,
@@ -40,6 +40,26 @@ test('Observer decides what is on: moved events, undated ones, and ones we do no
   expect(cal.now[0]!.observer?.eventSubtitle).toBe('Starts today')
   expect(keys(cal.upcoming)).toEqual(['winterlight', 'lightbearer'])
   expect(keys(cal.undated)).toEqual([])
+})
+
+test("Observer's Nimmersatt raid is Nimmersatt's Lair on now", () => {
+  const raid = (more: Partial<RaidAnnouncementNotification>): RaidAnnouncementNotification => ({
+    raidId: 1,
+    announcementDate: '2026-12-09T11:50:00Z',
+    startDate: '2026-12-09T12:00:00Z',
+    worldName: 'Deslumbra',
+    areaName: 'Carlin',
+    subareaName: null,
+    ruleIds: [],
+    ...more,
+  })
+  const on = (r: RaidAnnouncementNotification) => keys(eventCalendar(EVENTS, nimmersattEvents([r], 'Deslumbra', NOW), NOW).now)
+  expect(on(raid({ raidTypeId: 2241 }))).toEqual(['nimmersatt'])
+  expect(on(raid({ startMessage: 'The dragon Nimmersatt is distracted! Help to breach its lair! Join the heist at the coast north of Carlin!' }))).toEqual(['nimmersatt'])
+  expect(on(raid({ subareaName: 'Ice Islands' }))).toEqual(['nimmersatt'])
+  expect(on(raid({ raidTypeId: 1 }))).toEqual([])
+  expect(on(raid({ raidTypeId: 2241, worldName: 'Antica' }))).toEqual([])
+  expect(on(raid({ raidTypeId: 2241, startDate: '2026-12-09T10:00:00Z' }))).toEqual([])
 })
 
 test('coming up: every event that starts on the soonest start day', () => {

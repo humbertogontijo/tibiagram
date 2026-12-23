@@ -203,6 +203,38 @@ export function detectedBoot(data: ServerSaveData | null, world: string, nowMs: 
   return { boot: { hour, minute, second }, toMs }
 }
 
+/** The watcher gives up this long after server save (`DEADLINE_MS` in `@tibiagram/tibiadata`). */
+const SAVE_WATCH_MS = 6 * 3_600_000
+/** Right after server save, before the watcher's first reads land, the world is down for it anyway. */
+const SAVE_UNSEEN_MS = 15 * 60_000
+
+/**
+ * What the server-save watcher knows of `world` now. `offline`: the world went down for this server
+ * save and hasn't been seen back. `booted`: when it came back (`toMs`, the first time it was seen
+ * online; `fromMs`, the last time it was seen offline). Nothing else is known: the watcher stops
+ * once every world is back, so an outage later in the day isn't seen.
+ */
+export type WorldBootStatus =
+  | { state: 'offline'; sinceMs: number }
+  | { state: 'booted'; fromMs: number | null; toMs: number }
+  | null
+
+export function worldBootStatus(data: ServerSaveData | null, world: string, nowMs: number): WorldBootStatus {
+  if (!world) return null
+  const ss = lastServerSaveMs(nowMs)
+  const since = nowMs - ss
+  const current = !!data && Date.parse(data.serverSaveAt) === ss
+  if (!current) return since < SAVE_UNSEEN_MS ? { state: 'offline', sinceMs: ss } : null
+  const want = world.trim().toLowerCase()
+  const name = Object.keys(data.worlds).find((n) => n.trim().toLowerCase() === want)
+  const rec = name ? data.worlds[name] : undefined
+  if (!rec) return null
+  if (rec.bootedAt) return { state: 'booted', fromMs: rec.lastOfflineAt ? Date.parse(rec.lastOfflineAt) : null, toMs: Date.parse(rec.bootedAt) }
+  if (rec.offlineAt && !data.complete && since <= SAVE_WATCH_MS)
+    return { state: 'offline', sinceMs: Math.max(ss, Date.parse(rec.offlineAt)) }
+  return null
+}
+
 // ---- seasonal events ------------------------------------------------------------------------
 
 /**

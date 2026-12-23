@@ -5,6 +5,9 @@ import type { OfflineTrainingData } from './types'
 const H = 3600
 const rep = (p: Partial<OfflineTrainingData>): OfflineTrainingData => ({
   notificationId: 1,
+  world: 'Antica',
+  characterId: 10,
+  characterName: 'Main',
   date: '2026-12-09T10:00:00Z',
   vocation: 'knight',
   timeLeftSeconds: 6 * H,
@@ -14,11 +17,11 @@ const rep = (p: Partial<OfflineTrainingData>): OfflineTrainingData => ({
 const T0 = Date.parse('2026-12-09T10:00:00Z')
 
 describe('storedAtReport', () => {
-  it('reads filling reports either way Observer may mean them', () => {
-    expect(storedAtReport({ timeLeftSeconds: 6 * H, poolIsGrowing: true })).toBe(6 * H)
-    expect(storedAtReport({ timeLeftSeconds: H, poolIsGrowing: true })).toBe(11 * H)
-    expect(storedAtReport({ timeLeftSeconds: 11 * H, poolIsGrowing: true })).toBe(11 * H)
-    expect(storedAtReport({ timeLeftSeconds: H, poolIsGrowing: false })).toBe(H)
+  it('is what the report says, filling or draining', () => {
+    expect(storedAtReport({ timeLeftSeconds: 6 * H })).toBe(6 * H)
+    expect(storedAtReport({ timeLeftSeconds: H })).toBe(H)
+    expect(storedAtReport({ timeLeftSeconds: 11 * H })).toBe(11 * H)
+    expect(storedAtReport({ timeLeftSeconds: 13 * H })).toBe(TRAINING_POOL_MAX_S)
   })
 })
 
@@ -37,16 +40,16 @@ describe('trainingEstimate', () => {
 })
 
 describe('reports', () => {
-  it('keeps the newest per vocation', () => {
+  it('keeps the newest per character', () => {
     const old = rep({ notificationId: 1 })
     const knight = rep({ notificationId: 2, date: '2026-12-09T12:00:00Z' })
-    const druid = rep({ notificationId: 3, vocation: 'druid' })
-    expect(latestTrainingReports([old], [knight, druid])).toEqual([knight, druid])
+    const alt = rep({ notificationId: 3, characterId: 11 })
+    expect(latestTrainingReports([old], [knight, alt])).toEqual([knight, alt])
   })
-  it('belongs to a character only when no other tracked one shares its vocation', () => {
-    const reports = [rep({})]
-    expect(reportFor(reports, 'Knight', ['knight', 'druid'])).toBe(reports[0]!)
-    expect(reportFor(reports, 'knight', ['knight', 'knight'])).toBeNull()
-    expect(reportFor(reports, 'knight', [])).toBeNull()
+  it('finds a character\'s own, also with another of its vocation', () => {
+    const reports = [rep({}), rep({ characterId: 11 })]
+    expect(reportFor(reports, 11)).toBe(reports[1]!)
+    expect(reportFor(reports, '10')).toBe(reports[0]!)
+    expect(reportFor(reports, 12)).toBeNull()
   })
 })

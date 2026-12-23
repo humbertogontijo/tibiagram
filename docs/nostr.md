@@ -99,7 +99,7 @@ same `d`), so the day grows as they input more; it goes out again only when it c
 | `kind` | 36107 (free in the NIPs README table and `nostr-protocol/registry-of-kinds` on 2026-12-10) |
 | `d` and `w` | `<world>:<server day>`, lowercase, like `antica:2026-12-10` |
 | `world` and `day` tags | The world and the server day |
-| `content` | JSON `{ guide, miniWorldChanges, raids, events, market? }`: guide answers (change, sentence, when read, count), Observer's facts without their rules, and Market readings (`market: { "<item id>": { at, buy, sell } }`, each side `[transactions, highest, average, lowest]` or null; `share/kinds/market.ts`) |
+| `content` | JSON `{ guide, miniWorldChanges, raids, events, market? }`: guide answers (change, sentence, when read, count), Observer's facts without their rules (a started raid with its first broadcast, `startMessage`, which names it), and Market readings (`market: { "<item id>": { at, buy, sell } }`, each side `[transactions, highest, average, lowest]` or null; `share/kinds/market.ts`) |
 | `expiration` (NIP-40) | 45 days, so the calendar can read the days past |
 | `alt` (NIP-31) | A one-line summary for clients that don't know the kind |
 | `nonce` (NIP-13) | Proof-of-work, 16 bits |
@@ -319,8 +319,15 @@ The Account section is **Network**; the key and relays sit in its **Nostr** subs
 
 **Two ways to share:** automatically (Account → Network), or by hand from **Send**, both the same
 day post: **Copy a link** (the player's day, what they added from others, and the Dream Scar turn,
-as `/s#…`) and **Post my day** (only the player's own; makes a key on first use). Posting by hand is
-replaced by a note while automatic sharing is on. Either way the post goes out only when it changed.
+as `/s#…`) and **Post my day** (only the player's own; makes a key on first use). Either way the
+post goes out only when it changed.
+
+**Where the post stands** (2026-12-23): Send says it either way: ready, posting, signed but waiting
+for a relay, posted (and when), or why not (no verified character on that world, the key didn't
+sign, an error), with a button to post or try again now (`dayState` in `nostr/myDay.ts`). Below it,
+whatever else is still in the outbox. Automatic sharing sends everything from today that isn't out
+yet, not only what's new: as soon as a character is verified or sharing is turned on, and each
+minute while the page is visible (`startSharing`), which also sends the outbox again.
 
 **Reading costs** (2026-12-11): a world's shared day is kept 50 seconds (`loadWorldDays`), so the
 Observer engine's minute read and Today's world changes share one relay query; players' followers

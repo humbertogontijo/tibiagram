@@ -1,5 +1,5 @@
 /**
- * Tibia Observer REST surface from the official Flutter app (`tibia_data_api_client`, v1.1.5).
+ * Tibia Observer REST surface from the official Flutter app (`tibia_data_api_client`, v1.1.7).
  * Paths are relative to {@link OBSERVER_API_BASE} (`/api/v1.0`).
  *
  * Request / response TypeScript models live in `./types` (`ObserverEndpointContracts`).
@@ -34,7 +34,7 @@ export const OBSERVER_WEBSITE_CONNECT_URL =
 export const OBSERVER_API_VERSION = '1.0' as const
 
 /** Client version string sent on LoginWithAccessToken (matches current Play Store build). */
-export const OBSERVER_CLIENT_VERSION = '1.1.5' as const
+export const OBSERVER_CLIENT_VERSION = '1.1.7' as const
 
 export const OBSERVER_ENDPOINTS = {
   status: {
@@ -67,7 +67,7 @@ export const OBSERVER_ENDPOINTS = {
     auth: true,
     body: 'AccessTokenData',
     response: 'AddAccountResult',
-    note: 'Link an extra Tibia account (max 3). Body: { value: "<App Token>" }.',
+    note: 'Link an extra Tibia account (max 3). Body: { accessToken: "<App Token>" }.',
   },
   accountUpdateDeviceToken: {
     method: 'POST',
@@ -75,7 +75,7 @@ export const OBSERVER_ENDPOINTS = {
     auth: true,
     body: 'DeviceTokenData',
     response: 'void',
-    note: 'FCM / push device token. Body: { deviceInfo, deviceModel }. No send-history API.',
+    note: 'FCM / push device token. Body: { deviceToken, deviceInfo, deviceModel }. No send-history API.',
   },
   accountAccounts: {
     method: 'GET',
@@ -178,7 +178,7 @@ export const OBSERVER_ENDPOINTS = {
     body: null,
     response: 'MiniWorldChangeNotification[]',
     note:
-      'Active MWC notifications. No confirmed send-time field in APK serializer; capture live sample.',
+      'Active MWC notifications. Without a date.',
   },
   miniWorldChangesGet: {
     method: 'GET',

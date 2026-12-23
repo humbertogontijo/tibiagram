@@ -141,7 +141,8 @@ export function raidEvent(body: string): string | null {
 export function parseRaidPage(title: string, wikitext: string): WikiRaid[] {
   const area = title.replace(/\s+Raids$/i, '').trim()
   const out: WikiRaid[] = []
-  const parts = wikitext.split(/^===\s*(.+?)\s*===\s*$/m)
+  // Level 3 headings only: a deeper one ("==== 4th floor map ====") is inside its raid's section.
+  const parts = wikitext.split(/^===(?!=)\s*(.+?)\s*===\s*$/m)
   for (let i = 1; i < parts.length; i += 2) {
     const name = stripWikiMarkup(parts[i]!)
     const body = parts[i + 1] ?? ''

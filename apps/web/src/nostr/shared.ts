@@ -479,7 +479,7 @@ const raidGroups = (stages: RaidAnnouncementNotification[]) => {
   return [...by.values()]
 }
 
-/** Each event once (the first player in the list's copy), stamped. Events aren't per world, so it's checked without one. */
+/** Each event once (the first player in the list's copy), stamped. A world event is only in its own world's posts (`kinds/day.ts`). */
 function pickEvents(ctx: TrustContext, posts: Post[], order: SharerOrder): EventNotification[] {
   const out = new Map<string, EventNotification>()
   for (const { event, share } of [...posts].sort((a, b) => order(a.event.pubkey) - order(b.event.pubkey))) {

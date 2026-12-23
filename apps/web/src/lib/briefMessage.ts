@@ -27,8 +27,12 @@ export type BriefFacts = {
   /** As Observer titles it; `name` is the catalog's, for its emoji. */
   miniWorldChanges: { title: string; detail: string; name: string | null }[]
   raids: string[]
-  /** World spawns past their usual respawn window, and inside it: name and today's chance ("29%"). */
+  /** World bosses likely today: name and today's chance ("29%"). */
   due: { name: string; chance: string }[]
+  /** Raids likely today that don't bring a world boss: the raid's name and today's chance. */
+  raidChances?: { name: string; chance: string }[]
+  /** The world's boot after server save, or that it is still offline for it, as the page says it. */
+  boot?: { offline: boolean; time: string } | null
 }
 
 /** Each world change's own emoji, by its name in `worldChanges.data.ts`. */
@@ -102,7 +106,9 @@ const line = (name: string, when: string) => `${eventEmoji(name)} ${name}${when 
 
 export function briefMessage(f: BriefFacts): string {
   const sections: string[][] = []
-  sections.push([`📌 ${f.date}`, `🌞 ${t('bm.title', { world: f.world })}`])
+  const head = [`📌 ${f.date}`, `🌞 ${t('bm.title', { world: f.world })}`]
+  if (f.boot) head.push(f.boot.offline ? `🔌 ${t('bm.bootOffline', { world: f.world })}` : `🔌 ${t('bm.booted', { world: f.world, time: f.boot.time })}`)
+  sections.push(head)
 
   const boosted: string[] = []
   if (f.boosted?.creature) boosted.push(`👾 ${t('bm.creature')}: ${f.boosted.creature}`)
@@ -110,7 +116,10 @@ export function briefMessage(f: BriefFacts): string {
   if (boosted.length) sections.push(boosted)
 
   const spawns = (list: { name: string; chance: string }[]) => list.map((c) => `${c.name} ${c.chance}`).join(', ')
-  if (f.due.length) sections.push([`🔔 ${t('bm.due')}: ${spawns(f.due)}`])
+  const spawnLines: string[] = []
+  if (f.due.length) spawnLines.push(`🔔 ${t('bm.due')}: ${spawns(f.due)}`)
+  if (f.raidChances?.length) spawnLines.push(`⚔️ ${t('bm.raidChances')}: ${spawns(f.raidChances)}`)
+  if (spawnLines.length) sections.push(spawnLines)
 
   if (f.eventsNow.length) sections.push([`🌎 ${t('bm.eventsNow')}`, ...f.eventsNow.map((e) => line(e.name, e.when))])
   if (f.eventsNext.length) sections.push([`📅 ${t('bm.eventsNext')}`, ...f.eventsNext.map((e) => line(e.name, e.when))])

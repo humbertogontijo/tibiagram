@@ -95,6 +95,9 @@ export function clearWorldStatus(world: string): void {
   write(all)
 }
 
+/** The same as {@link useWorldStatus}, outside React. */
+export const worldStatusOf = (world: string): WorldStatus | null => (world ? current(read()[keyOf(world)]) : null)
+
 /** The world's day as read on this device (or shared to it); null when nobody read it today. */
 export function useWorldStatus(world: string): WorldStatus | null {
   const stored = useSyncExternalStore(subscribe, read)

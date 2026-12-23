@@ -5,7 +5,7 @@
 import type {
   AccountData,
   AllNotifications,
-  Area,
+  AreaWithSubareas,
   BoostedCreatureResponse,
   CharacterData,
   DynamicClientSettings,
@@ -33,7 +33,7 @@ export type ObserverState = {
   watch: WatchStatus
   /** Show the full rule editor and accounts. */
   advanced: boolean
-  /** The newest offline training report per vocation (see `training.ts`). */
+  /** The newest offline training report per character (see `training.ts`). */
   training: OfflineTrainingData[]
   /** The proxy Observer calls go through; `own` when the player entered theirs. */
   proxy: { url: string; own: boolean }
@@ -45,7 +45,7 @@ export type ObserverResource = {
   characters: { params: undefined; data: CharacterData[] }
   worlds: { params: undefined; data: WorldData[] }
   mwcCatalog: { params: undefined; data: MiniWorldChange[] }
-  areas: { params: undefined; data: Area[] }
+  areas: { params: undefined; data: AreaWithSubareas[] }
   exploredAreas: { params: undefined; data: ExploredAreaData[] }
   skills: { params: undefined; data: Skill[] }
   boosted: { params: undefined; data: BoostedCreatureResponse }

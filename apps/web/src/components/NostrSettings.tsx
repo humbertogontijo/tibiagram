@@ -23,7 +23,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getCharacters, useActiveCharacter, useCharacters, type Character } from '../data/characters'
 import { verificationOf } from '../data/verification'
-import { refreshProfileLists, relaysChanged, resetAutoShareToasts, setAutoPull } from '../nostr/hooks'
+import { refreshProfileLists, relaysChanged, setAutoPull, shareNow } from '../nostr/hooks'
 import { useProfileLists } from '../nostr/profileLists'
 import { relayState, useRelayHealth } from '../nostr/relayHealth'
 import { allFollowed, DEFAULT_RELAYS, isRelayUrl, setMuted, setNostrSettings, shortKey, useNostrSettings } from '../nostr/settings'
@@ -79,12 +79,11 @@ export function NostrSettings() {
       }
       // The one moment a player agrees to posting: say what posting means.
       if (!window.confirm(t('nostr.shareConfirm'))) return
-      resetAutoShareToasts()
       setNostrSettings({ share: true })
       // Labels first: other browsers only show a share from a verified character on the relays.
       void import('../nostr/verify').then((m) => m.publishMyLabels(true)).catch(() => {})
-      // Push what's already known (Observer facts, if linked) so turning it on actually shares.
-      void import('../observer/engine').then((m) => m.observerSend({ type: 'pollNow' })).catch(() => {})
+      // Today as it is already, so turning it on actually shares.
+      shareNow()
       return
     }
     setNostrSettings({ share: false })

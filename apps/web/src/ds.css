@@ -575,6 +575,9 @@ button.tile:disabled {
   color: var(--text);
   font-weight: var(--fw-semibold);
 }
+.tile-line-main b.spawn-seen-spawned {
+  color: var(--ok);
+}
 .tile-line-end {
   margin-left: auto;
   min-width: 0;

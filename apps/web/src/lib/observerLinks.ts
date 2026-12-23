@@ -117,11 +117,14 @@ type Placed = { key: string; name: string; class?: string | null; loc?: string[]
 const MESSAGE_PREFIX = 40
 
 /**
- * The raid a started one is, from its first broadcast (Observer's `startMessage`), matched against
- * TibiaWiki's raid messages; one in the raid's own area wins a tie. Null before it starts, even where
+ * The raid a started one is, by its number (Observer's `raidTypeId`), else, for a number we don't
+ * know, from its first broadcast (`startMessage`), matched against TibiaWiki's raid messages; one in
+ * the raid's own area wins a tie. Null before it starts, even where
  * the wiki lists one raid for its place: the wiki may be behind a game update.
  */
-export function raidOf(catalog: Catalog, raid: { message?: string; area?: string }): RaidEntry | null {
+export function raidOf(catalog: Catalog, raid: { raidTypeId?: number; message?: string; area?: string }): RaidEntry | null {
+  const numbered = raid.raidTypeId ? (catalog.raid ?? []).find((r) => r.typeIds?.includes(raid.raidTypeId!)) : undefined
+  if (numbered) return numbered
   if (!raid.message) return null
   const msg = norm(raid.message).trim().slice(0, MESSAGE_PREFIX)
   if (msg.length < 12) return null
@@ -130,19 +133,58 @@ export function raidOf(catalog: Catalog, raid: { message?: string; area?: string
   return found.find((r) => norm(r.area).trim() === area) ?? found[0] ?? null
 }
 
+/**
+ * The TibiaWiki raid an observed raid is, for linking it to the spawn chances: by its broadcast once
+ * it started (`raidOf`), else the one raid the wiki lists in its subarea, when there is only one.
+ */
+export function linkedRaid(catalog: Catalog, raid: { raidTypeId?: number; message?: string; area?: string; subarea?: string }, nowMs = Date.now()): RaidEntry | null {
+  const known = raidOf(catalog, raid)
+  if (known || raid.message) return known
+  const sub = norm(raid.subarea ?? '').trim()
+  if (!sub) return null
+  const area = norm(raid.area ?? '').trim()
+  const there = (catalog.raid ?? []).filter(
+    (r) => norm(r.subarea ?? '').trim() === sub && (!area || norm(r.area).trim() === area) && raidInSeason(catalog, r, nowMs),
+  )
+  return there.length === 1 ? there[0]! : null
+}
+
+/** A raid seen today on a world, as the spawn chances link to it. */
+export type SeenRaid = { raid: RaidEntry; item: WorldActivity; spawned: boolean; at: string | null }
+
+/**
+ * Today's raids Observer saw on a world, by the creatures each brings. `spawned`: the raid has
+ * started (or is over); otherwise it is announced and still to come.
+ */
+export function seenRaids(catalog: Catalog, activity: readonly WorldActivity[], nowMs = Date.now()): Map<string, SeenRaid> {
+  const out = new Map<string, SeenRaid>()
+  for (const item of activity) {
+    if (item.kind !== 'raid') continue
+    const raid = linkedRaid(catalog, item, nowMs)
+    if (!raid) continue
+    const spawned = item.stage === 'started' || item.stage === 'over' || (!item.startsAt && !!item.start)
+    for (const key of [...(raid.bosstiary ?? []), ...(raid.bestiary ?? [])]) {
+      const had = out.get(key)
+      const at = item.start && Number.isFinite(Date.parse(item.start)) ? item.start : null
+      if (!had || (spawned && !had.spawned)) out.set(key, { raid, item, spawned, at })
+    }
+  }
+  return out
+}
+
 /** How a raid reads in a list: the TibiaWiki raid once known, else where it is. */
-export function raidLabel(catalog: Catalog, item: Pick<WorldActivity, 'title' | 'detail'> & Partial<Pick<WorldActivity, 'area' | 'message'>>): string {
+export function raidLabel(catalog: Catalog, item: Pick<WorldActivity, 'title' | 'detail'> & Partial<Pick<WorldActivity, 'area' | 'raidTypeId' | 'message'>>): string {
   return raidOf(catalog, item)?.name || item.detail || item.title
 }
 
 /**
- * Whether a raid can happen at `nowMs`: always, unless it belongs to an event; then only while that
- * event is on, and never for one the catalog doesn't list (a past anniversary).
+ * Whether a raid can happen at `nowMs`: always, unless it belongs to an event; then only on its own
+ * dates (`event.windows`), else while that event is on, and never for one the catalog doesn't list (a past anniversary).
  */
-function raidInSeason(catalog: Catalog, raid: Pick<RaidEntry, 'event'>, nowMs: number): boolean {
+export function raidInSeason(catalog: Catalog, raid: Pick<RaidEntry, 'event'>, nowMs: number): boolean {
   if (!raid.event) return true
-  const event = raid.event.key ? catalog.event.find((e) => e.key === raid.event!.key) : undefined
-  return !!event && eventRuns(event, nowMs).run != null
+  const windows = raid.event.windows ?? catalog.event.find((e) => e.key === raid.event!.key)?.windows
+  return !!windows && eventRuns({ windows }, nowMs).run != null
 }
 
 /**
@@ -150,11 +192,16 @@ function raidInSeason(catalog: Catalog, raid: Pick<RaidEntry, 'event'>, nowMs: n
  * that's revealed, its area, leaving out seasonal ones outside their event. Empty once it started and
  * its broadcast names it (see {@link raidOf}) or where the wiki lists none.
  */
-export function possibleRaids(catalog: Catalog, raid: { area?: string; subarea?: string; message?: string }, nowMs = Date.now()): RaidEntry[] {
+export function possibleRaids(catalog: Catalog, raid: { area?: string; subarea?: string; raidTypeId?: number; message?: string }, nowMs = Date.now()): RaidEntry[] {
   if (raidOf(catalog, raid)) return []
   const announced = (catalog.raid ?? []).filter((r) => r.messages?.length && raidInSeason(catalog, r, nowMs))
   const same = (a: string | undefined, b: string | undefined) => !!a && !!b && norm(a).trim() === norm(b).trim()
   return raid.subarea ? announced.filter((r) => same(r.subarea, raid.subarea)) : announced.filter((r) => same(r.area, raid.area))
+}
+
+/** Where a raid whose subarea isn't revealed could be: the subareas its possible raids are known in, by name. */
+export function possibleSubareas(raids: readonly Pick<RaidEntry, 'subarea'>[]): string[] {
+  return [...new Set(raids.flatMap((r) => r.subarea ?? []))].sort((a, b) => a.localeCompare(b))
 }
 
 function raidEntries(catalog: Catalog, raids: RaidEntry[]): RelatedEntry[] {
@@ -174,7 +221,7 @@ function raidEntries(catalog: Catalog, raids: RaidEntry[]): RelatedEntry[] {
  * where the wiki lists none there, the monsters whose wiki location says they raid there and the
  * Nemesis bosses (rare raid and random spawns) that live there.
  */
-function raidCandidates(catalog: Catalog, raid: { area?: string; subarea?: string; message?: string }): RelatedEntry[] {
+function raidCandidates(catalog: Catalog, raid: { area?: string; subarea?: string; raidTypeId?: number; message?: string }): RelatedEntry[] {
   const known = raidOf(catalog, raid)
   if (known) return raidEntries(catalog, [known])
   const wiki = possibleRaids(catalog, raid)

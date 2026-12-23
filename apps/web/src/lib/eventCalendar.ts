@@ -5,7 +5,7 @@
  * wiki gives no fixed dates for, and the ones that aren't yearly at all (double XP, rapid respawn,
  * world quests). The wiki's dates give what's coming, which Observer doesn't know.
  */
-import type { EventNotification } from '@tibiagram/tibia-observer'
+import { RAID_ON_MS, type EventNotification, type RaidAnnouncementNotification } from '@tibiagram/tibia-observer'
 import { occurrencesInYear, type Occurrence, type ServerDate } from '@tibiagram/shared/events'
 import type { EventEntry } from '@tibiagram/shared/siteData'
 import { DEFAULT_BOOT, lastServerSaveMs, serverParts, serverWallToMs } from './monsterChecks'
@@ -52,6 +52,33 @@ const norm = (s: string) =>
 function matchEvent(events: readonly EventEntry[], n: EventNotification): EventEntry | null {
   const text = ` ${norm(`${n.eventTitle ?? ''} ${n.eventSubtitle ?? ''}`)} `
   return events.find((e) => text.includes(` ${norm(e.name)} `)) ?? null
+}
+
+/** Observer's raid type for Nimmersatt's Lair, which Observer reports as a raid rather than an event. */
+const NIMMERSATT_RAID = 2241
+
+/** Observer's Nimmersatt's Lair raids on `world` that are announced or on, as the event they are. */
+export function nimmersattEvents(raids: readonly RaidAnnouncementNotification[] | null | undefined, world: string, nowMs: number): EventNotification[] {
+  const out: EventNotification[] = []
+  for (const r of raids ?? []) {
+    if (r.worldName.trim().toLowerCase() !== world.trim().toLowerCase()) continue
+    const message = norm(r.startMessage ?? '')
+    const known = r.raidTypeId === NIMMERSATT_RAID || message.includes('the dragon nimmersatt is distracted') || norm(r.subareaName ?? '') === 'ice islands'
+    if (!known) continue
+    const start = Date.parse(r.startDate)
+    if (Number.isFinite(start) && nowMs - start > RAID_ON_MS) continue
+    if (out.some((e) => e.notificationId === r.raidId)) continue
+    out.push({
+      eventCategory: 'worldQuest',
+      eventTitle: "Nimmersatt's Lair",
+      eventSubtitle: [r.areaName, r.subareaName].filter(Boolean).join(' · '),
+      worldName: r.worldName,
+      notificationId: r.raidId,
+      ...(r.shared ? { shared: r.shared } : {}),
+      ...(r.sharedBy ? { sharedBy: r.sharedBy } : {}),
+    })
+  }
+  return out
 }
 
 const toRun = (o: Occurrence): Run => ({ startMs: serverWallToMs(o.start, DEFAULT_BOOT), endMs: serverWallToMs(o.end, DEFAULT_BOOT) })

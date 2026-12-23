@@ -46,6 +46,7 @@ export const MINI_WORLD_CHANGES: MiniWorldChangeSource[] = [
   {
     name: 'Bored',
     wiki: 'Bored Mini World Change',
+    aliases: ['Bored Witch'],
     location: 'Green Claw Swamp',
     messages: [
       'Sharpen your sword! The witch Wyda seems to be bored so pay her a visit!',
@@ -90,6 +91,7 @@ export const MINI_WORLD_CHANGES: MiniWorldChangeSource[] = [
   {
     name: 'Down the Drain',
     wiki: 'Down the Drain Mini World Change',
+    aliases: ['River Flood'],
     location: 'Outlaw Camp',
     messages: [
       'The river south of the outlaw camp is flooding. A small island there should now be reachable safely.',
@@ -101,6 +103,7 @@ export const MINI_WORLD_CHANGES: MiniWorldChangeSource[] = [
   {
     name: 'Fire from the Earth',
     wiki: 'Fire from the Earth Mini World Change',
+    aliases: ['Goroma Eruption'],
     location: 'Goroma',
     messages: [
       'The volcano on Goroma sends his fiery message into the sky. A lot of creatures are flooding the lands together with its lava.',
@@ -125,7 +128,7 @@ export const MINI_WORLD_CHANGES: MiniWorldChangeSource[] = [
   {
     name: 'Grimvale',
     wiki: 'Grimvale Mini World Change',
-    aliases: ['Full Moon'],
+    aliases: ['Full Moon', 'Grimvale Moon'],
     location: 'Grimvale',
     messages: [
       'The full moon has a strange impact on the island of Grimvale. The small forest there seems darker, filled with nightly howls.',
@@ -161,6 +164,7 @@ export const MINI_WORLD_CHANGES: MiniWorldChangeSource[] = [
   {
     name: 'Kingsday',
     wiki: 'Kingsday Mini World Change',
+    aliases: ['Thais Kingsday'],
     location: 'Thais',
     messages: [
       "Hail to the King! It's Kingsday in Thais, join the celebration!",
@@ -229,6 +233,7 @@ export const MINI_WORLD_CHANGES: MiniWorldChangeSource[] = [
   {
     name: 'Poacher Caves',
     wiki: 'Poacher Caves Mini World Change',
+    aliases: ['Orc Land Wildlife', 'Orc Land Poachers', 'Orc Land Hauntings'],
     location: 'Poacher Caves (Ferngrims Gate)',
     messages: [
       'The wild animals north of the Green Claw Swamp clearly dominate the area. But poachers come here to hunt them.',
@@ -302,6 +307,7 @@ export const MINI_WORLD_CHANGES: MiniWorldChangeSource[] = [
   {
     name: 'Warpath',
     wiki: 'Warpath Mini World Change',
+    aliases: ['Bibby Bloodbath'],
     location: 'Jakundaf Desert, Carlin or Femor Hills',
     messages: [
       'Bibby Bloodbath and her crew are roaming the lands, destroying everything in their path.',
