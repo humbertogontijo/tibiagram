@@ -1,9 +1,19 @@
 import { describe, expect, test } from 'bun:test'
-import areas from '../../public/data/areas.json'
-import type { AreasFile } from '@tibiagram/shared/siteData'
+import type { AreasFile, MapArea, MapSubarea } from '@tibiagram/shared/siteData'
 import { byPlace, placeIndex } from './places'
 
-const index = placeIndex(areas as unknown as AreasFile)
+// A few Cyclopedia areas, so the test doesn't need the built site data (`public/data/areas.json`).
+const area = (id: number, name: string): MapArea => ({ id, name, label: null, subareas: [] })
+const subarea = (id: number, name: string, area: number): MapSubarea => ({ id, name, area, label: null, floors: [], size: null, monsters: [] })
+const areas: AreasFile = {
+  source: { map: '', spawns: '', npcs: '' },
+  areas: [area(1, "Ab'Dendriel"), area(2, 'Southern Darama'), area(3, 'Carlin'), area(4, 'Edron'), area(5, 'Feyrist'), area(6, 'Kazordoon'), area(7, 'Vandura'), area(8, 'Hrodmir'), area(9, 'Thais')],
+  subareas: [subarea(10, 'Greenshore', 9), subarea(11, 'Kazordoon', 6), subarea(12, 'Edron Northern Ruins', 4)],
+  npcs: [],
+  travelers: [],
+}
+
+const index = placeIndex(areas)
 
 describe('placeIndex', () => {
   test('files a location under its Cyclopedia area and subarea', () => {
