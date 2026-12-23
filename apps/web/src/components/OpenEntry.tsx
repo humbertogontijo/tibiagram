@@ -108,8 +108,12 @@ export function EntryInfoButton({ target, name }: { target: EntryTarget; name: s
  */
 export function openRowProps(open: (() => void) | null) {
   if (!open) return {}
-  const inner = (e: MouseEvent | KeyboardEvent) =>
-    (e.target as HTMLElement).closest('button, input, a, label, summary') != null && e.target !== e.currentTarget
+  // Only a control inside the row counts: when the row is itself a button, clicks on its contents still open it.
+  const inner = (e: MouseEvent | KeyboardEvent) => {
+    const target = e.target as Element | null
+    const control = target?.closest?.('button, input, a, label, summary')
+    return control != null && control !== e.currentTarget && !control.contains(e.currentTarget)
+  }
   return {
     role: 'button',
     tabIndex: 0,
